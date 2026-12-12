@@ -1,6 +1,7 @@
 """The register's commands over the fake boards, and setup over a stand-in Azure."""
 import json
 import os
+import re
 import unittest
 
 import _util
@@ -71,12 +72,20 @@ class Register(unittest.TestCase):
 
 class Setup(unittest.TestCase):
     PROJECT_ID = "6f1c2a90-0000-4000-8000-000000000001"
+    BACKLOG = "System.RequirementBacklogBehavior"
 
-    def azure(self, customization="inherited", have=(), type_custom="inherited", project_status=200):
+    def azure(self, customization="inherited", have=(), type_custom="inherited", project_status=200, types=("Task",), refuse=None):
+        """A stand-in Azure that keeps what setup creates, so a second run on the same call sees it. refuse: (path, status, message)
+        answers that POST with that status."""
         calls = []
+        state = {"fields": set(have), "on": {}, "behaviors": {},
+                 "types": {n: {"name": n, "referenceName": "Team." + n.replace(" ", ""), "customization": type_custom} for n in types},
+                 "first": {"Team." + n.replace(" ", "") for n in types}}
 
         def call(method, path, body=None, org_level=False, version=None):
             calls.append((method, path, body))
+            if refuse and method == "POST" and path == refuse[0]:
+                return refuse[1], {"message": refuse[2]}
             # Azure as probed on 2026-12-12: the project by name gives its id; the properties take the id alone, a name answers 400
             if path == "projects/p":
                 return (200, {"id": self.PROJECT_ID, "name": "p"}) if project_status == 200 else (project_status, {"message": "TF400813: refused"})
@@ -86,32 +95,53 @@ class Setup(unittest.TestCase):
                 return 400, {"message": "The project id is not valid."}
             if path == "work/processes/pid":
                 return 200, {"name": "Team", "customizationType": customization}
-            if path == "wit/fields" and method == "GET":
-                return 200, {"value": [{"referenceName": r} for r in have]}
-            if path == "work/processes/pid/workitemtypes" and method == "GET":
-                return 200, {"value": [{"name": "Task", "referenceName": "Team.Task", "customization": type_custom}]}
+            if path == "wit/fields":
+                if method == "GET":
+                    return 200, {"value": [{"referenceName": r} for r in state["fields"]]}
+                state["fields"].add(body["referenceName"])
+                return 200, body
             if path == "work/processes/pid/workitemtypes":
-                return 200, {"referenceName": "Team.Task"}
-            if path.endswith("/fields") and method == "GET":
-                return 200, {"value": [{"referenceName": r} for r in have]}
-            return 200, {}
+                if method == "GET":
+                    return 200, {"value": list(state["types"].values())}
+                ref = "Team." + body["name"].replace(" ", "")
+                state["types"][body["name"]] = {"name": body["name"], "referenceName": ref,
+                                                "customization": "inherited" if body.get("inheritsFrom") else "custom"}
+                return 201, {"referenceName": ref}
+            on = re.fullmatch(r"work/processes/pid/workItemTypes/([^/]+)/fields", path)
+            if on:
+                if method == "GET":
+                    had = set(have) if on.group(1) in state["first"] else set()   # a type made by setup starts with no field
+                    return 200, {"value": [{"referenceName": r} for r in had | state["on"].get(on.group(1), set())]}
+                state["on"].setdefault(on.group(1), set()).add(body["referenceName"])
+                return 200, body
+            level = re.fullmatch(r"work/processes/pid/workitemtypesbehaviors/([^/]+)/behaviors", path)
+            if level:
+                if method == "GET":
+                    return 200, {"count": 0, "value": [{"behavior": {"id": b}, "isDefault": False} for b in state["behaviors"].get(level.group(1), [])]}
+                state["behaviors"].setdefault(level.group(1), []).append(body["behavior"]["id"])
+                return 200, body
+            return 404, {"message": "no such resource in the stand-in: %s %s" % (method, path)}
         return call, calls
+
+    @staticmethod
+    def posts(calls):
+        return [(p, b) for m, p, b in calls if m == "POST"]
 
     def test_a_dry_run_writes_nothing_and_says_what_it_would_do(self):
         call, calls = self.azure()
         out = register.setup(call=call)
-        self.assertFalse(any(m == "POST" for m, _, _ in calls))
+        self.assertFalse(self.posts(calls))
         self.assertIn("field Custom.FactoryPlan: would be created", out["steps"])
 
     def test_apply_creates_the_missing_and_a_second_run_keeps_everything(self):
         call, calls = self.azure(type_custom="system")
         register.setup(call=call, apply=True)
-        posts = [p for m, p, _ in calls if m == "POST"]
-        self.assertIn("work/processes/pid/workitemtypes", posts)
-        self.assertEqual(posts.count("wit/fields"), len(register.KIT_FIELDS))
-        call, calls = self.azure(have=[r for r, _, _ in register.KIT_FIELDS])
+        paths = [p for p, _ in self.posts(calls)]
+        self.assertIn("work/processes/pid/workitemtypes", paths)
+        self.assertEqual(paths.count("wit/fields"), len(register.KIT_FIELDS))
+        del calls[:]
         register.setup(call=call, apply=True)
-        self.assertFalse(any(m == "POST" for m, _, _ in calls))
+        self.assertFalse(self.posts(calls))
 
     def test_a_system_process_is_refused_with_the_manual_step(self):
         call, _ = self.azure(customization="system")
@@ -138,6 +168,59 @@ class Setup(unittest.TestCase):
             register.setup(call=call)
         self.assertIn("HTTP 403", str(cm.exception))
         self.assertIn("«Project and Team: Read»", str(cm.exception))
+
+    # The lead, 2026-12-12: a kit type the process lacks is created by setup, on the backlog level its data names
+    def test_a_dry_run_says_a_missing_kit_type_would_be_created_and_sends_nothing(self):
+        call, calls = self.azure(types=("Task", "Bug", "User Story"))
+        out = register.setup(call=call)
+        self.assertFalse(self.posts(calls))
+        self.assertIn("type Enhancement: would be created", out["steps"])
+        self.assertIn("type Enhancement, backlog %s: would be set" % self.BACKLOG, out["steps"])
+        for ref, _, _ in register.KIT_FIELDS:
+            self.assertIn("type Enhancement, field %s: would be added" % ref, out["steps"])
+        self.assertNotIn("type Enhancement: not in the process, skipped", out["steps"])
+
+    def test_apply_creates_the_type_puts_it_on_its_backlog_and_adds_the_kit_fields(self):
+        call, calls = self.azure(types=("Task", "Bug", "User Story"), have=[r for r, _, _ in register.KIT_FIELDS])
+        register.setup(call=call, apply=True)
+        posts = self.posts(calls)
+        made = [b for p, b in posts if p == "work/processes/pid/workitemtypes"]
+        self.assertEqual(len(made), 1)
+        self.assertEqual(made[0]["name"], "Enhancement")
+        self.assertIs(made[0]["isDisabled"], False)
+        self.assertNotIn("inheritsFrom", made[0])
+        self.assertTrue(made[0]["color"] and made[0]["icon"])
+        levels = [b for p, b in posts if p == "work/processes/pid/workitemtypesbehaviors/Team.Enhancement/behaviors"]
+        self.assertEqual(levels, [{"behavior": {"id": self.BACKLOG}, "isDefault": False}])
+        added = [b["referenceName"] for p, b in posts if p == "work/processes/pid/workItemTypes/Team.Enhancement/fields"]
+        self.assertEqual(sorted(added), sorted(r for r, _, _ in register.KIT_FIELDS))
+        self.assertEqual([p for p, _ in posts].count("work/processes/pid/workitemtypes"), 1)   # the types the process had are not made again
+
+    def test_a_second_run_keeps_the_created_type_its_backlog_and_its_fields(self):
+        call, calls = self.azure(types=("Task", "Bug", "User Story"))
+        register.setup(call=call, apply=True)
+        del calls[:]
+        out = register.setup(call=call, apply=True)
+        self.assertFalse(self.posts(calls))
+        self.assertIn("type Enhancement, backlog %s: kept" % self.BACKLOG, out["steps"])
+
+    def test_a_type_azure_refuses_to_create_stops_with_azures_message(self):
+        call, _ = self.azure(types=("Task",), refuse=("work/processes/pid/workitemtypes", 400, "VS403000: the name is reserved"))
+        with self.assertRaises(register.Refused) as cm:
+            register.setup(call=call, apply=True)
+        self.assertIn("Enhancement", str(cm.exception))
+        self.assertIn("Azure: VS403000: the name is reserved", str(cm.exception))
+
+    def test_a_refused_backlog_level_stops_with_azures_message(self):
+        call, _ = self.azure(types=("Task",), refuse=("work/processes/pid/workitemtypesbehaviors/Team.Enhancement/behaviors", 400, "VS402000: bad behavior"))
+        with self.assertRaises(register.Refused) as cm:
+            register.setup(call=call, apply=True)
+        self.assertIn("Azure: VS402000: bad behavior", str(cm.exception))
+
+    def test_every_type_setup_may_create_names_its_look_and_a_backlog_level(self):
+        for name, made in register.NEW_TYPES.items():
+            self.assertIn(name, register.KIT_TYPES)
+            self.assertTrue(made["color"] and made["icon"] and made["backlog"].endswith("BacklogBehavior"), name)
 
 
 if __name__ == "__main__":

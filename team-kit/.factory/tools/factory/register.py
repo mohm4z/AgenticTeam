@@ -6,7 +6,8 @@ note      a comment on the item's history, from a file (the text is never typed 
 add       items from a JSON file of rows, every row checked before any is sent; a row whose title already exists is kept, so a
           second run creates nothing.
 activate  / close: the state moves, revision-checked; close needs a note saying where it was verified.
-setup     the kit's fields on the project's inherited process; a dry run unless apply; safe to run again.
+setup     the kit's fields on the project's inherited process, and each kit type it lacks that NEW_TYPES names, created on its
+          backlog level; a dry run unless apply; safe to run again.
 
 Every text sent is scanned first: a key, a token or a password-shaped string stops the command before anything leaves.
 """
@@ -39,6 +40,12 @@ KIT_FIELDS = [
     ("Custom.FactoryPlan", "plainText", "the lead's plan approval, bound to the spec's hash"),
 ]
 KIT_TYPES = ("Task", "Bug", "User Story", "Enhancement")
+# A kit type setup creates when the process lacks it (the lead, 2026-12-12): its look, and the backlog level it goes on, a behavior id
+# of the process. A kit type the process lacks and this does not name is skipped.
+NEW_TYPES = {
+    "Enhancement": {"color": "339947", "icon": "icon_diamond", "backlog": "System.RequirementBacklogBehavior",
+                    "description": "anything that is not a defect, done only on the lead's approval"},
+}
 
 
 class Refused(Exception):
@@ -217,8 +224,37 @@ def _refusal(what, status, body, scope):
     return text + (" (the token needs «%s»)" % scope if status in (401, 403) else "")
 
 
+READ, WRITE = "Process: Read", "Process: Read, write, & manage"
+
+
+def _ok(status, body, what, scope):
+    if status not in (200, 201):
+        raise Refused(_refusal(what, status, body, scope))
+
+
+def _backlog(call, pid, name, ref, level, apply, steps):
+    """The type on its backlog level: kept when it is on it, or on another backlog level already (a type sits on one; setup never
+    moves it), else set."""
+    path = "work/processes/%s/workitemtypesbehaviors/%s/behaviors" % (pid, ref)
+    s, on = call("GET", path, org_level=True)
+    _ok(s, on, "the backlog levels of type %s could not be read" % name, READ)
+    ids = [(b.get("behavior") or {}).get("id") for b in (on or {}).get("value") or []]
+    if level in ids:
+        steps.append("type %s, backlog %s: kept" % (name, level))
+        return
+    other = next((i for i in ids if i and i.endswith("BacklogBehavior")), None)
+    if other:
+        steps.append("type %s: on backlog %s already, kept (not moved to %s)" % (name, other, level))
+        return
+    steps.append("type %s, backlog %s: %s" % (name, level, "set" if apply else "would be set"))
+    if apply:
+        s, b = call("POST", path, org_level=True, body={"behavior": {"id": level}, "isDefault": False})
+        _ok(s, b, "type %s could not be put on backlog %s" % (name, level), WRITE)
+
+
 def setup(call=None, apply=False):
-    """The kit's fields on the project's process. The process must be an inherited one (a system process cannot take a field:
+    """The kit's fields on the project's process, and the kit types it lacks that NEW_TYPES names, each created on its backlog
+    level. The process must be an inherited one (a system process cannot take a field:
     the lead makes an inherited child of it and moves the project, the one step the REST API has no call for). Without apply,
     it only reads and says what it would do."""
     if call is None:
@@ -243,6 +279,7 @@ def setup(call=None, apply=False):
         raise Refused("the project uses the %s process %r: make an inherited child of it, move the project to it (Organization "
                       "settings → Process), then run setup again" % (proc.get("customizationType"), proc.get("name")))
     s, fields = call("GET", "wit/fields", org_level=True)
+    _ok(s, fields, "the fields could not be read", READ)
     have = {f["referenceName"] for f in (fields or {}).get("value") or []}
     for ref, kind, about in KIT_FIELDS:
         if ref in have:
@@ -252,25 +289,38 @@ def setup(call=None, apply=False):
         if apply:
             s, b = call("POST", "wit/fields", org_level=True, body={
                 "name": ref.split(".", 1)[1], "referenceName": ref, "type": kind, "usage": "workItem", "description": about})
-            if s not in (200, 201):
-                raise Refused("field %s: HTTP %s %s" % (ref, s, (b or {}).get("message", "")[:120]))
+            _ok(s, b, "field %s could not be created" % ref, WRITE)
     s, types = call("GET", "work/processes/%s/workitemtypes" % pid, org_level=True)
+    _ok(s, types, "the process's work item types could not be read", READ)
     by_name = {t["name"]: t for t in (types or {}).get("value") or []}
     for name in KIT_TYPES:
-        t = by_name.get(name)
-        if not t:
+        t, made = by_name.get(name), NEW_TYPES.get(name)
+        if not t and not made:
             steps.append("type %s: not in the process, skipped" % name)
             continue
-        ref = t["referenceName"]
-        if t.get("customization") == "system":
-            steps.append("type %s: %s" % (name, "inherited" if apply else "would be inherited"))
-            if apply:
-                s, b = call("POST", "work/processes/%s/workitemtypes" % pid, org_level=True, body={
-                    "name": name, "inheritsFrom": ref, "color": t.get("color"), "icon": t.get("icon"), "isDisabled": False})
-                if s not in (200, 201):
-                    raise Refused("type %s: HTTP %s %s" % (name, s, (b or {}).get("message", "")[:120]))
-                ref = b["referenceName"]
+        if not t:
+            steps.append("type %s: %s" % (name, "created" if apply else "would be created"))
+            if not apply:   # nothing to read on a type that does not exist yet: all it would get is said
+                steps.append("type %s, backlog %s: would be set" % (name, made["backlog"]))
+                steps.extend("type %s, field %s: would be added" % (name, fref) for fref, _, _ in KIT_FIELDS)
+                continue
+            s, b = call("POST", "work/processes/%s/workitemtypes" % pid, org_level=True, body={
+                "name": name, "description": made.get("description", ""), "color": made["color"], "icon": made["icon"], "isDisabled": False})
+            _ok(s, b, "type %s could not be created" % name, WRITE)
+            ref = b["referenceName"]
+        else:
+            ref = t["referenceName"]
+            if t.get("customization") == "system":
+                steps.append("type %s: %s" % (name, "inherited" if apply else "would be inherited"))
+                if apply:
+                    s, b = call("POST", "work/processes/%s/workitemtypes" % pid, org_level=True, body={
+                        "name": name, "inheritsFrom": ref, "color": t.get("color"), "icon": t.get("icon"), "isDisabled": False})
+                    _ok(s, b, "type %s could not be inherited" % name, WRITE)
+                    ref = b["referenceName"]
+        if made:
+            _backlog(call, pid, name, ref, made["backlog"], apply, steps)
         s, on = call("GET", "work/processes/%s/workItemTypes/%s/fields" % (pid, ref), org_level=True)
+        _ok(s, on, "the fields of type %s could not be read" % name, READ)
         present = {f["referenceName"] for f in (on or {}).get("value") or []}
         for fref, _, _ in KIT_FIELDS:
             if fref in present:
@@ -279,6 +329,5 @@ def setup(call=None, apply=False):
             if apply:
                 s, b = call("POST", "work/processes/%s/workItemTypes/%s/fields" % (pid, ref), org_level=True,
                             body={"referenceName": fref, "required": False})
-                if s not in (200, 201):
-                    raise Refused("type %s, field %s: HTTP %s %s" % (name, fref, s, (b or {}).get("message", "")[:120]))
+                _ok(s, b, "type %s, field %s could not be added" % (name, fref), WRITE)
     return {"process": proc.get("name"), "applied": bool(apply), "steps": steps}
