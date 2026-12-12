@@ -59,7 +59,13 @@ second repository and nothing to install as a plugin. The PC setup and the daily
    pipelines `factory-publisher` and `factory-completer` in Azure Pipelines from `.factory/pipelines/publisher.yml` and
    `.factory/pipelines/completer.yml`, and protect the agent pool with a «Required template» check naming
    `.factory/pipelines/templates/protected.yml` on `refs/heads/main`.
-7. **Each PC.** Copy `.factory/tools/guards/blocked-words.example.txt` to `.factory/tools/guards/blocked-words.txt` (git ignores it) and add the
+7. **The tracker's fields.** The project must use an inherited process: a system one cannot take a field, so first make an
+   inherited child of it and move the project to it (Organization settings → Process). With a token that also has
+   **Process: Read, write, & manage** (`.factory/docs/dev-cycle.md` §1 «Your token»), run `factory setup`: a dry run that only reads and
+   lists what it would do. Then `factory setup --apply` creates the kit's `Custom.Factory*` fields, adds them to Task, Bug,
+   User Story and Enhancement, and creates Enhancement on the Requirements backlog when the process lacks it. A second run
+   keeps everything; a refusal shows Azure's own message.
+8. **Each PC.** Copy `.factory/tools/guards/blocked-words.example.txt` to `.factory/tools/guards/blocked-words.txt` (git ignores it) and add the
    project's words; until it lists one word, the prompt guard stops every message. Then `.factory/docs/dev-cycle.md` §1.
 
 Check after the copy, from `.factory`: `python -m unittest discover -s tests/engine`, `python -I tests/hooks/command-guard.check.py
@@ -75,4 +81,5 @@ the 11 agents.
 | `.factory/tools/hooks/command_guard.py` | runs: every check passes (`python -I .factory/tests/hooks/command-guard.check.py .factory/tools/hooks`) |
 | `.factory/tools/hooks/token_probe.py` | runs: every check passes (`python -I .factory/tests/hooks/token-probe.check.py .factory/tools/hooks`) |
 
-Open: `factory setup`, `factory release-prs` and the two gate pipelines have not run against a real Azure DevOps organisation.
+Ran against a real Azure DevOps project (2026-12-12): `factory setup`, its dry run and `--apply`, then a second dry run that kept
+everything. Open: `factory release-prs` and the two gate pipelines have not run against a real Azure DevOps organisation.

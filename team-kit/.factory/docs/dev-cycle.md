@@ -65,6 +65,9 @@ AZDO_PAT=<your token>
 
 The factory reads only this file, pins every call to that one project, and never prints the token.
 
+The lead's token adds a fourth scope, **Process** Read, write, & manage, for `factory setup` (`.factory/FACTORY.md`, «The tracker's
+fields»): it creates the kit's fields and types on the project's process, once per project. A developer's token never needs it.
+
 **Environment.** Set three user variables once, then open a new terminal:
 
 ```powershell
