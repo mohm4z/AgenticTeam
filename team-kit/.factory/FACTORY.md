@@ -85,8 +85,9 @@ second repository and nothing to install as a plugin. The PC setup and the daily
    lists what it would do. Then `factory setup --apply` creates the kit's `Custom.Factory*` fields, adds them to Task, Bug,
    User Story and Enhancement, and creates Enhancement on the Requirements backlog when the process lacks it. A second run
    keeps everything; a refusal shows Azure's own message.
-8. **Each PC.** Copy `.factory/tools/guards/blocked-words.example.txt` to `.factory/tools/guards/blocked-words.txt` (git ignores it) and add the
-   project's words; until it lists one word, the prompt guard stops every message. Then `.factory/docs/dev-cycle.md` §1.
+8. **Each PC.** Install Git, clone the product, then run `.factory\tools\dev-pc\setup.ps1` from the clone (`.factory/docs/dev-cycle.md`
+   §1): it needs no Python and does every step a PC needs, or names the step left. Among them, `blocked-words.txt` (git ignores
+   it): until it lists one word, the prompt guard stops every message. Without Python the clone's hooks say so and block.
 
 Check after the copy, from `.factory`: `python -m unittest discover -s tests/engine`, `python -I tests/hooks/command-guard.check.py
 tools/hooks`, `python -I tests/hooks/token-probe.check.py tools/hooks`, and in a new Claude session in the product's folder `/agents` lists

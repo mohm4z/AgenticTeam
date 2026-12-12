@@ -1,6 +1,6 @@
 {
   "_about": [
-    "What a developer's PC needs, so a clone of the kit can rebuild it. Read by `factory doctor` (one row per entry, with the install command); nothing installs by itself.",
+    "What a developer's PC needs, so a clone of the kit can rebuild it. Read by `factory doctor` (one row per entry, with the install command) and by setup.ps1, which installs what is missing.",
     "Nothing here holds a key, a password or a token: every sign-in is the developer's own step.",
     "A project adds its own tools to `tools` and its own values to `userSettings`; the doctor reads this file, never a copy."
   ],

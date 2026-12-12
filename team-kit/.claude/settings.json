@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -I \"$CLAUDE_PROJECT_DIR/.factory/tools/hooks/prompt_guard.py\"",
+            "command": "if python -c \"import sys\" </dev/null >/dev/null 2>&1; then exec python -I \"$CLAUDE_PROJECT_DIR/.factory/tools/hooks/prompt_guard.py\"; fi; echo \"Python غير مثبّت أو غير موجود في PATH: شغّل .factory/tools/dev-pc/setup.ps1 — Python is not installed or not on PATH: run .factory/tools/dev-pc/setup.ps1\" >&2; exit 2",
             "timeout": 15,
             "onFailure": "block",
             "statusMessage": "Checking the prompt for blocked words"
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.factory/tools/hooks/command_guard.py\"",
+            "command": "if python -c \"import sys\" </dev/null >/dev/null 2>&1; then exec python \"$CLAUDE_PROJECT_DIR/.factory/tools/hooks/command_guard.py\"; fi; echo \"Python غير مثبّت أو غير موجود في PATH: شغّل .factory/tools/dev-pc/setup.ps1 — Python is not installed or not on PATH: run .factory/tools/dev-pc/setup.ps1\" >&2; exit 2",
             "timeout": 15,
             "onFailure": "block",
             "statusMessage": "Checking who should run this"

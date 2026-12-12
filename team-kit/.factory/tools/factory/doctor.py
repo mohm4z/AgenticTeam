@@ -87,6 +87,28 @@ def check_env_file():
     return OK, "token file has %s%s" % (", ".join(ENV_KEYS), where), None
 
 
+BLOCKED_WORDS = os.path.join(launcher.PLUGIN_ROOT, "tools", "guards", "blocked-words.txt")
+
+
+def check_blocked_words(path=None):
+    """The prompt guard stops every message until its list holds one word: read with the guard's own reader, counted, never
+    printed."""
+    import importlib.util
+    path = path or BLOCKED_WORDS
+    fix = "copy .factory/tools/guards/blocked-words.example.txt to blocked-words.txt and add the project's words (setup.ps1 does it)"
+    if not os.path.exists(path):
+        return FAIL, "no blocked-words.txt: the prompt guard stops every message", fix
+    spec = importlib.util.spec_from_file_location("factory_prompt_guard",
+                                                  os.path.join(launcher.PLUGIN_ROOT, "tools", "hooks", "prompt_guard.py"))
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    try:
+        words = guard.load_word_list(guard.Path(path))
+    except ValueError:
+        return FAIL, "blocked-words.txt lists no word: the prompt guard stops every message", fix
+    return OK, "blocked-words.txt lists %d word(s)" % len(words.words), None
+
+
 def check_pcs():
     root = os.environ.get("FACTORY_PCS")
     if not root:
@@ -371,6 +393,7 @@ def run_all(run=subprocess.run, offline=False):
         ("claude", (lambda: check_claude(run, offline=True)) if offline else (lambda: check_claude(run))),
         ("work folder", check_pcs),
         ("token file", check_env_file),
+        ("blocked words", check_blocked_words),
         ("git config", lambda: check_git_config(run)),
         ("guard", lambda: check_hooks(run)),
         ("pc tools", lambda: check_manifest_tools(run=run)),

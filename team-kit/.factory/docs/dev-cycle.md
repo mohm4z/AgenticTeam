@@ -16,6 +16,24 @@ release's pull requests. The analysts' steps and deployments are not part of thi
 
 ## 1. Set up a PC (once, lead and developers alike)
 
+**One script.** Install Git (`winget install --exact --id Git.Git`), clone the product (below, «Folders»), then from the clone,
+in Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1
+```
+
+It needs no Python. It prints one numbered checklist, ✓ done or ✗ with the step left for you: the tools of
+`dev-pc.manifest.json` (installed with winget; an optional one is asked), Claude Code with its native installer and your
+sign-in, the .NET tools and npm globals, git's long paths and credential manager, `FACTORY_PCS` and the `PATH` entry, the
+token file (Notepad opens it; you type the token, the script never reads it), `blocked-words.txt` (Notepad), the Azure Repos
+sign-in, the token-saving Claude settings, and the project's restore (`dotnet restore`, `npm ci`). Run it again until no ✗
+is left; it changes nothing already right, and `-Check` only reports. Then open a new terminal and run `factory doctor`:
+it reads the same manifest, so the two agree. Until Python answers, the clone's hooks block every message and say to run
+this script.
+
+The rest of this section is the same, by hand.
+
 **Tools.** The versions the trial ran on are in brackets.
 
 | Tool | Why | Check |

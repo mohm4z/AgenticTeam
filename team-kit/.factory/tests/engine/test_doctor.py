@@ -117,13 +117,44 @@ class DoctorTests(unittest.TestCase):
         with mock.patch.object(doctor, "check_hooks", lambda run=None: (doctor.OK, "stub", None)), \
                 mock.patch.object(doctor, "check_azure", lambda call=None: (doctor.FAIL, "stub", "fix")),                 mock.patch.object(doctor, "check_branch_policies", lambda: (doctor.WARN, "stub", "fix")):
             rows = doctor.run_all(run=boom)
-        self.assertEqual(len(rows), 16)
+        self.assertEqual(len(rows), 17)
         self.assertTrue(all(r["status"] in (doctor.OK, doctor.WARN, doctor.FAIL) for r in rows))
         json.dumps(rows)
         with mock.patch.object(doctor, "check_hooks", lambda run=None: (doctor.OK, "stub", None)):
             offline = doctor.run_all(run=boom, offline=True)
         self.assertNotIn("azure", [r["check"] for r in offline])
         self.assertNotIn("branch policies", [r["check"] for r in offline])
+
+
+class BlockedWords(unittest.TestCase):
+    """The prompt guard stops every message until its list holds one word: doctor says so first, and never prints a word."""
+
+    def check(self, content):
+        d = tempfile.mkdtemp(prefix="factory-words-")
+        path = os.path.join(d, "blocked-words.txt")
+        if content is not None:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(content)
+        return doctor.check_blocked_words(path)
+
+    def test_a_missing_or_empty_list_fails_with_the_fix(self):
+        for content in (None, "", "# only a comment\n\n"):
+            with self.subTest(content=content):
+                status, _, fix = self.check(content)
+                self.assertEqual(status, doctor.FAIL)
+                self.assertIn("blocked-words.example.txt", fix)
+
+    def test_a_list_with_words_is_ok_and_no_word_is_printed(self):
+        status, found, _ = self.check("# words\nzebrafish\nquokka\n")
+        self.assertEqual(status, doctor.OK)
+        self.assertIn("2", found)
+        self.assertNotIn("zebrafish", found)
+        self.assertNotIn("quokka", found)
+
+    def test_run_all_has_the_check(self):
+        with mock.patch.object(doctor, "check_blocked_words", lambda *a: (doctor.OK, "x", None)):
+            names = [r["check"] for r in doctor.run_all(offline=True)]
+        self.assertIn("blocked words", names)
 
 
 class PcSetup(unittest.TestCase):
