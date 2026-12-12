@@ -118,13 +118,15 @@ def check_git_config(run=subprocess.run):
             return (run(["git", "config", "--get", key], capture_output=True, text=True, timeout=30).stdout or "").strip()
         except (OSError, subprocess.SubprocessError):
             return ""
-    problems = []
+    problems, fixes = [], []
     if not get("credential.helper"):
         problems.append("no credential helper (pushes will ask for a password)")
+        fixes.append("git config --global credential.helper manager")
     if os.name == "nt" and get("core.longpaths").lower() != "true":
         problems.append("core.longpaths is off (deep worktree paths fail on Windows)")
+        fixes.append("git config --global core.longpaths true")
     if problems:
-        return WARN, "; ".join(problems), "git config --global credential.helper manager; git config --global core.longpaths true"
+        return WARN, "; ".join(problems), "; ".join(fixes)
     return OK, "git credential helper and long paths set", None
 
 

@@ -71,6 +71,20 @@ class DoctorTests(unittest.TestCase):
             return Out({"credential.helper": "manager", "core.longpaths": "true"}.get(cmd[-1], ""))
         self.assertEqual(doctor.check_git_config(run=run)[0], doctor.OK)
 
+    def test_the_git_config_fix_names_only_the_settings_that_failed(self):
+        values = {"credential.helper": "manager", "core.longpaths": ""}
+        run = lambda cmd, **k: Out(values.get(cmd[-1], ""))
+        with mock.patch.object(doctor.os, "name", "nt"):
+            status, text, fix = doctor.check_git_config(run=run)
+        self.assertEqual(status, doctor.WARN)
+        self.assertIn("core.longpaths true", fix)
+        self.assertNotIn("credential.helper", fix + text)
+        values.update({"credential.helper": "", "core.longpaths": "true"})
+        with mock.patch.object(doctor.os, "name", "nt"):
+            status, text, fix = doctor.check_git_config(run=run)
+        self.assertIn("credential.helper manager", fix)
+        self.assertNotIn("longpaths", fix + text)
+
     def test_a_claude_that_exits_non_zero_shows_what_it_printed(self):
         class R:
             returncode, stdout, stderr = 1, "", "Error: Cannot find module 'cli.js'\n  at x"
