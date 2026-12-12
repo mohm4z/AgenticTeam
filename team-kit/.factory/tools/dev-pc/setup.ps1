@@ -60,13 +60,32 @@ function Install-Winget([string]$Id, [string]$Version) {
     return ($LASTEXITCODE -eq 0)
 }
 
+# factory.json names the solution (verify.build) and the client (client.root).
+$config = $null
+$configPath = Join-Path $Root 'factory.json'
+if (Test-Path $configPath) { try { $config = Get-Content -Raw -Encoding UTF8 $configPath | ConvertFrom-Json } catch { } }
+$solution = $null
+if ($config -and $config.verify -and $config.verify.build) { $solution = @($config.verify.build | Where-Object { "$_" -match '\.slnx?$' })[0] }
+
+# The folder dotnet runs in: the solution's. dotnet reads the global.json there or in a folder above it.
+$SdkFolder = $Root
+if ($solution) { $SdkFolder = Split-Path -Parent (Join-Path $Root $solution) }
+
 function Get-PinnedSdk {
-    $files = @(Get-ChildItem -Path $Root -Filter global.json -File -ErrorAction SilentlyContinue)
-    $files += @(Get-ChildItem -Path $Root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^(\.|node_modules)' } |
-        ForEach-Object { Get-ChildItem -Path $_.FullName -Filter global.json -File -ErrorAction SilentlyContinue })
-    foreach ($f in $files) {
-        try { $v = (Get-Content -Raw $f.FullName | ConvertFrom-Json).sdk.version; if ($v) { return $v } } catch { }
+    $dir = $SdkFolder
+    while ($dir -and $dir.StartsWith($Root)) {
+        $f = Join-Path $dir 'global.json'
+        if (Test-Path $f) { try { return (Get-Content -Raw $f | ConvertFrom-Json).sdk.version } catch { return $null } }
+        $dir = Split-Path -Parent $dir
     }
+    return $null
+}
+
+# The SDK dotnet itself picks in the solution's folder (global.json, its rollForward, later patches), or $null.
+function Get-ResolvedSdk {
+    Push-Location $SdkFolder
+    try { $v = (& dotnet --version 2>$null | Select-Object -First 1); $code = $LASTEXITCODE } finally { Pop-Location }
+    if ($code -eq 0 -and $v) { return "$v".Trim() }
     return $null
 }
 
@@ -83,17 +102,23 @@ $pinned = Get-PinnedSdk
 foreach ($t in $Manifest.tools) {
     $name = $t.cmd
     $have = Test-Tool $name
-    if ($have -and $name -eq 'dotnet' -and $pinned) {
-        $have = [bool]((& dotnet --list-sdks 2>$null) -match ("^" + [regex]::Escape($pinned) + " "))
-    }
     $what = "{0} ({1})" -f $t.winget, $t.for
+    $missing = "missing: winget install --exact --id {0}" -f $t.winget
+    if ($have -and $name -eq 'dotnet') {
+        $sdk = Get-ResolvedSdk
+        if ($sdk) { $what = "SDK $sdk in $SdkFolder" + $(if ($pinned) { " (global.json pins $pinned)" } else { '' }) }
+        else {
+            $have = $false
+            $missing = ".NET SDK {0} (or a later patch) missing: winget install --exact --id {1}" -f $(if ($pinned) { $pinned } else { '' }), $t.winget
+        }
+    }
     if ($have) { Show-Item $Ok $name "already here: $what"; continue }
-    if ($Check) { Show-Item $No $name ("missing: winget install --exact --id {0}" -f $t.winget); continue }
+    if ($Check) { Show-Item $No $name $missing; continue }
     $want = $t.required -or (Ask ("Install the optional {0}, for {1}?" -f $name, $t.for))
     if (-not $want) { Show-Item $Ok $name "optional, not wanted on this PC"; continue }
-    $version = $null
-    if ($name -eq 'dotnet') { $version = $pinned }
-    if ((Install-Winget $t.winget $version) -and (Test-Tool $name)) { Show-Item $Ok $name "installed: $what" }
+    $ready = (Install-Winget $t.winget $null) -and (Test-Tool $name)
+    if ($ready -and $name -eq 'dotnet') { $ready = [bool](Get-ResolvedSdk) }
+    if ($ready) { Show-Item $Ok $name "installed: $what" }
     else { Show-Item $No $name ("not installed: run «winget install --exact --id {0}», then this script again" -f $t.winget) }
 }
 
@@ -105,12 +130,37 @@ if (-not (Test-Tool 'claude') -and -not $Check) {
     Update-SessionPath
     $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
 }
+# The claude PATH finds first must answer --version; an old npm install often does not, and it can stand before the native one.
+$native = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
+$npmFix = 'npm uninstall -g @anthropic-ai/claude-code'
 if (-not (Test-Tool 'claude')) {
     Show-Item $No 'claude' "missing: run «irm https://claude.ai/install.ps1 | iex» in PowerShell, then this script again"
 } else {
-    $status = (& claude auth status 2>$null) -join "`n"
-    if ($status -match '"loggedIn"\s*:\s*true') { Show-Item $Ok 'claude' 'installed and signed in' }
-    else { Show-Item $No 'claude' 'installed, not signed in: open a new terminal, run «claude» once and sign in in the browser' }
+    $first = (Get-Command claude).Source
+    & claude --version *> $null
+    $answers = ($LASTEXITCODE -eq 0)
+    $isNpm = ($first -match '\\npm\\')
+    if (-not $answers -and $isNpm -and -not $Check -and (Ask "The npm install of Claude Code at $first is broken. Remove it ($npmFix) and use the native one?")) {
+        & npm uninstall -g @anthropic-ai/claude-code
+        if (-not (Test-Path $native)) { Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression }
+        Update-SessionPath
+        $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
+        $first = (Get-Command claude -ErrorAction SilentlyContinue).Source
+        & claude --version *> $null
+        $answers = ($LASTEXITCODE -eq 0)
+        $isNpm = ($first -match '\\npm\\')
+    }
+    if (-not $answers -and $isNpm) {
+        Show-Item $No 'claude' "broken npm install at ${first}: install the native one («irm https://claude.ai/install.ps1 | iex»), then remove the npm one («$npmFix»)"
+    } elseif (-not $answers) {
+        Show-Item $No 'claude' "the claude at $first does not answer «claude --version»: install the native one («irm https://claude.ai/install.ps1 | iex»)"
+    } elseif ($isNpm -and (Test-Path $native)) {
+        Show-Item $No 'claude' "the npm claude at $first stands before the native one on PATH: «$npmFix»"
+    } else {
+        $status = (& claude auth status 2>$null) -join "`n"
+        if ($status -match '"loggedIn"\s*:\s*true') { Show-Item $Ok 'claude' "installed ($first) and signed in" }
+        else { Show-Item $No 'claude' 'installed, not signed in: open a new terminal, run «claude» once and sign in in the browser' }
+    }
 }
 
 # ---- 3. .NET tools and npm globals of the manifest.
@@ -155,7 +205,8 @@ if (Test-Tool 'git') {
 $pcDir = Split-Path -Parent $Root
 $pcName = Split-Path -Leaf $pcDir
 $workDefault = Split-Path -Parent $pcDir
-$pcs = [Environment]::GetEnvironmentVariable('FACTORY_PCS', 'User')
+$pcs = $env:FACTORY_PCS
+if (-not $pcs) { $pcs = [Environment]::GetEnvironmentVariable('FACTORY_PCS', 'User') }
 if (-not $pcs -and -not $Check) {
     $answer = Read-Host "The work folder that holds <pc>\<repository> [$workDefault]"
     $pcs = $(if ($answer) { $answer } else { $workDefault })
@@ -164,8 +215,16 @@ if (-not $pcs -and -not $Check) {
 if (-not $pcs) { Show-Item $No 'FACTORY_PCS' "not set: the work folder, here $workDefault" }
 elseif (-not (Test-Path $pcs)) { Show-Item $No 'FACTORY_PCS' "names a missing folder: $pcs" }
 else { Show-Item $Ok 'FACTORY_PCS' $pcs }
-if ($pcs -and ((Split-Path -Parent $pcDir) -ne $pcs.TrimEnd('\'))) {
-    Show-Item $No 'pc name' "the clone is not at <work folder>\<pc>\<repository>: move it to $pcs\<pc>\$(Split-Path -Leaf $Root)"
+$repoName = Split-Path -Leaf $Root
+if (-not $pcs) {
+    Show-Item $No 'pc name' "not known until FACTORY_PCS is set: the clone belongs at <work folder>\<pc>\$repoName"
+} elseif ((Split-Path -Parent $pcDir).TrimEnd('\') -ne $pcs.TrimEnd('\')) {
+    $askedPc = '<pc>'
+    if (-not $Check) {
+        $a = Read-Host "This clone is not at $pcs\<pc>\$repoName. The PC name (the folder between)"
+        if ($a) { $askedPc = $a }
+    }
+    Show-Item $No 'pc name' "the clone is not at <work folder>\<pc>\<repository>: clone it again at $pcs\$askedPc\$repoName and run this script there"
 } else { Show-Item $Ok 'pc name' "$pcName (give it as --pc $pcName)" }
 
 # ---- 6. The factory command on PATH (the user's own PATH, read and written whole: never cut at 1024 characters).
@@ -181,8 +240,22 @@ else {
 
 # ---- 7. The token file: made from a template and opened in Notepad; the developer types the token. Never read here.
 # doctor: token file
-$envFile = [Environment]::GetEnvironmentVariable('FACTORY_ENV', 'User')
-if (-not $envFile) { $envFile = Join-Path $env:USERPROFILE '.factory\factory.env' }
+# The same lookup as factory doctor and the Azure client (tools/factory/envfile.py): FACTORY_ENV, else .secrets\pilot.env in
+# one of the six folders above .factory\tools\factory. A new file goes to <home>\.factory\factory.env, and FACTORY_ENV names it.
+$envFile = $env:FACTORY_ENV
+if (-not $envFile) { $envFile = [Environment]::GetEnvironmentVariable('FACTORY_ENV', 'User') }
+$foundBy = 'FACTORY_ENV'
+if (-not $envFile) {
+    $dir = Join-Path $Kit 'tools\factory'
+    for ($i = 0; $i -lt 6 -and $dir; $i++) {
+        $dir = Split-Path -Parent $dir
+        if ($dir -and (Test-Path (Join-Path $dir '.secrets\pilot.env'))) { $envFile = Join-Path $dir '.secrets\pilot.env'; $foundBy = 'search'; break }
+    }
+}
+if (-not $envFile -and $Check) {
+    Show-Item $No 'token file' "FACTORY_ENV is not set and no .secrets\pilot.env is found above the kit: the script makes <home>\.factory\factory.env (AZDO_ORG, AZDO_PROJECT, AZDO_PAT; scopes: Work Items and Code, Read & write)"
+}
+if (-not $envFile) { $envFile = Join-Path $env:USERPROFILE '.factory\factory.env'; $foundBy = 'new' }
 if (-not (Test-Path $envFile) -and -not $Check) {
     $org = '<org>'; $project = '<project>'
     $url = & git -C $Root remote get-url origin 2>$null
@@ -203,9 +276,13 @@ if (-not (Test-Path $envFile) -and -not $Check) {
 }
 if (-not $Check -and [Environment]::GetEnvironmentVariable('FACTORY_ENV', 'User') -ne $envFile -and (Test-Path $envFile)) {
     [Environment]::SetEnvironmentVariable('FACTORY_ENV', $envFile, 'User')
+    $env:FACTORY_ENV = $envFile
+    if ($foundBy -eq 'search') { $foundBy = 'FACTORY_ENV' }
 }
-if (Test-Path $envFile) { Show-Item $Ok 'token file' "$envFile (factory doctor checks its keys; the token is never shown)" }
-else { Show-Item $No 'token file' "missing: $envFile with AZDO_ORG, AZDO_PROJECT, AZDO_PAT (scopes: Work Items and Code, Read & write)" }
+if ($Check -and $foundBy -eq 'new') { }   # said above
+elseif (-not (Test-Path $envFile)) { Show-Item $No 'token file' "missing: $envFile with AZDO_ORG, AZDO_PROJECT, AZDO_PAT (scopes: Work Items and Code, Read & write)" }
+elseif ($foundBy -eq 'search') { Show-Item $Ok 'token file' "$envFile, found the way factory doctor finds it (FACTORY_ENV is not set: run this script without -Check to set it)" }
+else { Show-Item $Ok 'token file' "$envFile (factory doctor checks its keys; the token is never shown)" }
 
 # ---- 8. The prompt guard's blocked words: until the list holds one word, every message is stopped. Words are never printed.
 # doctor: blocked words
@@ -256,11 +333,6 @@ if (-not (Test-Path $userSettings)) {
 }
 
 # ---- 11. The project restored in the clone, so the first task's verify does not fail on a cold PC (factory.json names both).
-$config = $null
-$configPath = Join-Path $Root 'factory.json'
-if (Test-Path $configPath) { try { $config = Get-Content -Raw -Encoding UTF8 $configPath | ConvertFrom-Json } catch { } }
-$solution = $null
-if ($config -and $config.verify -and $config.verify.build) { $solution = @($config.verify.build | Where-Object { "$_" -match '\.slnx?$' })[0] }
 if (-not $solution) { Show-Item $Skip 'dotnet restore' 'factory.json names no solution in verify.build' }
 elseif ($Check) { Show-Item $Skip 'dotnet restore' "not run in check mode ($solution)" }
 elseif (-not (Test-Tool 'dotnet')) { Show-Item $No 'dotnet restore' '.NET SDK is missing (item above)' }

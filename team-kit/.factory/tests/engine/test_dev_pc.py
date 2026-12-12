@@ -181,5 +181,105 @@ class SetupScript(unittest.TestCase):
         self.assertRegex(out, r"(?m)^\s*1\. [✓✗]")               # a numbered checklist
 
 
+def _user_env(name):
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+            return winreg.QueryValueEx(k, name)[0]
+    except OSError:
+        return None
+
+
+def _installed_sdks():
+    try:
+        out = subprocess.run(["dotnet", "--list-sdks"], capture_output=True, text=True, timeout=60).stdout
+    except OSError:
+        return []
+    return [line.split()[0] for line in out.splitlines() if line.strip()]
+
+
+@unittest.skipUnless(sys.platform == "win32", "setup.ps1 is for Windows PCs")
+@unittest.skipIf(_user_env("FACTORY_ENV") or _user_env("FACTORY_PCS"), "this PC sets FACTORY_ENV or FACTORY_PCS for the user")
+class SetupInAClone(unittest.TestCase):
+    """-Check in a made-up clone at <work folder>\pc1\repo: the script finds what dotnet, doctor and the layout find."""
+
+    def clone(self, pin, build="backend/Shop.sln"):
+        top = tempfile.mkdtemp(prefix="factory-pc-")
+        self.addCleanup(shutil.rmtree, top, True)
+        repo = os.path.join(top, "pcs", "pc1", "repo")
+        devpc = os.path.join(repo, ".factory", "tools", "dev-pc")
+        os.makedirs(devpc)
+        os.makedirs(os.path.join(repo, ".factory", "tools", "factory"))
+        shutil.copy(SETUP, devpc)
+        with open(os.path.join(devpc, "dev-pc.manifest.json"), "w", encoding="utf-8") as f:
+            json.dump({"tools": [{"cmd": "dotnet", "winget": "Microsoft.DotNet.SDK.10", "required": True, "for": "the API"}],
+                       "dotnetTools": [], "npmGlobals": [], "userSettings": []}, f)
+        with open(os.path.join(repo, "factory.json"), "w", encoding="utf-8") as f:
+            json.dump({"verify": {"build": ["dotnet", "build", build]}}, f)
+        os.makedirs(os.path.join(repo, "backend"))
+        with open(os.path.join(repo, "backend", "global.json"), "w", encoding="utf-8") as f:
+            json.dump({"sdk": {"version": pin}}, f)
+        return top, os.path.join(devpc, "setup.ps1")
+
+    def check(self, script, **env):
+        ps = shutil.which("powershell") or shutil.which("pwsh")
+        full = dict(os.environ, FACTORY_PCS="", FACTORY_ENV="")
+        full.update(env)
+        r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Check"],
+                           capture_output=True, timeout=300, env=full, stdin=subprocess.DEVNULL)
+        out = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+        self.assertEqual(r.returncode, 0, out[-2000:])
+        return out
+
+    def line(self, out, name):
+        for row in out.splitlines():
+            if "[%s]" % name in row:
+                return row
+        self.fail("no [%s] item in:\n%s" % (name, out[-2000:]))
+
+    @unittest.skipUnless(_installed_sdks(), "no .NET SDK on this PC")
+    def test_a_later_patch_satisfies_the_pin_like_dotnet_itself(self):
+        sdks = _installed_sdks()
+        pins = []
+        for have in sdks:                                   # a pin only a later patch satisfies: 10.0.405 here, pin 10.0.404
+            major, minor, patch = have.split("-")[0].split(".")
+            pin = "%s.%s.%d" % (major, minor, int(patch) - 1)
+            if int(patch) % 100 and pin not in sdks:
+                pins.append(pin)
+        if not pins:
+            self.skipTest("no SDK here has an earlier patch missing")
+        top, script = self.clone(pins[0])
+        npm = os.path.join(top, "npm")
+        os.makedirs(npm)
+        with open(os.path.join(npm, "claude.cmd"), "w") as f:                               # a broken npm install of claude
+            f.write("@echo off\r\necho Error: Cannot find module 'cli.js' 1>&2\r\nexit /b 1\r\n")
+        os.makedirs(os.path.join(top, "pcs", ".secrets"))
+        with open(os.path.join(top, "pcs", ".secrets", "pilot.env"), "w", encoding="utf-8") as f:
+            f.write("AZDO_ORG=o\n")
+        out = self.check(script, FACTORY_PCS=os.path.join(top, "pcs"), PATH=npm + os.pathsep + os.environ["PATH"])
+        self.assertIn("✓", self.line(out, "dotnet"))
+        claude = self.line(out, "claude")
+        self.assertIn("✗", claude)
+        self.assertIn("npm uninstall -g @anthropic-ai/claude-code", claude)
+        self.assertNotIn("not signed in", claude)
+        token = self.line(out, "token file")                       # the file doctor finds without FACTORY_ENV
+        self.assertIn("✓", token)
+        self.assertIn("pilot.env", token)
+        pc = self.line(out, "pc name")
+        self.assertIn("✓", pc)
+        self.assertIn("pc1", pc)
+
+    def test_a_missing_pin_names_the_sdk_and_an_unknown_layout_is_not_guessed(self):
+        _, script = self.clone("99.0.100")
+        out = self.check(script)
+        dotnet = self.line(out, "dotnet")
+        self.assertIn("✗", dotnet)
+        self.assertIn("99.0.100 (or a later patch)", dotnet)
+        self.assertIn("✗", self.line(out, "pc name"))
+        token = self.line(out, "token file")
+        self.assertIn("✗", token)
+        self.assertIn("FACTORY_ENV", token)
+
+
 if __name__ == "__main__":
     unittest.main()
