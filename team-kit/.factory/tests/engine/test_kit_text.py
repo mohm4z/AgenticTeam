@@ -165,6 +165,39 @@ class Rules(unittest.TestCase):
                                         or rule in text(".factory/docs/rule-details/pipeline-and-workers.md"), "%s: %s is gone" % (phrase, rule))
 
 
+class SetupSteps(unittest.TestCase):
+    """FACTORY.md «Adding the factory to a product»: the branches and their policies come first, because the cycle's gates
+    depend on them, and the pipelines step adds the CI build to them."""
+
+    def steps(self):
+        part = text(".factory/FACTORY.md").split("## Adding the factory to a product", 1)[1].split("\n## ", 1)[0]
+        return re.findall(r"^(\d+)\. \*\*([^*]+)\*\*(.*?)(?=^\d+\. \*\*|\Z)", part, re.M | re.S)
+
+    def test_the_steps_are_numbered_in_order_and_branches_come_first(self):
+        steps = self.steps()
+        self.assertEqual([int(n) for n, _, _ in steps], list(range(1, len(steps) + 1)))
+        self.assertEqual(steps[0][1], "Branches and policies.")
+
+    def test_the_branch_step_names_every_policy_the_gates_read(self):
+        from factory import gatekeeper
+        body = self.steps()[0][2]
+        for needed in ("%s/publication" % gatekeeper.GENRE, "Authorized identity", "Build Service", "Squash merge",
+                       "factory/completion", "Automatically included reviewers", "Check for linked work items",
+                       "Check for comment resolution", "Limit merge types", "/.factory/pipelines/", "release.targets",
+                       "Integration branch", "Main branches", "Branch security"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, body)
+
+    def test_the_pipelines_step_adds_the_ci_build_to_the_branches(self):
+        body = [b for _, name, b in self.steps() if name == "Pipelines."][0]
+        for needed in ("factory-ci", ".factory/pipelines/ci.yml", "Build validation"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, body)
+        ci = text(".factory/pipelines/ci.yml")
+        self.assertIn("template: templates/protected.yml", ci)
+        self.assertRegex(ci, r"kind: ci\s")
+
+
 class AgentSentences(unittest.TestCase):
     REQUIRED = {
         "coder.md": ["git add", "factory test-select", "Checkpoint"],

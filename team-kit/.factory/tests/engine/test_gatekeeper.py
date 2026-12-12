@@ -102,7 +102,7 @@ class FakeApi:
 
 def publisher_env():
     return {"TF_BUILD": "True", "BUILD_DEFINITIONNAME": G.PUBLISHER, "BUILD_REPOSITORY_NAME": "orders",
-            "BUILD_SOURCEBRANCH": "refs/heads/main"}
+            "BUILD_REPOSITORY_ID": REPO, "BUILD_SOURCEBRANCH": "refs/heads/main"}
 
 
 class BundleTests(unittest.TestCase):
@@ -133,6 +133,12 @@ class PipelineIdentityTests(unittest.TestCase):
                 self.assertIn(words, str(cm.exception))
         with self.assertRaises(G.Refused):
             G.check_pipeline("completer", publisher_env())
+
+    def test_the_gate_names_its_own_repository_or_refuses(self):
+        self.assertEqual(G.check_pipeline("publisher", publisher_env()), REPO)
+        with self.assertRaises(G.Refused) as cm:
+            G.check_pipeline("publisher", dict(publisher_env(), BUILD_REPOSITORY_ID=""))
+        self.assertIn("repository", str(cm.exception))
 
 
 class PublisherTests(unittest.TestCase):
@@ -167,6 +173,14 @@ class PublisherTests(unittest.TestCase):
         self.assertRefused("source is", branch="feature/9-other")
         self.assertRefused("target", target="refs/heads/main")
 
+    def test_a_pr_of_another_repository_is_refused(self):
+        # a project may hold a second repository with its own factory-publisher: each gate judges only its own repository's PRs
+        rec, ev, rep = bundle_parts()
+        with self.assertRaises(G.Refused) as cm:
+            G.publish(self.api, PR, G.make_bundle(rec, ev, rep), "https://run/7", own_repo="repo-other")
+        self.assertIn("another repository", str(cm.exception))
+        self.assertEqual(self.last_status()["state"], "failed")
+
     def test_a_moved_claim_is_refused(self):
         self.api.items[ITEM]["fields"][B.FIELD_CLAIM_GEN] = 4
         self.assertRefused("claim generation is 4")
@@ -198,7 +212,7 @@ class CompleterTests(unittest.TestCase):
         self.bundle = G.make_bundle(rec, ev, rep)
         G.publish(self.api, PR, self.bundle, "https://dev.azure.com/org/proj/_build/results?buildId=7")
         self.api.runs[7] = {"id": 7, "definition": {"name": G.PUBLISHER}, "result": "succeeded", "sourceBranch": "refs/heads/main",
-                            "templateParameters": {"pr": str(PR), "bundle": self.bundle}}
+                            "repository": {"id": REPO}, "templateParameters": {"pr": str(PR), "bundle": self.bundle}}
 
     def complete(self):
         return G.complete(self.api, PR, "https://run/8", sleep=lambda s: None)
@@ -246,6 +260,16 @@ class CompleterTests(unittest.TestCase):
         self.api.runs[7]["templateParameters"]["pr"] = "40"
         self.assertRefused("for PR 40")
 
+    def test_a_publication_by_a_publisher_of_another_repository_is_refused(self):
+        self.api.runs[7]["repository"] = {"id": "repo-other"}
+        self.assertRefused("another repository")
+
+    def test_the_completer_refuses_a_pr_of_another_repository(self):
+        with self.assertRaises(G.Refused) as cm:
+            G.complete(self.api, PR, "https://run/8", sleep=lambda s: None, own_repo="repo-other")
+        self.assertIn("another repository", str(cm.exception))
+        self.assertEqual(self.api.completed, [])
+
     def test_a_blocking_policy_not_approved_is_refused(self):
         self.api.evals[PR][2]["status"] = "rejected"
         self.assertRefused("Build is rejected")
@@ -285,3 +309,39 @@ class CompleterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PipelineChoiceTests(unittest.TestCase):
+    """A project may hold several repositories, each with its own factory-publisher and factory-completer (in other folders):
+    a pull request is gated by the pair that builds its own repository."""
+
+    PIPES = [{"id": 1, "name": G.PUBLISHER, "folder": "\pilot"}, {"id": 2, "name": G.PUBLISHER, "folder": "\\"},
+             {"id": 3, "name": G.COMPLETER, "folder": "\\"}, {"id": 4, "name": "factory-ci", "folder": "\\"}]
+    REPOS = {1: "repo-pilot", 2: REPO, 3: REPO, 4: REPO}
+
+    def config(self, pipe_id):
+        return {"configuration": {"type": "yaml", "repository": {"id": self.REPOS[pipe_id], "type": "azureReposGit"}}}
+
+    def test_the_pipeline_that_builds_the_prs_repository_is_chosen(self):
+        self.assertEqual(G.pick_pipeline(self.PIPES, G.PUBLISHER, REPO, self.config), 2)
+        self.assertEqual(G.pick_pipeline(self.PIPES, G.COMPLETER, REPO, self.config), 3)
+
+    def test_no_pipeline_of_that_name_for_the_repository_is_refused(self):
+        with self.assertRaises(G.Refused) as cm:
+            G.pick_pipeline(self.PIPES, G.COMPLETER, "repo-pilot", self.config)
+        self.assertIn("repo-pilot", str(cm.exception))
+        with self.assertRaises(G.Refused):
+            G.pick_pipeline(self.PIPES, "missing", REPO, self.config)
+
+    def test_two_pipelines_of_that_name_for_one_repository_are_refused(self):
+        repos = {**self.REPOS, 1: REPO}
+        with self.assertRaises(G.Refused) as cm:
+            G.pick_pipeline(self.PIPES, G.PUBLISHER, REPO, lambda i: {"configuration": {"repository": {"id": repos[i]}}})
+        self.assertIn("2 pipelines", str(cm.exception))
+
+    def test_the_person_queues_the_completer_of_the_prs_repository(self):
+        api = FakeApi()
+        queued = []
+        api.queue = lambda name, params, repo=None: queued.append((name, params, repo)) or 9
+        G.request_completion(api, PR)
+        self.assertEqual(queued, [(G.COMPLETER, {"pr": str(PR)}, REPO)])

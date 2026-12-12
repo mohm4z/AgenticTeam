@@ -1,0 +1,10 @@
+# factory-ci: the project's checks on a pull request's own code (templates/ci.yml, filled in per product). Create it in Azure
+# Pipelines from this file under the name factory-ci, then add it as a required «Build validation» policy on each main branch
+# and on the integration prefix (.factory/FACTORY.md, «Pipelines»). The branch policy queues it on every update of a pull
+# request; no step is given the job's token.
+trigger: none
+
+extends:
+  template: templates/protected.yml
+  parameters:
+    kind: ci

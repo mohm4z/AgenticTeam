@@ -138,7 +138,7 @@ case("T4 asking again is the main session's own (a fallback of the kit-script ru
 
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(P)))   # P is <kit>/tools/hooks
-# The three values each product writes for itself (.factory/FACTORY.md, step 3) are pinned here to the kit's examples, so the cases that
+# The three values each product writes for itself (.factory/FACTORY.md, step 4) are pinned here to the kit's examples, so the cases that
 # read them test the hook's own reading, never one product's list; the product's real file is checked apart, in K1, for what the kit needs.
 PINNED = {"top_level": {"allowed": [".claude", ".factory", ".git", "AGENTS.md", "CLAUDE.md", "README.md", "backend", "docs", "tools"]},
           "worker_writes": {"allowed_inside": [".claude/worktrees"]},

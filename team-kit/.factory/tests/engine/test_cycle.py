@@ -55,7 +55,7 @@ class Api:
     def vote(self, repo, pr_id, vote):
         self.votes.append((pr_id, vote))
 
-    def queue(self, name, params):
+    def queue(self, name, params, repo=None):
         self.queued.append((name, params))
         if self.completes:
             self.state = "completed"

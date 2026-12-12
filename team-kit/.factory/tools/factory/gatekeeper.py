@@ -81,7 +81,9 @@ def read_bundle(text):
 
 def check_pipeline(kind, env=None):
     """The gates run only in their own protected pipeline, on the main branch of the repository that holds it (the kit is copied into
-    the product's repository, so the pipeline, its template and the factory's code are that repository's main)."""
+    the product's repository, so the pipeline, its template and the factory's code are that repository's main). Returns that
+    repository's id: a gate judges only its own repository's pull requests, since a project may hold several repositories, each
+    with its own pair of gates."""
     env = os.environ if env is None else env
     want = {"publisher": PUBLISHER, "completer": COMPLETER}[kind]
     problems = []
@@ -91,8 +93,17 @@ def check_pipeline(kind, env=None):
         problems.append("the pipeline is %r, not %s" % (env.get("BUILD_DEFINITIONNAME"), want))
     if env.get("BUILD_SOURCEBRANCH") != "refs/heads/main":
         problems.append("the run is on %s@%s, not on refs/heads/main" % (env.get("BUILD_REPOSITORY_NAME"), env.get("BUILD_SOURCEBRANCH")))
+    if not env.get("BUILD_REPOSITORY_ID"):
+        problems.append("the run names no repository")
     if problems:
         raise Refused("the %s refuses to run: %s" % (kind, "; ".join(problems)))
+    return env["BUILD_REPOSITORY_ID"]
+
+
+def _own(repo, own_repo, pr_id):
+    if own_repo and repo != own_repo:
+        return ["PR %d is in another repository (%s): only that repository's own gates judge it" % (pr_id, repo)]
+    return []
 
 
 # ---- the checks both gates share ----
@@ -177,12 +188,13 @@ def _status(name, iteration, run_url, state, description):
 
 # ---- the publisher ----
 
-def publish(api, pr_id, bundle_text, run_url, stage_dir=None, post=True):
+def publish(api, pr_id, bundle_text, run_url, stage_dir=None, post=True, own_repo=None):
     """Checks the bundle against PR pr_id now. stage_dir: writes the three checked files there (the run's display artifact).
-    post: posts the status; a refusal always posts a failed status on the current iteration and raises."""
+    post: posts the status; a refusal always posts a failed status on the current iteration and raises. own_repo: the
+    gate's own repository (check_pipeline), whose pull requests alone it judges."""
     rec, ev_bytes, report_bytes = read_bundle(bundle_text)
     pr, repo, head, iteration = _current(api, pr_id)
-    reasons = check_publication(api, pr, repo, head, rec, ev_bytes, report_bytes)
+    reasons = _own(repo, own_repo, pr_id) or check_publication(api, pr, repo, head, rec, ev_bytes, report_bytes)
     if reasons:
         api.post_status(repo, pr_id, _status("publication", iteration, run_url, "failed", reasons[0]))
         raise Refused("; ".join(reasons))
@@ -211,10 +223,12 @@ def _is(cfg, name):
     return cfg["type"]["id"] == STATUS_POLICY_TYPE and s.get("statusGenre") == GENRE and s.get("statusName") == name
 
 
-def check_completion(api, pr_id):
+def check_completion(api, pr_id, own_repo=None):
     """(pr, repo, head, iteration, reasons) for completing PR pr_id now; reasons is empty when it may complete."""
     pr, repo, head, iteration = _current(api, pr_id)
-    reasons = []
+    reasons = _own(repo, own_repo, pr_id)
+    if reasons:
+        return pr, repo, head, iteration, reasons
     if pr.get("autoCompleteSetBy"):
         reasons.append("auto-complete is set on PR %d: the factory completes a PR only through the completer" % pr_id)
     evaluations = api.evaluations(pr)
@@ -236,6 +250,10 @@ def check_completion(api, pr_id):
             or run.get("sourceBranch") != "refs/heads/main":
         return pr, repo, head, iteration, reasons + [
             "the publication's run %s is not a successful run of the protected publisher on main" % run.get("id", "?")]
+    if (run.get("repository") or {}).get("id") != repo:
+        return pr, repo, head, iteration, reasons + [
+            "the publication's run %s is a publisher of another repository (%s)" % (run.get("id", "?"),
+                                                                                (run.get("repository") or {}).get("id"))]
     params = run.get("templateParameters") or {}
     if str(params.get("pr")) != str(pr_id):
         return pr, repo, head, iteration, reasons + [
@@ -255,14 +273,14 @@ def check_completion(api, pr_id):
     return pr, repo, head, iteration, reasons
 
 
-def complete(api, pr_id, run_url, sleep=time.sleep, wait_seconds=COMPLETION_WAIT_SECONDS):
+def complete(api, pr_id, run_url, sleep=time.sleep, wait_seconds=COMPLETION_WAIT_SECONDS, own_repo=None):
     """Checks, posts factory/completion, checks once more immediately before completing, then completes exactly the head."""
-    pr, repo, head, iteration, reasons = check_completion(api, pr_id)
+    pr, repo, head, iteration, reasons = check_completion(api, pr_id, own_repo)
     if reasons:
         api.post_status(repo, pr_id, _status("completion", iteration, run_url, "failed", reasons[0]))
         raise Refused("; ".join(reasons))
     api.post_status(repo, pr_id, _status("completion", iteration, run_url, "succeeded", "checked head %s" % head[:12]))
-    pr, repo, head_now, iteration_now, reasons = check_completion(api, pr_id)
+    pr, repo, head_now, iteration_now, reasons = check_completion(api, pr_id, own_repo)
     if not reasons and (head_now, iteration_now) != (head, iteration):
         reasons = ["PR %d moved to %s during the completion" % (pr_id, head_now[:12])]
     if reasons:
@@ -323,12 +341,25 @@ def open_pr(api, binding, record, boards):
                                      "description": shown["description"], "workItemRefs": [{"id": str(record["item"])}]})
     else:
         api.update_pr(repo, pr_id, {"title": shown["title"], "description": shown["description"]})
-    run = api.queue(PUBLISHER, {"pr": str(pr_id), "bundle": make_bundle(record, ev_bytes, report_bytes)})
+    run = api.queue(PUBLISHER, {"pr": str(pr_id), "bundle": make_bundle(record, ev_bytes, report_bytes)}, repo=repo)
     return {"pr": pr_id, "publisher_run": run}
 
 
 def request_completion(api, pr_id):
-    return {"pr": pr_id, "completer_run": api.queue(COMPLETER, {"pr": str(pr_id)})}
+    repo = api.pr(pr_id)["repository"]["id"]
+    return {"pr": pr_id, "completer_run": api.queue(COMPLETER, {"pr": str(pr_id)}, repo=repo)}
+
+
+def pick_pipeline(pipes, name, repo, configuration):
+    """The id of the one pipeline named `name` that builds repository `repo`. Pipeline names are unique per folder only, so a
+    project with several repositories may hold several pairs of gates; configuration(id) reads a pipeline's definition."""
+    named = [p for p in pipes if p["name"] == name]
+    mine = [p for p in named
+            if ((configuration(p["id"]).get("configuration") or {}).get("repository") or {}).get("id") == repo]
+    if len(mine) != 1:
+        raise Refused("%d pipelines named %s build repository %s (%d with that name in the project): create one from this "
+                      "repository's .factory/pipelines, or rename the other" % (len(mine), name, repo, len(named)))
+    return mine[0]["id"]
 
 
 # ---- Azure DevOps ----
@@ -414,11 +445,10 @@ class AzureApi:
     def build(self, run_id):
         return self._call("reading run %s" % run_id, "GET", "build/builds/%s" % run_id)
 
-    def queue(self, pipeline_name, parameters):
+    def queue(self, pipeline_name, parameters, repo):
         pipes = self._call("listing pipelines", "GET", "pipelines")["value"]
-        pipe = next((p for p in pipes if p["name"] == pipeline_name), None)
-        if pipe is None:
-            raise Refused("no pipeline named %s" % pipeline_name)
-        run = self._call("queuing %s" % pipeline_name, "POST", "pipelines/%d/runs" % pipe["id"], {
+        pipe_id = pick_pipeline(pipes, pipeline_name, repo,
+                                lambda i: self._call("reading pipeline %d" % i, "GET", "pipelines/%d" % i))
+        run = self._call("queuing %s" % pipeline_name, "POST", "pipelines/%d/runs" % pipe_id, {
             "resources": {"repositories": {"self": {"refName": "refs/heads/main"}}}, "templateParameters": parameters})
         return run["id"]

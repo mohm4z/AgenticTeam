@@ -294,14 +294,15 @@ def main(argv=None):
         elif a.cmd == "complete":
             _print(gatekeeper.request_completion(gatekeeper.AzureApi(), a.pr))
         elif a.cmd in ("gate-publish", "gate-complete"):
-            gatekeeper.check_pipeline("publisher" if a.cmd == "gate-publish" else "completer")
+            own = gatekeeper.check_pipeline("publisher" if a.cmd == "gate-publish" else "completer")
             run_url = "%s%s/_build/results?buildId=%s" % (os.environ["SYSTEM_COLLECTIONURI"], os.environ["SYSTEM_TEAMPROJECT"],
                                                           os.environ["BUILD_BUILDID"])
             api = gatekeeper.AzureApi()
             if a.cmd == "gate-publish":
-                _print(gatekeeper.publish(api, a.pr, os.environ.get("FACTORY_BUNDLE", ""), run_url, stage_dir=a.stage, post=a.post))
+                _print(gatekeeper.publish(api, a.pr, os.environ.get("FACTORY_BUNDLE", ""), run_url, stage_dir=a.stage, post=a.post,
+                                          own_repo=own))
             else:
-                _print(gatekeeper.complete(api, a.pr, run_url))
+                _print(gatekeeper.complete(api, a.pr, run_url, own_repo=own))
         elif a.cmd == "verify":
             ev = verify.run(os.path.abspath(a.worktree), a.base, at_base_mode=a.at_base, full=a.full)
             print(verify.tests_section(ev))
