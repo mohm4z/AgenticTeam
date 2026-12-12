@@ -69,6 +69,8 @@ def _expand(template, **values):
 
 
 def is_test(label):
+    """A test step: a server test project ("test <project>") or the client's tests ("client <folders>"). Every build step's
+    label starts with "build", so a build is counted by its exit, never by a test summary it does not print."""
     return label.startswith(("test ", "client "))
 
 
@@ -109,7 +111,7 @@ def plan_commands(config, sel, results_dir, client_installed=True):
             label = "client * (the path list is longer than a command line)"
         cmds.append((label, argv))
         if v.get("client_build"):
-            cmds.append(("client build", v["client_build"]))
+            cmds.append(("build client", v["client_build"]))
     env = os.environ.get("FACTORY_ENVIRONMENT", "development")
     for i, check in enumerate(v.get("vuln") or [], 1):
         if env in check.get("environments", ["development"]):
@@ -234,6 +236,18 @@ def _write_atomic(path, obj):
     os.replace(tmp, path)
 
 
+def verify_dir(worktree):
+    """The worktree's .verify folder, made with a .gitignore of "*": its files are never part of the change, the snapshot's
+    tree or a commit, whether or not the product's own .gitignore names the folder."""
+    path = os.path.join(worktree, ".verify")
+    os.makedirs(path, exist_ok=True)
+    ignore = os.path.join(path, ".gitignore")
+    if not os.path.exists(ignore):
+        with open(ignore, "w", encoding="utf-8") as f:
+            f.write("*\n")
+    return path
+
+
 def _steps(worktree, config, sel, changed, out_dir, runner, log_name="verify.log"):
     results, total, red = [], {"passed": 0, "failed": 0, "skipped": 0}, None
     results_dir = os.path.join(out_dir, "results")
@@ -339,11 +353,9 @@ def at_base(worktree, base, mode, sel, config, changed, runner):
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
                     shutil.copyfile(src, dst)
                     copied.append(rel)
-        out_dir = os.path.join(wt, ".verify")
-        os.makedirs(out_dir, exist_ok=True)
-        results, total, red, _ = _steps(wt, config, sel, [], out_dir, runner)
-        shutil.copyfile(os.path.join(out_dir, "verify.log"), os.path.join(worktree, ".verify", "verify-at-base-%s.log" % mode)) \
-            if os.path.exists(os.path.join(out_dir, "verify.log")) else None
+        results, total, red, _ = _steps(wt, config, sel, [], verify_dir(wt), runner)
+        shutil.copyfile(os.path.join(wt, ".verify", "verify.log"), os.path.join(worktree, ".verify", "verify-at-base-%s.log" % mode)) \
+            if os.path.exists(os.path.join(wt, ".verify", "verify.log")) else None
         out = {"mode": mode, "base": base, "copied": copied, "commands": results, "counts": total, "red": red}
         if mode == "tests":
             out["fail_first"] = bool(copied) and total["failed"] > 0
@@ -357,10 +369,9 @@ def run(worktree, base, runner=None, now=None, at_base_mode=None, full=False):
     """Runs verify in the worktree; returns the evidence dict (also written to .verify/evidence.json)."""
     runner = runner or _run
     config = selection.load_config(worktree)
+    out_dir = verify_dir(worktree)                     # first, so a folder an older run left is ignored too
     changed = gitutil.changed_files(worktree, base)
     sel = selection.select(changed, config, deleted=gitutil.deleted_files(worktree, base), worktree=worktree, full=full)
-    out_dir = os.path.join(worktree, ".verify")
-    os.makedirs(out_dir, exist_ok=True)
     results, total, red, slowest = _steps(worktree, config, sel, changed, out_dir, runner)
     ev = {"artifact_type": "verify", "schema_version": 1, "tree": gitutil.tree_hash(worktree), "base": base,
           "factory_release": RELEASE, "commands": results, "counts": total, "selection": sel, "slowest": slowest,

@@ -43,6 +43,43 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(status, doctor.OK)
         self.assertNotIn(secret, text)
 
+    def test_the_token_file_is_the_one_the_azure_client_reads_even_without_factory_env(self):
+        from factory import envfile
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "pilot.env")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("AZDO_ORG=o\nAZDO_PROJECT=p\nAZDO_PAT=x\n")
+        env = {k: v for k, v in os.environ.items() if k != "FACTORY_ENV"}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(envfile, "find", lambda: p):
+            status, text, _ = doctor.check_env_file()
+        self.assertEqual(status, doctor.OK, text)
+        self.assertIn(p, text)
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(envfile, "find", lambda: None):
+            self.assertEqual(doctor.check_env_file()[0], doctor.FAIL)
+
+    def test_an_unset_work_folder_warns_and_names_the_folder_used_instead(self):
+        env = {k: v for k, v in os.environ.items() if k != "FACTORY_PCS"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            status, text, _ = doctor.check_pcs()
+        self.assertEqual(status, doctor.WARN)
+        self.assertIn(os.path.join(os.getcwd(), "pcs"), text)
+
+    def test_a_credential_helper_set_for_the_whole_system_counts(self):
+        def run(cmd, **k):
+            if "--global" in cmd:
+                return Out("")
+            return Out({"credential.helper": "manager", "core.longpaths": "true"}.get(cmd[-1], ""))
+        self.assertEqual(doctor.check_git_config(run=run)[0], doctor.OK)
+
+    def test_a_claude_that_exits_non_zero_shows_what_it_printed(self):
+        class R:
+            returncode, stdout, stderr = 1, "", "Error: Cannot find module 'cli.js'\n  at x"
+        env = {k: v for k, v in os.environ.items() if k != launcher.CLAUDE_ENV}
+        with mock.patch.dict(os.environ, env, clear=True), self.assertRaises(launcher.LaunchRefused) as e:
+            launcher.find_claude(which=lambda n: "C:/npm/claude.CMD", run=lambda *a, **k: R())
+        self.assertIn("Cannot find module 'cli.js'", str(e.exception))
+        self.assertNotIn("at x", str(e.exception))
+
     def test_azure_refusal_and_acceptance(self):
         self.assertEqual(doctor.check_azure(call=lambda *a, **k: (401, {}))[0], doctor.FAIL)
         self.assertEqual(doctor.check_azure(call=lambda *a, **k: (200, {"name": "p"}))[0], doctor.OK)

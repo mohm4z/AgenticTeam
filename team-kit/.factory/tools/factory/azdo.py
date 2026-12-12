@@ -13,6 +13,8 @@ import os
 import urllib.error
 import urllib.request
 
+from . import envfile
+
 API = "7.1"
 
 
@@ -21,15 +23,10 @@ class Refused(Exception):
 
 
 def _env_file():
-    if os.environ.get("FACTORY_ENV"):
-        return os.environ["FACTORY_ENV"]
-    here = os.path.dirname(os.path.abspath(__file__))
-    for _ in range(6):
-        here = os.path.dirname(here)
-        cand = os.path.join(here, ".secrets", "pilot.env")
-        if os.path.exists(cand):
-            return cand
-    raise Refused("no env file: set FACTORY_ENV")
+    path = envfile.find()
+    if not path:
+        raise Refused("no env file: set FACTORY_ENV")
+    return path
 
 
 def _load():

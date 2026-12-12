@@ -55,7 +55,9 @@ def find_claude(which=shutil.which, run=subprocess.run, explicit=None):
         raise LaunchRefused("%s does not run (%s): repair the install or set %s" % (path, str(e)[:80], CLAUDE_ENV))
     out = r.stdout or ""
     if getattr(r, "returncode", 0):
-        raise LaunchRefused("%s --version exited %s: repair the install or set %s" % (path, r.returncode, CLAUDE_ENV))
+        said = ((getattr(r, "stderr", "") or out).strip().splitlines() or [""])[0][:160]
+        raise LaunchRefused("%s --version exited %s%s: repair the install or set %s"
+                            % (path, r.returncode, " (%s)" % said if said else "", CLAUDE_ENV))
     m = re.search(r"(\d+)\.(\d+)\.(\d+)", out)
     if not m:
         raise LaunchRefused("%s printed no version (%r): repair the install or set %s" % (path, out.strip()[:80], CLAUDE_ENV))

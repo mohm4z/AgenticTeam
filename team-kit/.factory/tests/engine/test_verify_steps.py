@@ -5,7 +5,7 @@ import subprocess
 import unittest
 
 import _util
-from factory import boundary, evidence, policy, selection, verify
+from factory import boundary, evidence, gitutil, policy, selection, verify
 
 PASS = "Passed!  - Failed: 0, Passed: 2, Skipped: 0, Total: 2"
 
@@ -97,6 +97,43 @@ class Steps(Tree):
         self.assertTrue(ev["ok"], ev.get("red"))
         self.assertIn("1 file(s) unrun", client["note"])
         self.assertEqual(client["counts"]["passed"], 3)
+
+    def client_build(self, build_exit):
+        self.cfg["verify"]["client_build"] = ["npm", "--prefix", "storefront", "run", "build"]
+        self.save_cfg()
+        write(self.d, "storefront/src/features/orders/x.ts", "export const x = 1\n")
+        os.makedirs(os.path.join(self.d, "storefront", "node_modules"))
+        vitest = " Test Files  1 passed (1)\n      Tests  2 passed (2)"
+        runner = lambda argv, cwd: (0, PASS) if argv[0] != "npm" else \
+            (build_exit, "vite v5 building for production...\n✓ built in 3.1s") if "build" in argv else (0, vitest)
+        return verify.run(self.d, self.base, runner=runner)
+
+    def test_a_client_build_is_counted_by_its_exit_never_by_a_test_summary(self):
+        ev = self.client_build(0)
+        self.assertTrue(ev["ok"], ev.get("red"))
+        self.assertIn("build client", [c["label"] for c in ev["commands"]])
+        self.assertNotIn("UNVERIFIED", verify.tests_section(ev))
+
+    def test_a_red_client_build_is_red(self):
+        ev = self.client_build(1)
+        self.assertFalse(ev["ok"])
+        self.assertEqual(ev["red"], "build client")
+
+    def test_a_client_feature_folder_named_build_is_still_a_test(self):
+        self.assertTrue(verify.is_test("client build"))
+        self.assertFalse(verify.is_test("build client"))
+
+    def test_the_evidence_names_the_tree_on_disk_where_the_product_does_not_ignore_verify(self):
+        write(self.d, ".gitignore", "")
+        git(self.d, "add", "-A"); git(self.d, "commit", "-qm", "no ignore")
+        self.base = git(self.d, "rev-parse", "HEAD")
+        write(self.d, "src/Orders.Api/Cancel/A.cs", "class A { }\n")
+        ev = verify.run(self.d, self.base, runner=lambda argv, cwd: (0, PASS))
+        self.assertTrue(ev["ok"], ev.get("red"))
+        write(self.d, ".verify/report.md", "RESULT\n")
+        self.assertEqual(ev["tree"], gitutil.tree_hash(self.d))
+        self.assertEqual([f for f in ev["changed"] if f.startswith(".verify/")], [])
+        self.assertEqual(git(self.d, "status", "--porcelain", "--", ".verify"), "")
 
     def test_a_client_command_without_a_worker_bound_is_red(self):
         self.cfg["verify"]["client_test"] = ["npm", "test", "--", "{files}"]

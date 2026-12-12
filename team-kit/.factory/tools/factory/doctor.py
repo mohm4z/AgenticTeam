@@ -17,7 +17,7 @@ import subprocess
 import sys
 import tempfile
 
-from . import launcher
+from . import envfile, launcher
 
 OK, WARN, FAIL = "ok", "warn", "FAIL"
 ENV_KEYS = ("AZDO_ORG", "AZDO_PROJECT", "AZDO_PAT")
@@ -68,11 +68,13 @@ def check_claude(run=subprocess.run, find=None, offline=False):
 
 
 def check_env_file():
-    path = os.environ.get("FACTORY_ENV")
+    """The file the Azure client itself reads: FACTORY_ENV, else the one its search finds beside the factory."""
+    path = envfile.find()
     if not path:
         return FAIL, "FACTORY_ENV is not set", "set FACTORY_ENV to your token file (docs/dev-cycle.md §1)"
     if not os.path.exists(path):
         return FAIL, "FACTORY_ENV names a missing file", "create it with %s" % ", ".join(ENV_KEYS)
+    where = "" if os.environ.get("FACTORY_ENV") else " (FACTORY_ENV is not set: found at %s)" % path
     keys = set()
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -81,13 +83,13 @@ def check_env_file():
     missing = [k for k in ENV_KEYS if k not in keys]
     if missing:
         return FAIL, "the token file lacks %s" % ", ".join(missing), "add the missing keys (values are never printed)"
-    return OK, "token file has %s" % ", ".join(ENV_KEYS), None
+    return OK, "token file has %s%s" % (", ".join(ENV_KEYS), where), None
 
 
 def check_pcs():
     root = os.environ.get("FACTORY_PCS")
     if not root:
-        return FAIL, "FACTORY_PCS is not set", "set FACTORY_PCS to your work folder (docs/dev-cycle.md §1)"
+        return WARN, "FACTORY_PCS is not set: the factory uses %s, the folder you run it from" % os.path.join(os.getcwd(), "pcs"),             "set FACTORY_PCS to your work folder (docs/dev-cycle.md §1)"
     if not os.path.isdir(root):
         return FAIL, "FACTORY_PCS names a missing folder", "create it, then clone the product into <it>/<pc>/<repo>"
     return OK, "work folder exists", None
@@ -110,9 +112,10 @@ def check_azure(call=None):
 
 
 def check_git_config(run=subprocess.run):
+    """The values git itself uses: system, global and this repository's settings together."""
     def get(key):
         try:
-            return (run(["git", "config", "--global", "--get", key], capture_output=True, text=True, timeout=30).stdout or "").strip()
+            return (run(["git", "config", "--get", key], capture_output=True, text=True, timeout=30).stdout or "").strip()
         except (OSError, subprocess.SubprocessError):
             return ""
     problems = []
