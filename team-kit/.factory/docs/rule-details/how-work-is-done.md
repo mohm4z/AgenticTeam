@@ -37,7 +37,7 @@
 - **One brief per stretch of work.** Every worker pays its own start-up (the rules and the tool list). Jobs that follow one another without a decision between them go in one brief, never one brief per command.
 - **Save screenshots; read at most one per gate.** An image read stays in the context and is paid again on every later step. The rest are checked through the page's text.
 - Output into the context is filtered: test runs by their summary line and failures, file reads by the lines needed.
-- **Read the rules first**: `CLAUDE.md` and the `docs/rules` sections the task touches, before the work and again after a compaction.
+- **Read the rules first**: `CLAUDE.md` and the `.factory/docs/rule-details/` sections the task touches, before the work and again after a compaction.
 - **Several sessions at once:** one coordinates — it orchestrates and keeps the gate and starts no lanes itself; each work item has one writer (its claim). A change that touches another running session is sent to that session.
 
 ## Answers

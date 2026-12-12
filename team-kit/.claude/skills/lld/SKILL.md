@@ -87,7 +87,7 @@ Use `assets/lld-template.md`. What makes a the project LLD good:
   proved», «Nothing left unused after a change»).
 - **What runs together and what waits**, the transaction boundary and the duplicate request («Independent work runs
   together», «A request happens more than once»).
-- **Every new file has its place in the layout** of «Where a file lives» (`.factory/docs/rules/design-and-reuse.md`): a *to-be* design
+- **Every new file has its place in the layout** of «Where a file lives» (`.factory/docs/rule-details/design-and-reuse.md`): a *to-be* design
   names, for each type it adds or moves, its module, its project (`.Contracts`, `.Domain`, `.Application`, `.Infrastructure`)
   and its feature folder; a call into another module goes through that module's `.Contracts` — a read as a call, a command as
   an integration event through the outbox. A design that adds a reference to `Project.Logic`, `Project.Data` or another module's

@@ -26,7 +26,7 @@ Each guard is a test in the project's guard suite. The CLAUDE.md sections it hol
 | UnboundedWaitTests | «Code quality standard» | Every wait in a test has a deadline; no fixed sleep and no wall-clock read in a test | A wait with no deadline, a fixed sleep and a wall-clock read in a test: the guard names each |
 | AccessibilityRender | «Support matrix and accessibility» | No horizontal overflow across the project's matrix, axe clean | A table that overflows at the matrix's narrowest viewport: the render fails at that viewport |
 | GlossaryTests | «Code quality standard» | A word the business does not use fails | A banned word in a label: the guard names it |
-| RulesFilesAgreeTests | every section | Each CLAUDE.md section agrees with its detail section in `.factory/docs/rules/`, and every section this catalogue, its manifest and `.claude/rules/` cite is a CLAUDE.md section, never a number | A guard row that cites a rule by a number: the test names the row |
+| RulesFilesAgreeTests | every section | Each CLAUDE.md section agrees with its detail section in `.factory/docs/rule-details/`, and every section this catalogue, its manifest and `.claude/rules/` cite is a CLAUDE.md section, never a number | A guard row that cites a rule by a number: the test names the row |
 
 ## The manifest check
 

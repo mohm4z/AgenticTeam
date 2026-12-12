@@ -1,7 +1,7 @@
 # Rules for any agent that is not Claude (Codex and others)
 
-`CLAUDE.md` is this repository's one rules file, and `.factory/docs/rules/` holds its full text under the same headings. This file does
-not repeat them: **read `CLAUDE.md` first, whole, then the `.factory/docs/rules/` file of every section your task touches.** Where this
+`CLAUDE.md` is this repository's one rules file, and `.factory/docs/rule-details/` holds its full text under the same headings. This file does
+not repeat them: **read `CLAUDE.md` first, whole, then the `.factory/docs/rule-details/` file of every section your task touches.** Where this
 file and `CLAUDE.md` differ, `CLAUDE.md` wins. The project's own values (stack, layout, branches, limits, policies) are its
 «Project values» table; its terms (lane, gate, CHECK, argue, hunt, refute) are its «Words» section.
 

@@ -9,7 +9,7 @@ description: "When a stage will not run: the symptom, its cause and the fix, for
 |---|---|---|
 | A worker returns at once with no findings | it was asked to read outside its workspace and was refused | copy the prompt into its folder and pass a relative path |
 | A worker reports success and the result is not there | its brief lacked the path, the branch or the port, and it worked somewhere else | put every path and name in the brief (`worker-brief`); check with `git rev-parse`, `curl`, a row count — never re-run a git sequence or a deploy on a void report, it is not idempotent |
-| A worker reports a server healthy and the port is dead | it started the server inside a session's process tree, which ended with the worker | start it detached and hidden (`.factory/docs/rules/environments-and-delivery.md` «Running locally»), from a stable folder; prove the port with `curl`, not `netstat` |
+| A worker reports a server healthy and the port is dead | it started the server inside a session's process tree, which ended with the worker | start it detached and hidden (`.factory/docs/rule-details/environments-and-delivery.md` «Running locally»), from a stable folder; prove the port with `curl`, not `netstat` |
 | A worker is silent past its limit | queued, stuck or reading too much | drop it, do the step here, say so in one clause |
 | `codex: command not found` | the CLI is bundled with the desktop app in a build-numbered folder, not on PATH | glob it (`.claude/skills/argue-plan/codex.md`) |
 | Codex wrote nothing to the `-o` file | it answered on stdout only, or the time limit cut it | read its log; a silent limit is a drop, said in one clause |

@@ -70,14 +70,14 @@ class Rules(unittest.TestCase):
     def test_each_claude_md_section_has_its_details_section(self):
         for sec in re.split(r"\n(?=## )", text("CLAUDE.md")):
             head = re.match(r"## (.+)", sec)
-            for f, named in re.findall(r"Details: `(\.factory/docs/rules/[\w-]+\.md)`(?: «([^»]+)»)?", sec):
+            for f, named in re.findall(r"Details: `(\.factory/docs/rule-details/[\w-]+\.md)`(?: «([^»]+)»)?", sec):
                 with self.subTest(section=head.group(1), file=f):
                     heads = [h.strip() for h in re.findall(r"^## (.+)$", text(f), re.M)]
                     self.assertIn(named or head.group(1).strip(), heads)
 
     def test_every_cited_rules_section_exists(self):
         for rel in kit_markdown():
-            for f, sec in re.findall(r"`?(\.factory/docs/rules/[\w-]+\.md)`? «([^»]+)»", text(rel)):
+            for f, sec in re.findall(r"`?(\.factory/docs/rule-details/[\w-]+\.md)`? «([^»]+)»", text(rel)):
                 with self.subTest(file=rel, cites=f + " " + sec):
                     self.assertTrue(os.path.exists(os.path.join(KIT, f)), "no such file")
                     heads = [h.strip() for h in re.findall(r"^##+ (.+)$", text(f), re.M)]
@@ -126,6 +126,20 @@ class Rules(unittest.TestCase):
                          "the catalogue and its manifest cite the same sections")
         self.assertLessEqual(set(table), {g["name"] for g in man["guards"]})
 
+    def test_the_full_rule_text_lives_in_rule_details_and_nothing_names_the_old_folder(self):
+        # .claude/rules/ is Claude Code's path rules; the full text behind CLAUDE.md is .factory/docs/rule-details/
+        self.assertTrue(os.path.isdir(os.path.join(KIT, ".factory", "docs", "rule-details")))
+        self.assertFalse(os.path.exists(os.path.join(KIT, ".factory", "docs", "rules")))
+        old = re.compile("docs/" + r"rules(?![\w-])")
+        files = list(kit_markdown())
+        for top in (".claude", ".factory"):
+            for ext in ("json", "py", "ps1", "sh", "cmd", "yml"):
+                files += [os.path.relpath(p, KIT).replace("\\", "/")
+                          for p in glob.glob(os.path.join(KIT, top, "**", "*." + ext), recursive=True)]
+        for rel in files:
+            with self.subTest(file=rel):
+                self.assertIsNone(old.search(text(rel).replace("\\", "/")))
+
     def test_no_text_names_the_removed_method(self):
         for rel in kit_markdown():
             if rel in HISTORY:
@@ -147,8 +161,8 @@ class Rules(unittest.TestCase):
                                      ("hard reset", "hard reset"), ("by the port or command line", "by address or command line"),
                                      ("creates, edits or deletes no source file", "never creates, edits or deletes a source file")):
                     if phrase in body:
-                        self.assertTrue(rule.lower() in claude.lower() or rule in text(".factory/docs/rules/environments-and-delivery.md")
-                                        or rule in text(".factory/docs/rules/pipeline-and-workers.md"), "%s: %s is gone" % (phrase, rule))
+                        self.assertTrue(rule.lower() in claude.lower() or rule in text(".factory/docs/rule-details/environments-and-delivery.md")
+                                        or rule in text(".factory/docs/rule-details/pipeline-and-workers.md"), "%s: %s is gone" % (phrase, rule))
 
 
 class AgentSentences(unittest.TestCase):

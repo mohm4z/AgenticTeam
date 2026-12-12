@@ -219,7 +219,7 @@ for name, call, expected in (
     ("N1 a worker's plain push is allowed", shell("git push -u origin CRs/change-9", worker=True), "allowed"),
     ("N2 git add -A is refused to the main session", shell("git add -A"), "refused"),
     ("N2 git add . is refused", shell("git add ."), "refused"),
-    ("N2 git add of named files is allowed", shell("git add CLAUDE.md docs/rules/data.md .claude/skills/dev-task/SKILL.md"), "allowed"),
+    ("N2 git add of named files is allowed", shell("git add CLAUDE.md docs/rule-details/data.md .claude/skills/dev-task/SKILL.md"), "allowed"),
     ("N3 a commit that skips the hooks is refused", shell('git commit --no-verify -m "x"'), "refused"),
     ("N3 a plain commit is the main session's", shell('git commit -m "x"'), "allowed"),
     ("N4 a hard reset is refused", shell("git reset --hard HEAD"), "refused"),

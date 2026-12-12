@@ -23,4 +23,4 @@ pr-reviewer · qa-verifier · security-reviewer · critic
 - A hand-off to people uses the evidence shape: RESULT, SCOPE, REUSE, CLEANUP, TESTS, MODELS, UNVERIFIED, RISKS.
 - The hunter reads `PROMPT_HUNT.md` beside this file: the classes of defect to hunt, at most five findings each with `<file>:<line>` and the replacement code (or `NO FIX — <why>`), nothing on an ellipsis or a redaction mark, `CLEAN — no defects found.` when clean. Its findings go to `HUNT.md`, never only to stdout.
 - In a task's session the hunt is one command: `factory hunt`. It sends the diff against the launch commit (every secret file left out, their count named) with the spec and `PROMPT_HUNT.md`, writes `HUNT-codex.md` in the task's folder and prints one `SEAT hunt …` line, recorded in the journal. A small task (the tag `small`) skips the hunt and the refute.
-- If every asked hunter is silent, the last resort hunts the real files and the run records it (`.factory/docs/rules/pipeline-and-workers.md`).
+- If every asked hunter is silent, the last resort hunts the real files and the run records it (`.factory/docs/rule-details/pipeline-and-workers.md`).
