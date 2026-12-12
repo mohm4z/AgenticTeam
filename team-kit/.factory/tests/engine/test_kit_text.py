@@ -223,6 +223,36 @@ class SetupSteps(unittest.TestCase):
             self.assertIn(needed, risk[1].split("\n## ", 1)[0])
 
 
+class SplitRules(unittest.TestCase):
+    """lead-split cuts by feature: a task is a vertical slice a user can see and its developer can try alone; a layer cut is
+    the exception, and its tasks say what the whole feature is and what the other half does."""
+
+    def cut(self):
+        return text(".claude/skills/lead-split/SKILL.md").split("## Where to cut", 1)[1].split("\n## ", 1)[0]
+
+    def test_a_small_story_is_one_task_and_comes_first(self):
+        first = self.cut().strip().split("\n- ", 1)[0]
+        self.assertIn("small", first)
+        self.assertIn("one task", first)
+
+    def test_the_default_cut_is_a_vertical_slice(self):
+        cut = self.cut()
+        for needed in ("vertical slice", "from the table to the screen", "try alone"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, cut)
+
+    def test_a_layer_cut_is_the_exception_and_names_the_whole_feature(self):
+        cut = self.cut()
+        self.assertIn("only when", cut)
+        self.assertIn("what the whole feature is", cut)
+        self.assertIn("what the other half does", cut)
+        self.assertNotIn("Cut at the seams the code already has", cut)
+
+    def test_no_text_cuts_at_the_codes_seams_by_default(self):
+        self.assertNotIn("cuts tasks at the code's seams", text(".factory/docs/dev-cycle.md"))
+        self.assertIn("vertical slice", text(".factory/docs/dev-cycle.md").split("## 2.", 1)[1].split("\n## ", 1)[0])
+
+
 class AgentSentences(unittest.TestCase):
     REQUIRED = {
         "coder.md": ["git add", "factory test-select", "Checkpoint"],

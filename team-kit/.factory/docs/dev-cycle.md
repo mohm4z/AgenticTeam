@@ -122,8 +122,9 @@ agents, skills and the two guards from the clone's own `CLAUDE.md` and `.claude/
    `request`, the text as received), reads the repository's rules and code, and asks you every unclear point as a question with
    options. Answer them; it writes `SPEC.md` beside the request (story, acceptance `AC-n`, scenarios, paths, non-goals, reuse,
    tests, risks), runs `factory spec-check`, and files the spec on the story (`factory request <file> --spec <SPEC.md>`).
-4. Say **"split it"**. The `lead-split` skill cuts tasks at the code's seams (data, server, screen), one pull request of 1–3 days
-   each, every `AC-n` covered, paths that do not overlap, and what each task waits for (`none`, `data`, `code`, `contract`,
+4. Say **"split it"**. The `lead-split` skill cuts by feature: each task a vertical slice a user can see, from the table to the
+   screen, that its developer can try alone (a small story is one task; a data / server / screen cut only when a slice is too big
+   or the team splits server and screen work), one pull request of 1–3 days each, every `AC-n` covered, paths that do not overlap, and what each task waits for (`none`, `data`, `code`, `contract`,
    `order`). It shows you the table, writes `split.json`, runs `factory publish <split.json> --dry-run`, then `factory publish`:
    the tasks appear in the sprint as Ready, assigned, with their paths. Running `publish` again changes nothing.
 

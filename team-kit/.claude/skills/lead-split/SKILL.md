@@ -13,8 +13,14 @@ branch and its pull request goes back to it.
 
 ## Where to cut
 
-- **One task = one pull request a developer finishes in 1–3 days that leaves main working when merged alone.** A small request is one task; do not split for its own sake.
-- **Cut at the seams the code already has**, usually: the data (an expand-only schema change and its migration), the server (the logic, the endpoint, the contract file, its tests), the screen (the client, its consumer contract). A change that only touches one layer is one task.
+- **A small story is one task.** Do not split for its own sake.
+- **One task = one pull request a developer finishes in 1–3 days that leaves the integration branch working when merged alone.**
+- **Cut by feature: each task is a vertical slice** a user can see and its developer can try alone, from the table to the screen
+  (its schema change, its server logic and endpoint, its screen, their tests). Example: «a user can set and see warehouse notes»,
+  then «a user can search by note». The developer sees why the server decides what it does and ships something a user sees.
+- **A layer cut (data / server / screen) only when** one slice is too big for 1–3 days, or the team has separate server and
+  screen developers. Then each task's `description` says what the whole feature is and what the other half does (who builds it,
+  its key), so neither developer works on a half they cannot understand.
 - **Every `AC-n` is covered by at least one task**, named in that task's acceptance ("covers AC-1, AC-3"), plus the task's own checks (its tests, its migration, its contract entry).
 - **Paths do not overlap** between tasks unless one waits for the other (`order`): two developers never edit the same file at once. The guard refuses any write outside a task's paths, so list everything it needs (tests and fixtures included; for a screen task,
   the styles folder too; for a server task, the files its guards regenerate — the contract and the client's generated constants).
@@ -37,7 +43,8 @@ branch and its pull request goes back to it.
     "tasks": [{"key": "DB", "title": "…", "acceptance": "Covers AC-…: …", "paths": ["…"], "dependency_kind": "none",
                "depends_on": [], "assigned_to": "<developer>", "description": "…"}]}
    ```
-   Keys are short and stable (`DB`, `API`, `UI`): they are how a republish recognises a task.
+   Keys are short and stable (`NOTES`, `NOTE-SEARCH`; `DB`, `API`, `UI` for a layer cut): they are how a republish recognises
+   a task.
 3. `factory publish split.json --dry-run` — read the plan (create / reuse / retire / STOP).
 4. `factory publish split.json` — then run it once more: every task must say `reused` (nothing duplicated).
 5. Tell each developer their item id and what it waits for. Done.
