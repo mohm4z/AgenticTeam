@@ -11,7 +11,8 @@ description: "A developer takes one Azure Boards task from claim to an open pull
 ## How
 
 1. **Start.** `factory start <id> --pc <my pc name> --repo <my clone>` (fetch first: `git -C <my clone> fetch origin`).
-   It claims the task and prepares a worktree on `feature/<id>-<slug>` from `origin/main` with its binding. Refused while a task it
+   It claims the task and prepares a worktree on `<kind>/<id>-<slug>` (`task/`, `bug/`, `story/`, `enhancement/`) from the
+   sprint's branch `origin/sprint/NN`, its PR's target, with its binding. Refused while a task it
    waits for has not landed: say which, and stop. Then `factory open <id> --pc <my pc name>` runs Claude in that worktree, bound to
    the task: the guard holds it to the task's paths and refuses a person's commands. Steps 2–7 run in that session.
 2. **Read the task.** Its acceptance and paths (Boards), and the parent item's spec (its acceptance field): the `AC-n` this task

@@ -37,7 +37,8 @@ second repository and nothing to install as a plugin. The PC setup and the daily
 
 ## Adding the factory to a product (once)
 
-1. **Branches and policies.** First, because the lead's merge reads them. The lead decides the branches: the main
+1. **Branches and policies.** First, because the lead's merge reads them. The repository comes before it: the lead creates
+   it in Azure Repos with its main branch. The lead decides the branches: the main
    branches (CLAUDE.md «Project values: Main branches», and factory.json `release.targets`, steps 3 and 6), and the
    integration branch pattern, for example `sprint/` (Project values: Integration branch). Then, in Azure Repos (Project
    settings → Repos → Repositories → the repository → Policies, or Repos → Branches → the branch's «…» → Branch policies):
@@ -70,7 +71,10 @@ second repository and nothing to install as a plugin. The PC setup and the daily
    (`{"command", "baseline"}` for the ESLint count ratchet), `client_build` and `vuln` (`[{"command", "fail_when",
    "environments"}]`); the client test command carries its worker bound and may write a JSON report to `{report}`;
    `generated` lists the generated files a merge never resolves by hand; `release.targets` lists the main branches
-   `factory release-prs` opens pull requests to, in order. The reader refuses an unknown top-level key (a key starting with
+   `factory release-prs` opens pull requests to, in order (a task never starts from one); `branches.integration` names
+   the branch tasks start from and merge into, `"sprint/{sprint}"` by default in the shape, where `{sprint}` is the
+   number ending the current iteration's name («Sprint 07» → `sprint/07`); `branches.kinds` renames a task branch's
+   kind per item type (default `task`, `bug`, `story`, `enhancement`: Project values: Task branch pattern). The reader refuses an unknown top-level key (a key starting with
    `_` is a comment) and `__proto__` anywhere.
 7. **The tracker's fields.** The project must use an inherited process: a system one cannot take a field, so first make an
    inherited child of it and move the project to it (Organization settings → Process). With a token that also has
@@ -84,6 +88,15 @@ second repository and nothing to install as a plugin. The PC setup and the daily
 Check after the copy, from `.factory`: `python -m unittest discover -s tests/engine`, `python -I tests/hooks/command-guard.check.py
 tools/hooks`, `python -I tests/hooks/token-probe.check.py tools/hooks`, and in a new Claude session in the product's folder `/agents` lists
 the 11 agents.
+
+## Each sprint (the lead)
+
+1. **The iteration.** In Azure Boards (Project settings → Team configuration → Iterations) create «Sprint NN» with its start
+   and end dates and select it for the team, so it is the current iteration on its dates. `factory start` refuses a task
+   outside the current sprint and finds the sprint's branch from this name.
+2. **The branch.** Cut `sprint/NN` from `main` (Repos → Branches → New branch, based on `main`). The integration prefix's
+   policies then hold it: it is never pushed to, fast-forwarded or deleted by hand. To bring a later change of `main` into
+   it, open a pull request from `main` to `sprint/NN` and complete it like any other.
 
 ## Accepted risk: no protected run
 

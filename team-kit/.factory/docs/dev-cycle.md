@@ -138,9 +138,11 @@ git -C D:\factory-work\dev1\orders fetch origin
 factory start 3280 --pc dev1 --repo D:\factory-work\dev1\orders
 ```
 
-`start` claims the task and prepares its worktree (`dev1\wt\3280`, branch `feature/3280-…` from `origin/main`, pushed empty at
+`start` claims the task and prepares its worktree (`dev1\wt\3280`, branch `task/3280-…` from the sprint's branch, `origin/sprint/NN` (factory.json
+`branches.integration`), pushed empty at
 once so its name is reserved, and recorded as the task's branch). It is refused while a task this one waits for has not landed, for
-a task outside the current sprint, for a second branch of the same task, or for a branch name already taken on the server.
+a task outside the current sprint, for a second branch of the same task, for a branch name already taken on the server, or for a main branch as its base (`--base`).
+Its pull request goes to that sprint branch.
 
 ```powershell
 factory open 3280 --pc dev1

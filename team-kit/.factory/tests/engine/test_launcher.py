@@ -31,12 +31,30 @@ class LauncherTests(unittest.TestCase):
         with open(os.path.join(_util.FIXTURES, "factory.json")) as src, open(os.path.join(self.repo, "factory.json"), "w") as dst:
             dst.write(src.read())
         git(self.repo, "add", "-A"); git(self.repo, "commit", "-qm", "base"); git(self.repo, "push", "-q", "origin", "HEAD:main")
+        git(self.repo, "push", "-q", "origin", "HEAD:sprint/01"); git(self.repo, "fetch", "-q", "origin")
         self.pcs = os.path.join(self.dir, "pcs")
         self.bpath = os.path.join(self.dir, "boards.json")
         self.boards = B.FakeBoards(self.bpath)
         self.spec = "fake:" + self.bpath
+        self.set_sprint("P\\Sprint 01")
         self.item = self.boards.create("Task", {"System.Title": "Cancel endpoint", "System.State": "Ready",
                                                 B.FIELD_PATHS: "src/Orders.Api/Cancel/**\ntests/Orders.Api.Tests/Cancel/**"})["id"]
+
+    def set_sprint(self, path):
+        data = {}
+        if os.path.exists(self.bpath):
+            with open(self.bpath, encoding="utf-8") as f:
+                data = json.load(f)
+        data["current_iteration"] = path
+        with open(self.bpath, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+
+    def write_config(self, **changes):
+        with open(os.path.join(self.repo, "factory.json"), encoding="utf-8") as f:
+            config = json.load(f)
+        config.update(changes)
+        with open(os.path.join(self.repo, "factory.json"), "w", encoding="utf-8") as f:
+            json.dump(config, f)
 
     def claim(self, pc="dev1"):
         return claims.claim(self.boards, self.item, pc, record_dir=os.path.join(launcher.pc_dir(self.pcs, pc), "claims"))
@@ -106,7 +124,7 @@ class LauncherTests(unittest.TestCase):
     def test_launch_binds_outside_the_worktree(self):
         self.claim()
         out = self.launch()
-        self.assertTrue(out["branch"].startswith("feature/%d-cancel-endpoint" % self.item))
+        self.assertTrue(out["branch"].startswith("task/%d-cancel-endpoint" % self.item))
         b = BND.load(out["binding"])
         self.assertIsNone(_rel(out["binding"], b["worktree"]))
         self.assertIsNone(_rel(b["state_dir"], b["worktree"]))
@@ -153,8 +171,8 @@ class LauncherTests(unittest.TestCase):
 
     def test_the_worktree_starts_from_the_pinned_commit_not_the_moving_ref(self):
         self.claim()
-        pinned = git(self.repo, "rev-parse", "origin/main")
-        git(self.repo, "update-ref", "refs/remotes/origin/main", git(self.repo, "commit-tree", "-p", pinned, "-m", "moved",
+        pinned = git(self.repo, "rev-parse", "origin/sprint/01")
+        git(self.repo, "update-ref", "refs/remotes/origin/sprint/01", git(self.repo, "commit-tree", "-p", pinned, "-m", "moved",
                                                                      git(self.repo, "rev-parse", pinned + "^{tree}")))
         out = self.launch(base_commit=pinned)
         self.assertEqual(git(out["worktree"], "rev-parse", "HEAD"), pinned)
@@ -165,7 +183,7 @@ class LauncherTests(unittest.TestCase):
         first = self.launch()
         old = BND.load(first["binding"])["base_sha"]
         newer = git(self.repo, "commit-tree", "-p", old, "-m", "moved", git(self.repo, "rev-parse", old + "^{tree}"))
-        git(self.repo, "update-ref", "refs/remotes/origin/main", newer)
+        git(self.repo, "update-ref", "refs/remotes/origin/sprint/01", newer)
         again = self.launch(base_commit=newer)
         self.assertEqual(again["worktree"], first["worktree"])
         self.assertEqual(BND.load(again["binding"])["base_sha"], old)
@@ -186,7 +204,7 @@ class LauncherTests(unittest.TestCase):
         with self.assertRaises(launcher.LaunchRefused) as cm:
             launcher.push(out["binding"])
         self.assertIn("is not a commit of", str(cm.exception))
-        verify.run(wt, "origin/main", runner=lambda argv, cwd: (0, "Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1"))
+        verify.run(wt, "origin/sprint/01", runner=lambda argv, cwd: (0, "Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1"))
         with self.assertRaises(launcher.LaunchRefused) as named:     # a ref name would be resolved again later
             launcher.push(out["binding"])
         self.assertIn("names no commit id", str(named.exception))
@@ -229,15 +247,11 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(rec["verify_digest"], verify.digest(wt))
         with open(os.path.join(wt, ".verify", "report.md"), "rb") as f:
             self.assertEqual(rec["report_digest"], hashlib.sha256(f.read()).hexdigest())
-        self.assertEqual((rec["target"], b["repo_name"]), ("refs/heads/main", "origin"))
+        self.assertEqual((rec["target"], b["repo_name"]), ("refs/heads/sprint/01", "origin"))
         self.claim("dev1")                                            # the claim moves: no push on the old binding
         with self.assertRaises(launcher.LaunchRefused):
             launcher.push(out["binding"])
 
-
-def _rel(path, root):
-    from factory.paths import relative
-    return relative(path, root)
 
     def test_a_pc_name_that_is_not_one_plain_folder_is_refused(self):
         for bad in ("con", "NUL.txt", "dev1.", "dev1 ", "a/b", "a\\b", "", "..", "c:"):
@@ -263,21 +277,79 @@ def _rel(path, root):
 
     def test_a_second_branch_for_the_same_item_is_refused(self):
         self.claim()
-        git(self.repo, "branch", "feature/%d-another-name" % self.item)
+        git(self.repo, "branch", "task/%d-another-name" % self.item)
         with self.assertRaises(launcher.LaunchRefused) as cm:
             self.launch()
         self.assertIn("one branch per work item", str(cm.exception))
 
     def test_a_branch_name_taken_on_the_remote_is_never_reused(self):
         self.claim()
-        base = git(self.repo, "rev-parse", "origin/main")
-        other = git(self.repo, "commit-tree", "-p", base, "-m", "someone else's", git(self.repo, "rev-parse", "origin/main^{tree}"))
-        git(self.repo, "push", "-q", "origin", "%s:refs/heads/feature/%d-cancel-endpoint" % (other, self.item))
+        base = git(self.repo, "rev-parse", "origin/sprint/01")
+        other = git(self.repo, "commit-tree", "-p", base, "-m", "someone else's", git(self.repo, "rev-parse", "origin/sprint/01^{tree}"))
+        git(self.repo, "push", "-q", "origin", "%s:refs/heads/task/%d-cancel-endpoint" % (other, self.item))
         git(self.repo, "fetch", "-q", "origin")
-        git(self.repo, "branch", "-r", "-d", "origin/feature/%d-cancel-endpoint" % self.item)
+        git(self.repo, "branch", "-r", "-d", "origin/task/%d-cancel-endpoint" % self.item)
         with self.assertRaises(launcher.LaunchRefused) as cm:
             self.launch()
         self.assertIn("is taken", str(cm.exception))
+
+    def test_a_task_starts_from_the_current_sprints_branch_and_targets_it(self):
+        self.claim()
+        out = self.launch()
+        b = BND.load(out["binding"])
+        self.assertEqual(b["target"], "refs/heads/sprint/01")
+        self.assertEqual(b["base_sha"], git(self.repo, "rev-parse", "origin/sprint/01"))
+        self.assertEqual(launcher.task_base(self.repo, "coder", self.boards), "origin/sprint/01")
+
+    def test_the_integration_branch_follows_the_sprint(self):
+        self.set_sprint("P\\Sprint 07")
+        self.assertEqual(launcher.task_base(self.repo, "coder", self.boards), "origin/sprint/07")
+        self.write_config(branches={"integration": "release-train"})
+        self.assertEqual(launcher.task_base(self.repo, "coder", self.boards), "origin/release-train")
+
+    def test_a_main_branch_is_never_a_tasks_base(self):
+        self.claim()
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            self.launch(base="origin/main")
+        self.assertIn("main branch", str(cm.exception))
+        self.assertFalse(os.path.exists(os.path.join(launcher.pc_dir(self.pcs, "dev1"), "bindings")))
+
+    def test_no_integration_branch_or_no_sprint_is_refused(self):
+        self.write_config(branches={})
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            launcher.task_base(self.repo, "coder", self.boards)
+        self.assertIn("branches.integration", str(cm.exception))
+        self.write_config(branches={"integration": "sprint/{sprint}"})
+        for path in (None, "P\\Hardening"):
+            with self.subTest(path=path):
+                self.set_sprint(path)
+                with self.assertRaises(launcher.LaunchRefused) as cm:
+                    launcher.task_base(self.repo, "coder", self.boards)
+                self.assertIn("sprint", str(cm.exception))
+
+    def test_the_branch_kind_comes_from_the_items_type(self):
+        for kind, prefix in (("Task", "task"), ("Bug", "bug"), ("User Story", "story"), ("Enhancement", "enhancement")):
+            with self.subTest(kind=kind):
+                self.assertEqual(launcher.branch_name(self.repo, "coder", kind, 12, "Cancel endpoint"),
+                                 "%s/12-cancel-endpoint" % prefix)
+        self.assertEqual(launcher.branch_name(self.repo, "solution-architect", "Task", 12, "Cancel endpoint"), "docs/12-cancel-endpoint")
+        self.write_config(branches={"integration": "sprint/{sprint}", "kinds": {"Task": "feature"}})
+        self.assertEqual(launcher.branch_name(self.repo, "coder", "Task", 12, "Cancel endpoint"), "feature/12-cancel-endpoint")
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            launcher.branch_name(self.repo, "coder", "Issue", 12, "Cancel endpoint")
+        self.assertIn("branches.kinds", str(cm.exception))
+
+    def test_a_second_branch_of_any_kind_for_the_same_item_is_refused(self):
+        self.claim()
+        git(self.repo, "branch", "bug/%d-old-name" % self.item)
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            self.launch()
+        self.assertIn("one branch per work item", str(cm.exception))
+
+
+def _rel(path, root):
+    from factory.paths import relative
+    return relative(path, root)
 
 
 if __name__ == "__main__":

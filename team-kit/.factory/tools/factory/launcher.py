@@ -93,10 +93,63 @@ def check_folder_name(name, what="name"):
     return s
 
 
+# CLAUDE.md «Project values: Task branch pattern»: <kind>/<id>-<short-name>, the kind from the item's type; factory.json
+# branches.kinds renames a kind. A design session works on docs/<id>-<short-name>.
+BRANCH_KINDS = {"Task": "task", "Bug": "bug", "User Story": "story", "Enhancement": "enhancement"}
+SPRINT_NUMBER = re.compile(r"(\d+)\s*$")
+
+
+def _config(repo):
+    """The product's factory.json at the clone's root; none is an empty one (the defaults), an unreadable one refuses."""
+    from . import selection
+    if not os.path.exists(os.path.join(repo, "factory.json")):
+        return {}
+    try:
+        return selection.load_config(repo)
+    except (OSError, ValueError) as e:
+        raise LaunchRefused("factory.json: %s" % e)
+
+
+def task_base(repo, profile, boards, base=None):
+    """origin/<branch> a task starts from and its PR merges into. By default the integration branch factory.json names
+    (branches.integration; "{sprint}" is the number ending the current iteration's name: «Sprint 07» → sprint/07). A main
+    branch (release.targets) is never a task's: it takes only the lead's release pull requests."""
+    config = _config(repo)
+    if base is None:
+        pattern = (config.get("branches") or {}).get("integration")
+        if not pattern:
+            raise LaunchRefused("factory.json names no branches.integration, the branch tasks merge into (for example "
+                                "\"sprint/{sprint}\"): FACTORY.md step 6")
+        if "{sprint}" in pattern:
+            current = boards.current_iteration()
+            number = SPRINT_NUMBER.search(str(current or "").rsplit("\\", 1)[-1])
+            if not number:
+                raise LaunchRefused("the current sprint %r ends in no number, and branches.integration is %r: the lead names the "
+                                    "iteration «Sprint NN»" % (current, pattern))
+            pattern = pattern.replace("{sprint}", number.group(1))
+        base = "origin/" + pattern.split("refs/heads/", 1)[-1]
+    if not base.startswith("origin/") or len(base) <= len("origin/"):
+        raise LaunchRefused("the base %r is not a remote branch origin/<branch>: the PR's target is taken from it" % base)
+    if profile not in DESIGN_PROFILES and base[len("origin/"):] in ((config.get("release") or {}).get("targets") or []):
+        raise LaunchRefused("%s is a main branch (release.targets): it takes only the lead's release pull requests; a task "
+                            "starts from and merges into the integration branch" % base[len("origin/"):])
+    return base
+
+
+def branch_name(repo, profile, item_type, item_id, title):
+    if profile in DESIGN_PROFILES:
+        kind = "docs"
+    else:
+        kind = dict(BRANCH_KINDS, **((_config(repo).get("branches") or {}).get("kinds") or {})).get(item_type)
+        if not kind:
+            raise LaunchRefused("no branch kind for the item type %r: add it to factory.json branches.kinds" % item_type)
+    return "%s/%d-%s" % (kind, int(item_id), slug(title))
+
+
 def other_branches(repo, item_id, branch):
-    """Every local or origin branch of this item that is not `branch`: one branch per work item."""
+    """Every local or origin branch of this item, of any kind, that is not `branch`: one branch per work item."""
     refs = gitutil.git(["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin"], repo).split()
-    pat = re.compile(r"^refs/(?:heads|remotes/origin)/(?:feature|bugfix|docs)/%d-" % int(item_id))
+    pat = re.compile(r"^refs/(?:heads|remotes/origin)/[A-Za-z][\w.-]*/%d-" % int(item_id))
     return sorted({r.split("/", 2)[-1].split("/", 1)[-1] if r.startswith("refs/remotes/") else r[len("refs/heads/"):]
                    for r in refs if pat.match(r)} - {branch})
 
@@ -177,7 +230,7 @@ def repo_name(repo):
     return name[:-4] if name.endswith(".git") else name
 
 
-def launch(item_id, pc, profile, pcs_root, repo, boards_spec, base="origin/main", feature="F", identifiers=(), base_commit=None,
+def launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=None, feature="F", identifiers=(), base_commit=None,
            stage_models=None, dry_run=False, claude="claude", hooks_file=None, auto_allow=False, cls=None, reserve=True):
     from .policy import PROFILES
     if profile not in PROFILES or profile == "unbound":
@@ -199,11 +252,8 @@ def launch(item_id, pc, profile, pcs_root, repo, boards_spec, base="origin/main"
     item_paths = [p.strip() for p in str(item["fields"].get(B.FIELD_PATHS) or "").splitlines() if p.strip()]
     if profile == "coder" and not item_paths:
         raise LaunchRefused("item %s lists no paths: the coder would have nowhere to write" % item_id)
-    if not base.startswith("origin/") or len(base) <= len("origin/"):
-        raise LaunchRefused("the base %r is not a remote branch origin/<branch>: the PR's target is taken from it" % base)
-    # A design session (step 5) works on docs/<item>-<slug>, made from main; a writer on feature/ or bugfix/.
-    kind = "docs" if profile in DESIGN_PROFILES else "bugfix" if item["fields"].get("System.WorkItemType") == "Bug" else "feature"
-    branch = "%s/%d-%s" % (kind, int(item_id), slug(title))
+    base = task_base(repo, profile, boards, base)
+    branch = branch_name(repo, profile, item["fields"].get("System.WorkItemType"), item_id, title)
     wt = os.path.join(pcs_root, pc, "wt", str(int(item_id)))
     if not os.path.exists(wt):
         others = other_branches(repo, item_id, branch)

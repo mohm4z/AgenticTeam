@@ -166,12 +166,16 @@ def in_current_sprint(boards, item):
     return None
 
 
-def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", base="origin/main", feature="F"):
+def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", base=None, feature="F"):
     launcher.check_folder_name(pc, "PC name")
     item = boards.get(item_id)
     outside = in_current_sprint(boards, item)
     if outside:
         raise Refused(outside)
+    try:
+        base = launcher.task_base(repo, profile, boards, base)       # the integration branch, never a main branch
+    except launcher.LaunchRefused as e:
+        raise Refused(str(e))
     reachable = _on_base(repo, base)
     waiting = unlanded(boards, item, reachable=reachable)
     if waiting:

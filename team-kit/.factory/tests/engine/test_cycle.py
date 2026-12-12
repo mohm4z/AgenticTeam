@@ -132,10 +132,10 @@ class CycleTests(unittest.TestCase):
         self.assertEqual(cycle.unlanded(self.boards, api), ["DB (item %s)" % made["DB"]["id"]])
         self.assertEqual(cycle.unlanded(self.boards, ui), [])
         with self.assertRaises(cycle.Refused) as refused:
-            cycle.start(self.boards, api["id"], "dev2", self.dir, self.dir, "fake:" + self.boards.path)
+            cycle.start(self.boards, api["id"], "dev2", self.dir, self.dir, "fake:" + self.boards.path, base="origin/sprint/01")
         self.assertIn("waits for DB", str(refused.exception))
         with self.assertRaises(cycle.Refused) as unfetched:   # no dependency: the base is still fetched before the claim
-            cycle.start(self.boards, ui["id"], "dev2", self.dir, self.dir, "fake:" + self.boards.path)
+            cycle.start(self.boards, ui["id"], "dev2", self.dir, self.dir, "fake:" + self.boards.path, base="origin/sprint/01")
         self.assertIn("nothing was claimed", str(unfetched.exception))
         self.assertIsNone(self.boards.get(ui["id"])["fields"].get(B.FIELD_CLAIM_PC))
         self.assertIsNone(self.boards.get(api["id"])["fields"].get(B.FIELD_CLAIM_PC))

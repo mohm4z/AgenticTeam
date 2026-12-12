@@ -23,7 +23,7 @@ REVERSE_DEPTH = 3
 
 
 KNOWN = {"verify", "projects", "client", "guards", "impact", "uncertain", "data", "reviewer", "generated", "no_tests", "release",
-         "settings"}
+         "settings", "branches"}
 FORBIDDEN_KEYS = {"__proto__", "constructor", "prototype"}
 
 
