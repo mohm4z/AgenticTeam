@@ -1,7 +1,7 @@
 """The factory CLI. Person's commands: claim, release, reassign, publish, launch, stop, push, open-pr, deploy-gate,
 update and resolved (a merge into the task branch); the cycle's one-command steps: request, approve-plan, start, open, finish,
 merge; the lead's sync, gate and gate-merge; and doctor (is this PC ready).
-Merge exits: 0 up to date, 5 merged (verify again), 4 conflict (finish it with resolved), 7 a generated file conflicts, 9 locked.
+The lead's project setup: init, sprint-start, sync-pr. Merge exits: 0 up to date, 5 merged (verify again), 4 conflict (finish it with resolved), 7 a generated file conflicts, 9 locked.
 Agent-allowed commands: verify, evidence, test-select, scope-check, spec-check, code-gate, journal, argue, hunt, cost,
 migration-gate. Nothing runs in an Azure pipeline or on a build agent: merge runs CHECK again on the lead's PC."""
 import argparse
@@ -13,6 +13,8 @@ from . import binding as BND
 from . import boards as B
 from . import claims, codegate, cycle, gatekeeper, gates, gitutil, journal, launcher, prprep, publish, register, selection, spec_check, verify
 from .lane_spec import check_file as lane_check
+
+from .project_init import Refused as _InitRefused
 
 PCS_ROOT_ENV = "FACTORY_PCS"
 
@@ -64,6 +66,15 @@ def main(argv=None):
     s.add_argument("item", type=int); s.add_argument("--file", required=True)
     s = sub.add_parser("setup", help="the lead: the kit's fields on the project's inherited process (a dry run without --apply)")
     s.add_argument("--apply", action="store_true")
+    s = sub.add_parser("init", help="the lead: the project's one-time setup as one numbered checklist (a dry run without --apply)")
+    s.add_argument("--apply", action="store_true")
+    s = sub.add_parser("sprint-start", help="the lead: «Sprint NN» with dates the lead gives or is asked, selected for the team, "
+                                           "and its branch cut from main (a dry run without --apply)")
+    s.add_argument("number"); s.add_argument("--start", help="YYYY-MM-DD"); s.add_argument("--length", type=int, help="days")
+    s.add_argument("--finish", help="YYYY-MM-DD"); s.add_argument("--apply", action="store_true")
+    s = sub.add_parser("sync-pr", help="the lead: complete the pull request from main into the sprint's branch with a basic "
+                                      "merge, after the lead's approval")
+    s.add_argument("number"); s.add_argument("--item", type=int, help="the work item to link when no pull request is open yet")
     s = sub.add_parser("start", help="a developer claims a task and prepares its worktree; factory open runs its session")
     s.add_argument("item", type=int); s.add_argument("--pc", required=True); s.add_argument("--repo", required=True)
     s.add_argument("--profile", default="coder"); s.add_argument("--feature", default="F")
@@ -139,7 +150,7 @@ def main(argv=None):
             boards = B.open_boards(a.boards)
             if a.cmd == "claim":
                 _print(claims.claim(boards, a.item, a.pc, record_dir=os.path.join(launcher.pc_dir(_pcs(a), a.pc), "claims")))
-            elif a.cmd == "release-prs":
+            elif a.cmd == "release":
                 _print(claims.release(boards, a.item, a.pc, record_dir=os.path.join(launcher.pc_dir(_pcs(a), a.pc), "claims")))
             elif a.cmd == "reassign":
                 _print(claims.reassign(boards, a.item, a.to, record_dir=os.path.join(launcher.pc_dir(_pcs(a), a.to), "claims")))
@@ -157,6 +168,25 @@ def main(argv=None):
                    "close": lambda: register.close(boards, a.item, a.file)}[a.cmd]()
             _print(out)
             return 1 if out.get("missing") else 0
+        elif a.cmd in ("init", "sprint-start", "sync-pr"):
+            from . import project_init as PI
+            try:
+                sys.stdout.reconfigure(errors="replace")
+            except (AttributeError, ValueError):
+                pass
+            if a.cmd == "init":
+                return PI.init(apply=a.apply)
+            if a.cmd == "sync-pr":
+                _print(PI.sync_pr(gatekeeper.AzureApi(), launcher.PROJECT_ROOT, a.number, item=a.item))
+                return 0
+            from . import azdo
+            tty = sys.stdin.isatty()
+            plan = PI.sprint_start(azdo.call, launcher.PROJECT_ROOT, a.number, start=a.start, finish=a.finish, length=a.length,
+                                   apply=a.apply, ask=input if tty else None,
+                                   confirm=(lambda q: input(q).strip().lower() in ("y", "yes")) if tty else None)
+            _print(plan)
+            if not a.apply:
+                print("dry run: nothing created; again with --apply to create it", file=sys.stderr)
         elif a.cmd == "request":
             _print(cycle.file_request(B.open_boards(a.boards), a.text, a.title, a.spec, a.type, a.iteration, a.area))
         elif a.cmd == "start":
@@ -335,7 +365,8 @@ def main(argv=None):
             _print({"problems": problems})
             return 1 if problems else 0
     except (claims.ClaimRefused, B.Conflict, B.Unreadable, publish.PublishRefused, launcher.LaunchRefused, prprep.PrepRefused,
-            gatekeeper.Refused, cycle.Refused, codegate.Refused, journal.JournalError, selection.ConfigError, register.Refused) as e:
+            gatekeeper.Refused, cycle.Refused, codegate.Refused, journal.JournalError, selection.ConfigError, register.Refused,
+            _InitRefused) as e:
         print("refused: %s" % e, file=sys.stderr)
         return 3
     return 0

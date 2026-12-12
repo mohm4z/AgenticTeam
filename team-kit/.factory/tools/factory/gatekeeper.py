@@ -88,16 +88,20 @@ def check_evidence(api, repo, head, ev):
     return reasons
 
 
-def check_policies(api, pr):
-    """Every blocking policy that is not approved; the merge-strategy policy is read for the squash it must allow."""
+MERGE_SETTING = {"squash": "allowSquash", "noFastForward": "allowNoFastForward"}
+
+
+def check_policies(api, pr, strategy="squash"):
+    """Every blocking policy that is not approved; the merge-strategy policy is read for the merge type the completion uses
+    (a squash for a task, a basic merge for the sync from main)."""
     reasons = []
     for e in api.evaluations(pr):
         cfg = e["configuration"]
         if not cfg.get("isEnabled") or not cfg.get("isBlocking"):
             continue
         if cfg["type"]["id"] == MERGE_STRATEGY_POLICY_TYPE:
-            if not (cfg.get("settings") or {}).get("allowSquash"):
-                reasons.append("the merge-strategy policy does not allow a squash merge")
+            if not (cfg.get("settings") or {}).get(MERGE_SETTING[strategy]):
+                reasons.append("the merge-strategy policy does not allow a %s merge" % strategy)
             continue
         if e.get("status") != "approved":
             reasons.append("the policy %s is %s" % (cfg["type"].get("displayName", cfg["type"]["id"]), e.get("status")))
@@ -254,10 +258,10 @@ class AzureApi:
         return self._call("reading PR %d's policies" % pr["pullRequestId"], "GET",
                           "policy/evaluations?artifactId=" + urllib.parse.quote(artifact, safe=""), version="7.1-preview.1")["value"]
 
-    def complete(self, repo, pr_id, head, message):
+    def complete(self, repo, pr_id, head, message, strategy="squash", delete_source=True):
         return self._call("completing PR %d" % pr_id, "PATCH", "git/repositories/%s/pullrequests/%d" % (repo, pr_id), {
             "status": "completed", "lastMergeSourceCommit": {"commitId": head},
-            "completionOptions": {"mergeStrategy": "squash", "deleteSourceBranch": True, "transitionWorkItems": False,
+            "completionOptions": {"mergeStrategy": strategy, "deleteSourceBranch": delete_source, "transitionWorkItems": False,
                                   "mergeCommitMessage": message, "bypassPolicy": False}})
 
     def repo_id(self, name):

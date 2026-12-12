@@ -7,7 +7,7 @@ description: "The team lead splits a clarified request (the parent item lead-int
 
 **Who runs it:** the team lead, same session as lead-intake.
 **Input:** the parent item id and its `SPEC.md`; the sprint (an Azure iteration path) and the developers' Azure sign-in names.
-The sprint's iteration and its branch `sprint/NN` exist first (`.factory/FACTORY.md` «Each sprint»): a task starts from that
+The sprint's iteration and its branch `sprint/NN` exist first (`factory sprint-start NN`, `.factory/FACTORY.md` «Each sprint»): a task starts from that
 branch and its pull request goes back to it.
 **Output:** `split.json` beside the spec, and one Task per piece of work under the parent, Ready, in the sprint, assigned.
 

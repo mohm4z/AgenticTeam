@@ -12,7 +12,7 @@ release's pull requests. The analysts' steps and deployments are not part of thi
 | Team lead | reviews each task's plan before its code | `lead-merge` | `factory approve-plan` |
 | Team lead | reviews and merges | `lead-merge` | `factory merge` |
 | Team lead | releases at the sprint's end | `lead-merge` | `factory verify --full`, `factory release-prs` |
-| Anyone | reads, adds and moves register rows | `register-commands` | `factory show`, `factory add`, `factory note`, `factory activate`, `factory close`; the lead's `factory setup` once |
+| Anyone | reads, adds and moves register rows | `register-commands` | `factory show`, `factory add`, `factory note`, `factory activate`, `factory close`; the lead's `factory init` once (it runs `factory setup`), `factory sprint-start` each sprint |
 
 ## 1. Set up a PC (once, lead and developers alike)
 
@@ -84,7 +84,10 @@ AZDO_PAT=<your token>
 The factory reads only this file, pins every call to that one project, and never prints the token.
 
 The lead's token adds a fourth scope, **Process** Read, write, & manage, for `factory setup` (`.factory/FACTORY.md`, «The tracker's
-fields»): it creates the kit's fields and types on the project's process, once per project. A developer's token never needs it.
+fields»): it creates the kit's fields and types on the project's process, once per project. For `factory init` and
+`factory sprint-start` it also has **Code** Read, write, & manage (the branch policies, the sprint's branch) and **Project and
+Team** Read; to have `factory init` read branch security, **Security** Read & manage and **Identity** Read. A developer's
+token never needs these.
 
 **Environment.** Set three user variables once, then open a new terminal:
 

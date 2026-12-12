@@ -37,6 +37,17 @@ second repository and nothing to install as a plugin. The PC setup and the daily
 
 ## Adding the factory to a product (once)
 
+**One pass: `factory init`.** Once the files are copied (step 2) and the lead's PC is set up (step 8), the lead runs
+`factory init` in the clone: a dry run that changes nothing and prints one numbered checklist, ✓ done or ✗ with the step
+left. It checks the steps below in order, with the lead's token: the copy, «Project values» (it names each row still empty),
+the command guard's values, the path rules, `factory.json`, the token's scopes, the repository and its main branches, the
+branch policies, branch security, the process, the team and its members, the current sprint and its branch, and last
+`factory doctor` on this PC. `factory init --apply` then sets, through Azure's API, what is not already right: the branch
+policies of step 1 (the lead as required reviewer, his own vote counting; linked work items; resolved comments; the merge
+types) and the process of step 7. Branch security is read and reported, never changed. What only the lead can do (create
+the repository, fill a row, add a member) stays a ✗ line with the exact step, and the next run checks it again. A second
+run changes nothing that is right. The steps below are the same work by hand.
+
 1. **Branches and policies.** First, because the lead's merge reads them. The repository comes before it: the lead creates
    it in Azure Repos with its main branch. The lead decides the branches: the main
    branches (CLAUDE.md «Project values: Main branches», and factory.json `release.targets`, steps 3 and 6), and the
@@ -58,7 +69,9 @@ second repository and nothing to install as a plugin. The PC setup and the daily
      is allowed «Bypass policies when pushing», «Bypass policies when completing pull requests» or «Force push»; a policy
      makes the branch take pull requests only.
    No build agent and no Azure pipeline: nothing here needs one (see «Accepted risk: no protected run» below).
-   `factory doctor` reads these policies (read only) and names what is still missing on each branch.
+   `factory doctor` reads these policies (read only) and names what is still missing on each branch; `factory init --apply`
+   sets them, the main branches' merge types from factory.json `release.merge` (for example `["noFastForward"]`), never
+   guessed.
 2. **Copy.** Copy `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.azuredevops/` and `.factory/` into the product's root. Before
    copying, look for a file the product already has at the same path (usually `AGENTS.md`, `CLAUDE.md`,
    `.claude/settings.json`): merge it by hand instead of overwriting it.
@@ -74,7 +87,8 @@ second repository and nothing to install as a plugin. The PC setup and the daily
    (`{"command", "baseline"}` for the ESLint count ratchet), `client_build` and `vuln` (`[{"command", "fail_when",
    "environments"}]`); the client test command carries its worker bound and may write a JSON report to `{report}`;
    `generated` lists the generated files a merge never resolves by hand; `release.targets` lists the main branches
-   `factory release-prs` opens pull requests to, in order (a task never starts from one); `branches.integration` names
+   `factory release-prs` opens pull requests to, in order (a task never starts from one), and `release.merge` their merge
+   types (`squash`, `noFastForward`, `rebase`, `rebaseMerge`: the lead's choice, step 1); `branches.integration` names
    the branch tasks start from and merge into, `"sprint/{sprint}"` by default in the shape, where `{sprint}` is the
    number ending the current iteration's name («Sprint 07» → `sprint/07`); `branches.kinds` renames a task branch's
    kind per item type (default `task`, `bug`, `story`, `enhancement`: Project values: Task branch pattern). The reader refuses an unknown top-level key (a key starting with
@@ -95,15 +109,21 @@ the 11 agents.
 
 ## Each sprint (the lead)
 
-1. **The iteration.** In Azure Boards (Project settings → Team configuration → Iterations) create «Sprint NN» with its start
-   and end dates and select it for the team, so it is the current iteration on its dates. `factory start` refuses a task
-   outside the current sprint and finds the sprint's branch from this name.
-2. **The branch.** Cut `sprint/NN` from `main` (Repos → Branches → New branch, based on `main`). The integration prefix's
-   policies then hold it: it is never pushed to, fast-forwarded or deleted by hand.
-3. **A later change of `main`** (a hotfix, a release): open a pull request from `main` to `sprint/NN` and complete it with
-   «Basic merge (no fast-forward)», never a squash. When Azure reports a conflict: make a branch from `sprint/NN` in a
-   worktree, run `factory sync --worktree <that worktree>` (it merges `origin/main` and stops at each conflict for you to
-   resolve hunk by hunk, then `factory resolved`), push that branch and complete its pull request into `sprint/NN` the same way.
+1. **The iteration and its branch: `factory sprint-start NN`.** It asks the lead the sprint's start date and its length
+   in days (or takes `--start` and `--length` or `--finish`); nothing is assumed, and the length last used is only shown as
+   the answer Enter keeps. It refuses dates that overlap another iteration, and an existing «Sprint NN» with other dates.
+   It prints the plan (the iteration, its dates, `sprint/NN` and the commit of `main` it is cut from) and creates nothing;
+   `--apply` shows the plan again, asks for a yes, then creates «Sprint NN», selects it for the team, so it is the current
+   iteration on its dates, and cuts `sprint/NN` from `main`. A second run keeps what exists. `factory start` refuses a task
+   outside the current sprint and finds the sprint's branch from this name. The integration prefix's policies then hold the
+   branch: it is never pushed to, fast-forwarded or deleted by hand. By hand: Project settings → Team configuration →
+   Iterations, then Repos → Branches → New branch, based on `main`.
+2. **A later change of `main`** (a hotfix, a release): open a pull request from `main` to `sprint/NN` with its work item,
+   then `factory sync-pr NN` (`--item <id>` opens it when none is open): it casts the lead's approval and completes it with
+   «Basic merge (no fast-forward)», never a squash, keeping `main`. In Azure's own page the default is a squash: choose
+   «Basic merge» there by hand. When Azure reports a conflict: make a branch from `sprint/NN` in a worktree, run
+   `factory sync --worktree <that worktree>` (it merges `origin/main` and stops at each conflict for you to resolve hunk by
+   hunk, then `factory resolved`), push that branch and complete its pull request into `sprint/NN` the same way.
 
 ## Accepted risk: no protected run
 
