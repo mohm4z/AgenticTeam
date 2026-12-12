@@ -47,7 +47,7 @@ second repository and nothing to install as a plugin. The PC setup and the daily
    - `top_level.allowed`: every entry at the top of the product's repository (a write that would add another is refused);
    - `secret_files.names`: the product's secret files (settings with real values, licences, `.env`);
    - `worker_writes.allowed_inside`: where a sub-agent may write (the worktrees folder).
-4. **Path rules.** In `.claude/rules/`, replace each file's example paths (`frontend/…`, `src/Orders/…`) with the product's.
+4. **Path rules.** In `.claude/rules/`, replace each file's example paths (`frontend/…`, `src/Orders/…`) with the product's. Keep each file's `Rules:` line: it names CLAUDE.md sections, never a number, and a kit test checks it.
 5. **The engine.** Write `factory.json` at the root (shape: `.factory/tests/engine/fixtures/factory.json`): its `reviewer` block names the
    second-family reviewer's model and effort for `factory argue` and `factory hunt`; `verify` may add `typecheck`, `lint`
    (`{"command", "baseline"}` for the ESLint count ratchet), `client_build` and `vuln` (`[{"command", "fail_when",

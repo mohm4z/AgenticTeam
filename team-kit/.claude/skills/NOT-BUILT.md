@@ -31,7 +31,7 @@ These stay descriptions in the model: no step of the 34 invokes them. Built: 80;
 | factory-integration | idempotency-keys | a request happens more than once |
 | factory-integration | external-call-policy | timeout, retry, breaker, correlation id |
 | factory-integration | event-versioning | a changed event is a new version |
-| factory-review | trust-boundary-review | every input at a boundary, and every wrapper that exposes ordinary types outside its module's contract (DES-8) |
+| factory-review | trust-boundary-review | every input at a boundary, and every wrapper that exposes ordinary types outside its module's contract («Where a file lives») |
 | factory-review | gate-checks | where else the same defect lives, undefined CSS classes, machine-specific values (drive letters, user paths, hosts), placement in the right layer and the vulner |
 | factory-review | fp-check | the security-reviewer's verdict on a scanner or security finding before it is filed: true positive, false positive, or unresolved with the evidence still needed |
 | factory-grc | secrets-scan | committed secrets |

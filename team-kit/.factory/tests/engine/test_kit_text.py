@@ -83,6 +83,49 @@ class Rules(unittest.TestCase):
                     heads = [h.strip() for h in re.findall(r"^##+ (.+)$", text(f), re.M)]
                     self.assertTrue(any(h.startswith(sec.strip()) for h in heads), "no such section")
 
+    def test_no_rule_is_cited_by_a_number(self):
+        # CLAUDE.md: a rule is cited by its section name. The old ids (DES-8, DAT-4…) name no section anywhere.
+        rule_id = re.compile(r"(?<![\w-])(?:DES|DAT|CON|RUN|SCR|SEC|OPS)-\d+\b")
+        files = list(kit_markdown())
+        for top in (".claude", ".factory/tools"):
+            for ext in ("json", "py"):
+                files += [os.path.relpath(p, KIT).replace("\\", "/")
+                          for p in glob.glob(os.path.join(KIT, *top.split("/"), "**", "*." + ext), recursive=True)]
+        for rel in files:
+            if rel in HISTORY:
+                continue
+            with self.subTest(file=rel):
+                self.assertEqual(rule_id.findall(text(rel)), [])
+
+    def test_each_rule_citation_names_claude_md_sections(self):
+        heads = {h.strip() for h in re.findall(r"^## (.+)$", text("CLAUDE.md"), re.M)}
+        cited = []   # (where, the cell or line as written)
+        for p in glob.glob(os.path.join(KIT, ".claude", "rules", "*.md")):
+            rel = os.path.relpath(p, KIT).replace("\\", "/")
+            lines = re.findall(r"Rules: (.+)$", text(rel), re.M)
+            self.assertEqual(len(lines), 1, rel + ": one Rules line")
+            cited.append((rel, lines[0].rstrip(".")))
+        cat = ".factory/tools/guards/catalogue/CATALOGUE.md"
+        rows = re.findall(r"^\| (\w+) \| ([^|]+) \|", text(cat), re.M)
+        for guard, cell in rows[1:]:
+            cited.append((cat + " " + guard, cell.strip()))
+        man = json.loads(text(".factory/tools/guards/catalogue/manifest.json"))
+        for g in man["guards"]:
+            cited.append(("manifest.json " + g["name"], g["rules"]))
+        self.assertTrue(len(rows) > 2 and man["guards"])
+        for where, cell in cited:
+            with self.subTest(where=where):
+                names = re.findall(r"«([^»]+)»", cell)
+                rest = re.sub(r"«[^»]+»", "", cell).replace(",", "").strip()
+                self.assertTrue(names or rest == "every section", cell)
+                self.assertIn(rest, ("", "every section"), "not a section name: " + rest)
+                for n in names:
+                    self.assertIn(n, heads)
+        table = {g: c.strip() for g, c in rows[1:]}
+        self.assertEqual(table, {g["name"]: g["rules"] for g in man["guards"] if g["name"] in table},
+                         "the catalogue and its manifest cite the same sections")
+        self.assertLessEqual(set(table), {g["name"] for g in man["guards"]})
+
     def test_no_text_names_the_removed_method(self):
         for rel in kit_markdown():
             if rel in HISTORY:

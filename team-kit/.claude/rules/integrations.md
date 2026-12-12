@@ -8,5 +8,5 @@ paths:
 
 # integrations
 
-Owner: the SA. Rules: CON-1, RUN-3.
+Owner: the SA. Rules: «An integration and its mock move together», «The service graph».
 Applies to `frontend/src/shared/api/generated/orders.ts`; not to `frontend/src/pages/orders/OrderList.tsx`.

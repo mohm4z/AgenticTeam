@@ -89,7 +89,7 @@ def credential(user):
 
 
 def send(method, url, secret, body, seconds):
-    """One request's status. No redirect is followed, so the token never travels to wherever a Location points (SEC-13), and a 302 is its answer."""
+    """One request's status. No redirect is followed, so the token never travels to wherever a Location points, and a 302 is its answer."""
     import base64, urllib.error, urllib.request
 
     class NoRedirect(urllib.request.HTTPRedirectHandler):
