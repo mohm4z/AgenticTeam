@@ -13,6 +13,7 @@ Every text sent is scanned first: a key, a token or a password-shaped string sto
 import html
 import json
 import re
+import urllib.parse
 from html.parser import HTMLParser
 
 from . import boards as B
@@ -209,6 +210,13 @@ def add(boards, path):
     return {"rows": out}
 
 
+def _refusal(what, status, body, scope):
+    """What failed, with Azure's own message; the token's scope is named only when Azure refused the token (401, 403)."""
+    said = ((body or {}).get("message") or "").strip() if isinstance(body, dict) else ""
+    text = "%s: HTTP %s" % (what, status) + (" — Azure: %s" % said[:200] if said else "")
+    return text + (" (the token needs «%s»)" % scope if status in (401, 403) else "")
+
+
 def setup(call=None, apply=False):
     """The kit's fields on the project's process. The process must be an inherited one (a system process cannot take a field:
     the lead makes an inherited child of it and moves the project, the one step the REST API has no call for). Without apply,
@@ -220,13 +228,17 @@ def setup(call=None, apply=False):
     else:
         project = "p"
     steps = []
-    s, props = call("GET", "projects/%s/properties" % project, org_level=True, version="7.1-preview.1")
+    # The properties endpoint takes the project's id alone (a name answers 400), so the id is read first.
+    s, info = call("GET", "projects/%s" % urllib.parse.quote(project, safe=""), org_level=True)
+    if s != 200 or not (info or {}).get("id"):
+        raise Refused(_refusal("the project %r could not be read" % project, s, info, "Project and Team: Read"))
+    s, props = call("GET", "projects/%s/properties" % info["id"], org_level=True, version="7.1-preview.1")
     pid = next((p["value"] for p in (props or {}).get("value") or [] if p.get("name") == "System.ProcessTemplateType"), None)
     if s != 200 or not pid:
-        raise Refused("the project's process could not be read: HTTP %s (the token needs «Project and Team: Read»)" % s)
+        raise Refused(_refusal("the project's process could not be read", s, props, "Project and Team: Read"))
     s, proc = call("GET", "work/processes/%s" % pid, org_level=True)
     if s != 200:
-        raise Refused("the process could not be read: HTTP %s (the token needs «Process: Read»)" % s)
+        raise Refused(_refusal("the process could not be read", s, proc, "Process: Read"))
     if proc.get("customizationType") != "inherited":
         raise Refused("the project uses the %s process %r: make an inherited child of it, move the project to it (Organization "
                       "settings → Process), then run setup again" % (proc.get("customizationType"), proc.get("name")))

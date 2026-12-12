@@ -70,13 +70,20 @@ class Register(unittest.TestCase):
 
 
 class Setup(unittest.TestCase):
-    def azure(self, customization="inherited", have=(), type_custom="inherited"):
+    PROJECT_ID = "6f1c2a90-0000-4000-8000-000000000001"
+
+    def azure(self, customization="inherited", have=(), type_custom="inherited", project_status=200):
         calls = []
 
         def call(method, path, body=None, org_level=False, version=None):
             calls.append((method, path, body))
-            if path.startswith("projects/"):
+            # Azure as probed on 2026-12-12: the project by name gives its id; the properties take the id alone, a name answers 400
+            if path == "projects/p":
+                return (200, {"id": self.PROJECT_ID, "name": "p"}) if project_status == 200 else (project_status, {"message": "TF400813: refused"})
+            if path == "projects/%s/properties" % self.PROJECT_ID:
                 return 200, {"value": [{"name": "System.ProcessTemplateType", "value": "pid"}]}
+            if path.startswith("projects/"):
+                return 400, {"message": "The project id is not valid."}
             if path == "work/processes/pid":
                 return 200, {"name": "Team", "customizationType": customization}
             if path == "wit/fields" and method == "GET":
@@ -111,6 +118,26 @@ class Setup(unittest.TestCase):
         with self.assertRaises(register.Refused) as cm:
             register.setup(call=call, apply=True)
         self.assertIn("inherited child", str(cm.exception))
+
+    def test_the_properties_are_read_by_the_project_id_after_the_project(self):
+        call, calls = self.azure()
+        register.setup(call=call)
+        paths = [p for _, p, _ in calls]
+        self.assertEqual(paths[:2], ["projects/p", "projects/%s/properties" % self.PROJECT_ID])
+
+    def test_a_400_shows_azures_own_message_and_names_no_scope(self):
+        call, _ = self.azure(project_status=400)
+        with self.assertRaises(register.Refused) as cm:
+            register.setup(call=call)
+        self.assertIn("HTTP 400 — Azure: TF400813: refused", str(cm.exception))
+        self.assertNotIn("the token needs", str(cm.exception))
+
+    def test_a_refused_token_names_the_scope_it_needs(self):
+        call, _ = self.azure(project_status=403)
+        with self.assertRaises(register.Refused) as cm:
+            register.setup(call=call)
+        self.assertIn("HTTP 403", str(cm.exception))
+        self.assertIn("«Project and Team: Read»", str(cm.exception))
 
 
 if __name__ == "__main__":
