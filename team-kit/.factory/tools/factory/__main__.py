@@ -86,7 +86,7 @@ def main(argv=None):
     s.add_argument("item", type=int); s.add_argument("--pc", required=True)
     s = sub.add_parser("resolved", help="commit a merge finished by hand, with the map of every line it left out")
     s.add_argument("--worktree", required=True); s.add_argument("--map")
-    s = sub.add_parser("sync", help="the lead: bring origin/<source> into the integration branch (fast-forward or one merge)")
+    s = sub.add_parser("sync", help="the lead: merge origin/<source> into a branch made from the integration branch, for its pull request")
     s.add_argument("--worktree", required=True); s.add_argument("--source", default="main")
     s = sub.add_parser("gate", help="the lead: cut a gate worktree at a base, to merge task branches into one at a time")
     s.add_argument("name"); s.add_argument("--pc", required=True); s.add_argument("--repo", required=True)

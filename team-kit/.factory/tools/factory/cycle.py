@@ -245,8 +245,9 @@ def update(bpath, journal_path=None):
 
 
 def sync(worktree, source="main"):
-    """The lead's: bring origin/<source> into the integration branch checked out at worktree — a fast-forward or one merge
-    commit. The push stays the lead's own step."""
+    """The lead's, when the pull request from the main branch conflicts: bring origin/<source> into the branch checked out at
+    worktree, made from the integration branch — a fast-forward or one merge commit; a conflict waits for `factory resolved`.
+    The lead pushes that branch and completes its pull request into the integration branch with a basic merge."""
     from . import merge
     if not subprocess.run(["git", "-C", worktree, "symbolic-ref", "-q", "HEAD"], capture_output=True).stdout.strip():
         raise Refused("the worktree is on no branch: check out the integration branch first")

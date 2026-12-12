@@ -37,8 +37,10 @@ exact spec; any later change to the spec closes the coder's gate until you appro
 
 To check tasks together before merging their pull requests: `factory gate <name> --pc <pc> --repo <repo> --base origin/<integration>`
 cuts a gate worktree; `factory gate-merge <name> --pc <pc> --ref origin/<task branch>` merges one at a time (the commit
-before each is recorded in `<name>.json`); then CHECK once in the gate. `factory sync --worktree <integration worktree>`
-brings the main branch into the integration branch (fast-forward or one merge); the push stays yours.
+before each is recorded in `<name>.json`); then CHECK once in the gate. To bring the main branch
+into the integration branch: a pull request from it, completed with «Basic merge (no fast-forward)»; on a conflict,
+`factory sync --worktree <wt>` on a branch made from the integration branch, then that branch's pull request
+(`.factory/FACTORY.md` «Each sprint»).
 
 ## Never
 

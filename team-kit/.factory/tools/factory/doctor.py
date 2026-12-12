@@ -125,8 +125,9 @@ def repo_from_remote(url):
 def branch_policy_verdict(configs, repo_id, targets):
     """What the cycle needs from Azure's branch policies, read, never set. Main branches (release.targets): the lead's
     review, a linked item, resolved comments and a merge strategy. Integration branches (each prefix with a blocking
-    policy): the same, squash only, because factory merge completes a task's pull request with a squash. No build, status
-    or build service: nothing runs in a pipeline."""
+    policy): the same, with squash (factory merge completes a task's pull request with a squash) and basic merge (the lead's
+    sync from main keeps main's commits as the branch's ancestors), never a rebase. No build, status or build service:
+    nothing runs in a pipeline."""
     live = [c for c in configs if c.get("isEnabled") and c.get("isBlocking")]
 
     def mine(s):
@@ -156,8 +157,11 @@ def branch_policy_verdict(configs, repo_id, targets):
         merge = [c["settings"] for c in on if c["type"].get("displayName") == "Require a merge strategy"]
         if merge and not all(m.get("allowSquash") for m in merge):
             fails.append("%s: the merge strategy refuses squash, and factory merge completes with a squash" % p)
-        elif merge and any(m.get(k) for m in merge for k in ("allowNoFastForward", "allowRebase", "allowRebaseMerge")):
-            warns.append("%s: the merge strategy is not squash only" % p)
+        elif merge and not all(m.get("allowNoFastForward") for m in merge):
+            warns.append("%s: the merge strategy allows no «Basic merge (no fast-forward)»: the lead's sync from main, "
+                         "squashed, leaves main's commits outside the branch and the next sync conflicts" % p)
+        if merge and any(m.get(k) for m in merge for k in ("allowRebase", "allowRebaseMerge")):
+            warns.append("%s: the merge strategy allows a rebase" % p)
         missing = lacks(on)
         if missing:
             warns.append("%s lacks %s" % (p, ", ".join(missing)))

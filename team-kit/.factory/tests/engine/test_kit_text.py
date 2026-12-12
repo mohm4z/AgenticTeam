@@ -187,6 +187,19 @@ class SetupSteps(unittest.TestCase):
             with self.subTest(needed=needed):
                 self.assertIn(needed, body)
 
+    def test_the_integration_branches_take_a_squash_for_tasks_and_a_basic_merge_for_the_sync(self):
+        body = self.steps()[0][2]
+        prefix = body.split("**The integration prefix**", 1)[1].split("\n   - **", 1)[0]
+        for needed in ("Squash merge", "Basic merge (no fast-forward)", "factory merge"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, prefix)
+        self.assertNotIn("Squash merge» only", prefix)
+        sprint = text(".factory/FACTORY.md").split("## Each sprint (the lead)", 1)[1].split("\n## ", 1)[0]
+        for needed in ("Basic merge (no fast-forward)", "factory sync"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, sprint)
+        self.assertNotIn("the push stays yours", text(".claude/skills/lead-merge/SKILL.md"))
+
     def test_nothing_needs_a_build_agent_or_a_pipeline(self):
         self.assertFalse(os.path.exists(os.path.join(KIT, ".factory", "pipelines")))
         self.assertNotIn("Pipelines.", [name for _, name, _ in self.steps()])

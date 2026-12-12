@@ -49,8 +49,11 @@ second repository and nothing to install as a plugin. The PC setup and the daily
      leaves the main branch with commits the integration branch lacks, so a later release from that branch meets its own
      changes as conflicts.
    - **The integration prefix** («Protect current and future branches matching a specified pattern», for example
-     `sprint/*`): the same, with «Limit merge types» set to «Squash merge» only: `factory merge` completes a task's pull
-     request with a squash of exactly the head it checked, and refuses while any blocking policy is not approved.
+     `sprint/*`): the same, with «Limit merge types» set to «Squash merge» and «Basic merge (no fast-forward)», no rebase.
+     `factory merge` completes a task's pull request with a squash of exactly the head it checked, and refuses while any
+     blocking policy is not approved; the lead's sync from the main branch (below, «Each sprint») is completed with a basic
+     merge, so the main branch's commits become the integration branch's ancestors. A squash there would leave them
+     outside it, and every later sync would meet them again as conflicts.
    - **Branch security** (Repos → Branches → «…» → Branch security), on each main branch and the integration prefix: no one
      is allowed «Bypass policies when pushing», «Bypass policies when completing pull requests» or «Force push»; a policy
      makes the branch take pull requests only.
@@ -95,8 +98,11 @@ the 11 agents.
    and end dates and select it for the team, so it is the current iteration on its dates. `factory start` refuses a task
    outside the current sprint and finds the sprint's branch from this name.
 2. **The branch.** Cut `sprint/NN` from `main` (Repos → Branches → New branch, based on `main`). The integration prefix's
-   policies then hold it: it is never pushed to, fast-forwarded or deleted by hand. To bring a later change of `main` into
-   it, open a pull request from `main` to `sprint/NN` and complete it like any other.
+   policies then hold it: it is never pushed to, fast-forwarded or deleted by hand.
+3. **A later change of `main`** (a hotfix, a release): open a pull request from `main` to `sprint/NN` and complete it with
+   «Basic merge (no fast-forward)», never a squash. When Azure reports a conflict: make a branch from `sprint/NN` in a
+   worktree, run `factory sync --worktree <that worktree>` (it merges `origin/main` and stops at each conflict for you to
+   resolve hunk by hunk, then `factory resolved`), push that branch and complete its pull request into `sprint/NN` the same way.
 
 ## Accepted risk: no protected run
 
