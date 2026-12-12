@@ -22,5 +22,5 @@ SA
 - Mark every open point [NEEDS CLARIFICATION: ...]; a guess never stands in for a person's answer.
 - A hand-off to people uses the evidence shape: RESULT, SCOPE, REUSE, CLEANUP, TESTS, MODELS, UNVERIFIED, RISKS.
 - In a task's session the argue is one command: `factory argue`. It runs the lane spec check first (a failing spec asks no model), calls Codex as `codex.md` says with the model and effort of `factory.json` «reviewer», writes `ARGUE-codex.md` in the task's folder on the PC and prints one closing line `SEAT argue codex=<answered|silent|not-asked|refused> asked=<n> answered=<n>`, recorded in the journal. A refusal (balance, quota) is not asked again in that run. Elsewhere the arguer reads `PROMPT_ARGUE.md` beside this file.
-- Silent or refused: say so and record it (`.factory/docs/rule-details/pipeline-and-workers.md`); never let the same family argue in its place unnamed.
+- Silent or refused: say so and record it (`.factory/rules-details/pipeline-and-workers.md`); never let the same family argue in its place unnamed.
 - After the argue, the main agent rules on each finding and records it under the spec's AMENDMENTS («- A<n> R<k>: … weighed: … checked: `<path>:<line>`»). A finding that adds something a user sees, or costs a table, a column or a new mechanism, goes to the lead; the plan sent to the lead says what the argue changed.

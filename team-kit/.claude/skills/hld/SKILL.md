@@ -74,7 +74,7 @@ Follow the variant's template. What makes a the project HLD good:
 - **Diagrams are Mermaid** (flowchart, sequenceDiagram), at most about fifteen boxes each, and every diagram has a
   **visible caption** under it: `*Figure <n> — <title>. Key: <shapes and line styles>.*` Mermaid comments are invisible
   and never carry the title or the key.
-- **Modules as the layout draws them** («Where a file lives», `.factory/docs/rule-details/design-and-reuse.md`): the component view shows
+- **Modules as the layout draws them** («Where a file lives», `.factory/rules-details/design-and-reuse.md`): the component view shows
   each module with its own data, reached only through its `.Contracts`; a read between modules is a call, a command is an
   integration event through the outbox and the broker. A module is drawn as separated only when it references no
   `Project.Logic`, no `Project.Data` and no other module's implementation; one that still does is drawn with those edges and

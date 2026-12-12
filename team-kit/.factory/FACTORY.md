@@ -19,8 +19,8 @@ second repository and nothing to install as a plugin. The PC setup and the daily
 └── .factory/                  everything else of the factory, in one folder
     ├── FACTORY.md             this file
     ├── .gitattributes         line endings inside .factory only
+    ├── rules-details/         9 files: each CLAUDE.md section's full text («Details:» points here; not .claude/rules/)
     ├── docs/
-    │   ├── rule-details/      9 files: each CLAUDE.md section's full text («Details:» points here; not .claude/rules/)
     │   ├── MASTER-RULES.md    the stack-independent engineering rules
     │   └── RULES-RATIONALE.md  team-rules.md  dev-cycle.md
     ├── tools/

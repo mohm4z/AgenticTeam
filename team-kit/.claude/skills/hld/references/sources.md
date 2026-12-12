@@ -56,7 +56,7 @@ its value.
 | cache lifetimes | `backend/Modules/Cache/Project.Cache.Contracts/CacheLifetimes.cs`; «Caching» in `CLAUDE.md` |
 | background jobs, their schedule and contract | `backend/Modules/BackgroundJobs/Project.BackgroundJobs.Infrastructure/JobSchedule.cs` (every recurring job — a job's entry point), `backend/Modules/BackgroundJobs/Project.BackgroundJobs.Infrastructure/`, `backend/Modules/BackgroundJobs/Project.BackgroundJobs.Contracts/` |
 | the workflow engine and its tables | `backend/Modules/Workflow/Project.Workflow/`, `backend/Modules/Workflow/Project.Workflow.Contracts/`; `docs/ARCHITECTURE.md` «The workflow platform» |
-| concurrency and idempotency policy | `.factory/docs/rule-details/runtime.md` |
+| concurrency and idempotency policy | `.factory/rules-details/runtime.md` |
 | the numbers (targets and their status) | «The numbers» in `CLAUDE.md` |
 | the end-to-end journeys used as tests | `docs/TestScenarios.md` |
 

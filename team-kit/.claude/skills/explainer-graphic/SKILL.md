@@ -14,7 +14,7 @@ Create clear, compelling infographics that explain complex topics through univer
 
 ## In this project
 
-- When a graphic is owed and its limits are `.factory/docs/rule-details/how-work-is-done.md` «Answers»: one concept, at most fifty words on the graphic, each language on its own line, no copyrighted characters.
+- When a graphic is owed and its limits are `.factory/rules-details/how-work-is-done.md` «Answers»: one concept, at most fifty words on the graphic, each language on its own line, no copyrighted characters.
 - It is an argument made out of an analogy, not a diagram of what the system already is (that is a drawing of a fact).
 - Drawn inline in the chat: the slide ratio at the pane's width, and the palette is the theme's CSS variables, not literal hex. Beside a closing answer the graphic alone is returned and the answer keeps its own parts.
 

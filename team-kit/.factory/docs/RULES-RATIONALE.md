@@ -695,7 +695,7 @@ is being discussed.
 `CLAUDE.md` keeps the rule and its date; this part keeps what he said and what happened, by section. The measured
 incidents behind the pipeline's commands (the sandbox that returns nothing, the redaction artifacts, the reader that
 passed its tests and misread three real cards, the undefined `form-grid` class, the `localhost:5601` link, the gate
-that rejected a build at 400 px after the hunt had passed it) were in the retired pipeline manual beside the commands they shaped; the rules they produced are in `.factory/docs/rule-details/`.
+that rejected a build at 400 px after the hunt had passed it) were in the retired pipeline manual beside the commands they shaped; the rules they produced are in `.factory/rules-details/`.
 
 ## A request happens more than once
 - A revision column existed, was commented as the concurrency check and was incremented on every write, but was never
