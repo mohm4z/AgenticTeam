@@ -1,8 +1,9 @@
 """factory doctor: is this PC ready for the cycle? One line per check — ok, warn or FAIL — with what was found and the fix.
 
 Run it once on a new PC and again whenever something refuses. It never prints a token: the env file's keys are named, their
-values are not. It reaches Azure once (the pinned project, read-only) and runs the guard's own hook entry point twice with an
-unbound event, so a hook that cannot start on this PC shows here and not in the middle of a session.
+values are not. It reaches Azure read-only (the pinned project, then the repository's branch policies) and runs the guard's
+own hook entry point twice with an unbound event, so a hook that cannot start on this PC shows here and not in the middle of a
+session.
 
 It also reads tools/dev-pc/dev-pc.manifest.json (the tools, the user settings that save tokens, the plugins that conflict) and
 the skills: a personal copy in <home>/.claude/skills shadows the kit's, and every description loads at every session start.
@@ -109,6 +110,98 @@ def check_azure(call=None):
     if status == 200:
         return OK, "Azure accepts the token for the pinned project", None
     return FAIL, "Azure answered HTTP %s" % status, "a 401/203 is a refused token: make a new one with the three scopes"
+
+
+BRANCH_POLICIES = ("Required reviewers", "Work item linking", "Comment requirements", "Require a merge strategy", "Build")
+POLICY_FIX = "the lead sets them in Azure Repos (FACTORY.md step 1 «Branches and policies»)"
+
+
+def repo_from_remote(url):
+    """The Azure repository's name from the origin remote, https (…/_git/<name>) or ssh (…:v3/<org>/<project>/<name>)."""
+    tail = url.strip().rstrip("/")
+    return tail.split("/_git/", 1)[1].split("/")[0] if "/_git/" in tail else tail.rsplit("/", 1)[-1]
+
+
+def _status_named(cfg, name):
+    s = cfg.get("settings") or {}
+    return cfg["type"].get("displayName") == "Status" and s.get("statusGenre") == "factory" and s.get("statusName") == name
+
+
+def branch_policy_verdict(configs, repo_id, targets):
+    """What the cycle needs from Azure's branch policies, read, never set. Main branches (release.targets): the lead's
+    review, a linked item, resolved comments, a merge strategy and the CI build. Integration branches (each prefix that
+    carries the factory/publication status): the same, squash only, and that status with its author — without it the
+    completer refuses every pull request — and factory/completion from the same author, which only the completer posts, so
+    no one completes a pull request by hand."""
+    live = [c for c in configs if c.get("isEnabled") and c.get("isBlocking")]
+
+    def scoped(ref, match):
+        out = []
+        for c in live:
+            for s in (c.get("settings") or {}).get("scope") or []:
+                if s.get("repositoryId") in (None, repo_id) and s.get("refName") == ref and s.get("matchKind", "Exact") == match:
+                    out.append(c)
+        return out
+
+    def lacks(on):
+        have = {c["type"].get("displayName") for c in on}
+        return [p for p in BRANCH_POLICIES if p not in have]
+
+    fails, warns = [], []
+    if not targets:
+        warns.append("factory.json names no release.targets (the main branches)")
+    for t in targets:
+        missing = lacks(scoped("refs/heads/" + t, "Exact"))
+        if missing:
+            warns.append("%s lacks %s" % (t, ", ".join(missing)))
+    publication = [c for c in live if _status_named(c, "publication")]
+    prefixes = sorted({s["refName"] for c in publication for s in c["settings"].get("scope") or []
+                       if s.get("matchKind") == "Prefix" and s.get("repositoryId") in (None, repo_id)})
+    if not prefixes:
+        fails.append("no blocking factory/publication status policy on an integration branch prefix")
+    for p in prefixes:
+        on = scoped(p, "Prefix")
+        if not any((c["settings"].get("authorId")) for c in on if _status_named(c, "publication")):
+            fails.append("%s: factory/publication names no author (the build service that runs factory-publisher)" % p)
+        merge = [c["settings"] for c in on if c["type"].get("displayName") == "Require a merge strategy"]
+        if not merge or not all(m.get("allowSquash") and not any(m.get(k) for k in ("allowNoFastForward", "allowRebase",
+                                                                                      "allowRebaseMerge")) for m in merge):
+            fails.append("%s: the merge strategy is not squash only" % p)
+        missing = [x for x in lacks(on) if x != "Require a merge strategy"]
+        if not any(_status_named(c, "completion") and c["settings"].get("authorId") for c in on):
+            missing.append("the factory/completion status check with its author")
+        if missing:
+            warns.append("%s lacks %s" % (p, ", ".join(missing)))
+    if fails or warns:
+        return FAIL if fails else WARN, "; ".join(fails + warns), POLICY_FIX
+    return OK, "branch policies set on %s and %s" % (", ".join(targets), ", ".join(p[len("refs/heads/"):] for p in prefixes)), None
+
+
+def check_branch_policies(call=None, repo=None, targets=None):
+    """Reads the repository's policies through the Azure client (GET only) and judges them with branch_policy_verdict."""
+    if call is None:
+        from . import azdo
+        call = azdo.call
+    if repo is None:
+        url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=launcher.PROJECT_ROOT, capture_output=True,
+                             text=True).stdout
+        if not url.strip():
+            return WARN, "no origin remote: branch policies not read", None
+        repo = repo_from_remote(url)
+    if targets is None:
+        from . import selection
+        try:
+            targets = (selection.load_config(launcher.PROJECT_ROOT).get("release") or {}).get("targets") or []
+        except (OSError, ValueError) as e:
+            return WARN, "factory.json not read (%s): branch policies not judged" % str(e)[:80], None
+    status, body = call("GET", "git/repositories/%s" % repo)
+    if status != 200:
+        return WARN, "Azure answered HTTP %s for the repository %s: branch policies not read" % (status, repo), \
+            "the token needs Code (Read)"
+    status, configs = call("GET", "policy/configurations")
+    if status != 200:
+        return WARN, "Azure answered HTTP %s for the branch policies" % status, "the token needs Code (Read)"
+    return branch_policy_verdict(configs.get("value") or [], body.get("id"), targets)
 
 
 def check_git_config(run=subprocess.run):
@@ -295,6 +388,7 @@ def run_all(run=subprocess.run, offline=False):
     ]
     if not offline:
         checks.insert(7, ("azure", check_azure))
+        checks.insert(8, ("branch policies", check_branch_policies))
     rows = []
     for name, fn in checks:
         try:

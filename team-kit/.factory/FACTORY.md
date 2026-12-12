@@ -64,7 +64,8 @@ second repository and nothing to install as a plugin. The PC setup and the daily
    - `/.factory/pipelines/` changes only with the lead's review (protected.yml): the lead's required review above covers
      it; if that review is ever narrowed, keep an «Automatically included reviewers» entry for the lead with the path filter
      `/.factory/pipelines/*`.
-   The CI build is added in the pipelines step, once the pipeline exists.
+   The CI build is added in the pipelines step, once the pipeline exists. `factory doctor` reads these policies (read
+   only) and names what is still missing on each branch.
 2. **Copy.** Copy `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.azuredevops/` and `.factory/` into the product's root. Before
    copying, look for a file the product already has at the same path (usually `AGENTS.md`, `CLAUDE.md`,
    `.claude/settings.json`): merge it by hand instead of overwriting it.

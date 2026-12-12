@@ -115,14 +115,15 @@ class DoctorTests(unittest.TestCase):
         def boom(*a, **k):
             raise RuntimeError("no processes here")
         with mock.patch.object(doctor, "check_hooks", lambda run=None: (doctor.OK, "stub", None)), \
-                mock.patch.object(doctor, "check_azure", lambda call=None: (doctor.FAIL, "stub", "fix")):
+                mock.patch.object(doctor, "check_azure", lambda call=None: (doctor.FAIL, "stub", "fix")),                 mock.patch.object(doctor, "check_branch_policies", lambda: (doctor.WARN, "stub", "fix")):
             rows = doctor.run_all(run=boom)
-        self.assertEqual(len(rows), 15)
+        self.assertEqual(len(rows), 16)
         self.assertTrue(all(r["status"] in (doctor.OK, doctor.WARN, doctor.FAIL) for r in rows))
         json.dumps(rows)
         with mock.patch.object(doctor, "check_hooks", lambda run=None: (doctor.OK, "stub", None)):
             offline = doctor.run_all(run=boom, offline=True)
         self.assertNotIn("azure", [r["check"] for r in offline])
+        self.assertNotIn("branch policies", [r["check"] for r in offline])
 
 
 class PcSetup(unittest.TestCase):
@@ -164,3 +165,109 @@ class PcSetup(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _policy(kind, ref, match="Exact", repo="r1", blocking=True, **settings):
+    names = {"reviewers": "Required reviewers", "workitems": "Work item linking", "comments": "Comment requirements",
+             "merge": "Require a merge strategy", "build": "Build", "status": "Status"}
+    settings["scope"] = [{"repositoryId": repo, "refName": ref, "matchKind": match}]
+    return {"isEnabled": True, "isBlocking": blocking, "type": {"displayName": names[kind]}, "settings": settings}
+
+
+def _branch(ref, match="Exact", squash_only=False):
+    merge = {"allowSquash": True, "allowNoFastForward": not squash_only, "allowRebase": False, "allowRebaseMerge": False}
+    return [_policy("reviewers", ref, match), _policy("workitems", ref, match), _policy("comments", ref, match),
+            _policy("merge", ref, match, **merge), _policy("build", ref, match)]
+
+
+SPRINT = "refs/heads/sprint/"
+PUBLICATION = dict(statusGenre="factory", statusName="publication", authorId="build-service-id")
+COMPLETION = dict(statusGenre="factory", statusName="completion", authorId="build-service-id")
+
+
+class BranchPolicies(unittest.TestCase):
+    """Read-only: what the lead still has to set on the main branches and the integration branches."""
+
+    def complete(self):
+        return _branch("refs/heads/main") + _branch(SPRINT, "Prefix", squash_only=True) + \
+            [_policy("status", SPRINT, "Prefix", **PUBLICATION), _policy("status", SPRINT, "Prefix", **COMPLETION)]
+
+    def test_a_project_with_every_policy_is_ok_and_names_the_branches(self):
+        status, found, fix = doctor.branch_policy_verdict(self.complete(), "r1", ["main"])
+        self.assertEqual((status, fix), (doctor.OK, None))
+        self.assertIn("main", found)
+        self.assertIn("sprint/", found)
+
+    def test_no_publication_policy_fails_because_the_completer_refuses(self):
+        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix", squash_only=True)
+        status, found, fix = doctor.branch_policy_verdict(configs, "r1", ["main"])
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("factory/publication", found)
+        self.assertIn("Branches and policies", fix)
+
+    def test_a_publication_policy_without_its_author_fails(self):
+        configs = self.complete()
+        configs[-2]["settings"].pop("authorId")
+        self.assertEqual(doctor.branch_policy_verdict(configs, "r1", ["main"])[0], doctor.FAIL)
+
+    def test_an_integration_branch_that_allows_more_than_squash_fails(self):
+        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix") + [_policy("status", SPRINT, "Prefix", **PUBLICATION)]
+        status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("squash", found)
+
+    def test_a_main_branch_with_no_policy_warns_and_names_what_is_missing(self):
+        configs = _branch(SPRINT, "Prefix", squash_only=True) + [_policy("status", SPRINT, "Prefix", **PUBLICATION)]
+        status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
+        self.assertEqual(status, doctor.WARN)
+        for name in ("main", "Required reviewers", "Work item linking", "Comment requirements", "Build"):
+            self.assertIn(name, found)
+
+    def test_a_policy_of_another_repository_or_not_blocking_does_not_count(self):
+        configs = self.complete()
+        configs[0]["settings"]["scope"][0]["repositoryId"] = "other"
+        configs[1]["isBlocking"] = False
+        status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
+        self.assertEqual(status, doctor.WARN)
+        self.assertIn("Required reviewers", found)
+        self.assertIn("Work item linking", found)
+
+    def test_a_policy_for_every_repository_counts(self):
+        configs = self.complete()
+        for c in configs:
+            c["settings"]["scope"][0]["repositoryId"] = None
+        self.assertEqual(doctor.branch_policy_verdict(configs, "r1", ["main"])[0], doctor.OK)
+
+    def test_an_integration_branch_without_the_completion_check_warns(self):
+        # the completer posts factory/completion itself; a blocking policy from its identity stops a completion by hand
+        configs = self.complete()[:-1]
+        status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
+        self.assertEqual(status, doctor.WARN)
+        self.assertIn("factory/completion", found)
+
+    def test_no_release_targets_warns(self):
+        self.assertEqual(doctor.branch_policy_verdict(self.complete(), "r1", [])[0], doctor.WARN)
+
+    def test_the_check_only_reads(self):
+        calls = []
+
+        def call(method, path, **kw):
+            calls.append((method, path))
+            if path.startswith("git/repositories/"):
+                return 200, {"id": "r1"}
+            return 200, {"value": self.complete()}
+        status, _, _ = doctor.check_branch_policies(call=call, repo="Product", targets=["main"])
+        self.assertEqual(status, doctor.OK)
+        self.assertEqual({m for m, _ in calls}, {"GET"})
+        self.assertIn(("GET", "git/repositories/Product"), calls)
+
+    def test_a_refused_read_warns_with_azures_status(self):
+        status, found, _ = doctor.check_branch_policies(call=lambda m, p, **k: (403, {}), repo="Product", targets=["main"])
+        self.assertEqual(status, doctor.WARN)
+        self.assertIn("403", found)
+
+    def test_the_repository_name_comes_from_the_origin_remote(self):
+        for url in ("https://dev.azure.com/Org/Proj/_git/Product", "https://Org@dev.azure.com/Org/Proj/_git/Product/",
+                    "git@ssh.dev.azure.com:v3/Org/Proj/Product"):
+            with self.subTest(url=url):
+                self.assertEqual(doctor.repo_from_remote(url), "Product")
