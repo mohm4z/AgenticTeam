@@ -1,0 +1,11 @@
+kit check direct-call-413 (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:37:02Z
+PASS S1 a Groq 413 «Request too large … tokens per minute (TPM): Limit 8000, Requested 9000»: exit 2, stdout empty, stderr exactly «too large for groq: Limit 8000, Requested 9000», no sentinel, one request, no wait
+PASS S2 a Groq 413 «Request too large» naming no number: exit 2, stdout empty, stderr exactly «too large for groq», no sentinel, one request, no wait
+PASS S3 a Groq 413 «Request too large» naming only Requested 9000: exit 2, stdout empty, stderr exactly «too large for groq: Requested 9000», no sentinel, one request, no wait
+PASS S4 a Groq 413 «tokens per minute (TPM): Limit 8000» alone: exit 2, stdout empty, stderr exactly «too large for groq: Limit 8000», no sentinel, one request, no wait
+PASS S5 a 413 whose body names neither «Request too large» nor «tokens per minute»: the baseline's exit, stdout and stderr
+PASS S6 400, 401, 429, 500 and 503 with S1's body: each the baseline's exit, stdout and stderr
+PASS S7 a refusal for size (exit 2, «too large for groq: Limit 8000, Requested 9000»): the seat records «gpt-oss=not-asked(over the provider's limit: too large for groq: Limit 8000, Requested 9000)», no answer file
+PASS S8 the 24,000-character guard (exit 2, «too long: 30000 characters, limit 24000»): the seat records «gpt-oss=not-asked(over the provider's limit: too long: 30000 characters, limit 24000)», no answer file
+PASS S9 any other exit 2 keeps its own line (NO KEY): the seat records «gpt-oss=not-asked(NO KEY: GROQ_API_KEY is not set — groq is not asked)», no answer file
+exit=0

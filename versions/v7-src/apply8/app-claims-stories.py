@@ -1,0 +1,91 @@
+REPS = {
+  "data.js": [
+    # A14 / Q4: one story, AB#1203, carried from step 3 to the Feature's closure
+    (r'''{id:"S",t:"1203 Stories (2)",kind:"User Stories",''',
+     r'''{id:"S",t:"1203 Cancel before shipping",kind:"User Story",'''),
+    (r'''{t:"Stories, acceptance criteria and the screens",who:"BA + business-analyst + domain-checker"''',
+     r'''{t:"The story, its acceptance criteria and the screens",who:"BA + business-analyst + domain-checker"'''),
+    (r'''what:"business-analyst drafts two stories with Given/When/Then acceptance;''',
+     r'''what:"business-analyst drafts one story, cancel before shipping, with Given/When/Then acceptance;'''),
+    (r'''the BA owns the result and files the stories under the Feature.",''',
+     r'''the BA owns the result and files the story under the Feature.",'''),
+    (r'''invest-check on each story.",''',
+     r'''invest-check on the story.",'''),
+    (r'''gate:"Every story has runnable acceptance criteria and its frames.",out:"Stories AB#1203, AB#1204 (New), open questions",model:"Sonnet.",
+  mon:{ba:["stories 1203, 1204","Given/When/Then · frames v3"]}},''',
+     r'''gate:"The story has runnable acceptance criteria and its frames.",out:"Story AB#1203 (New), open questions",model:"Sonnet.",
+  mon:{ba:["story 1203","Given/When/Then · frames v3"]}},'''),
+    (r'''gate:"No marker left. The Feature and its stories are Ready."''',
+     r'''gate:"No marker left. The Feature and its story are Ready."'''),
+    (r'''argue-plan sends the design, the stories and the contract''',
+     r'''argue-plan sends the design, the story and the contract'''),
+    (r'''and linked to the stories.",out:"The sprint plan;''',
+     r'''and linked to the story.",out:"The sprint plan;'''),
+    (r'''"uat-script: each story as the steps a user takes,''',
+     r'''"uat-script: the story as the steps a user takes,'''),
+    (r'''"The business acceptance names the stories,''',
+     r'''"The business acceptance names the story,'''),
+    (r'''biz:["UAT scripts run","evidence recorded","business acceptance signed","rc.2 · 2 users' evidence"]''',
+     r'''biz:["2 users' evidence reviewed · rc.2","business acceptance signed"]'''),
+    (r'''u2:{t:"Business user 2",room:"uat",pos:[2.6,1],k:"human",role:"",does:[],skills:[],agents:["uata"],tools:"",never:""},''',
+     r'''u2:{t:"Business user 2",room:"uat",pos:[2.6,1],k:"human",role:"The second user from the business on UAT: runs the same UAT scripts and records each step's result; the business owner signs on both users' evidence.",does:["Runs the UAT scripts the BA drafted with uat-assistant, on the UAT environment, with the UAT data set.","Records each step's result and each mismatch in the script, beside Business user 1's."],skills:[],agents:["uata"],tools:"The UAT environment, the Boards item",never:"Tests on the Test or QA environment."},'''),
+    # A14: the business owner re-attests at rc.3 and signs the hotfix's UAT; F14/N16/R21: Developer 3 proves 1255 on Test
+    (r'''who:"GRC officer + vuln-triager + security-reviewer → Developer 3 → rc.3",act:["grc","grco","vt","secR","d3","lead","repos","ci","boards"],e:[''',
+     r'''who:"GRC officer + vuln-triager + security-reviewer → Developer 3 → rc.3; Business Owner re-attests UAT on the diff",act:["grc","grco","vt","secR","d3","lead","repos","ci","boards","biz","test","tq"],proof:{tq:[{who:"d3",item:"1255",dep:"PR 60 on Test"}]},e:[["biz","boards"],["test","d3"],["tq","d3"],'''),
+    (r'''who:"Team Lead → Developer 1 → release/1.8 → v1.8.1, the stages scaled",act:["prod","lead","d1","repos","ci","grco","pm"],e:[''',
+     r'''who:"Team Lead → Developer 1 → release/1.8 → v1.8.1, the stages scaled; Business user 1 runs the fix's UAT script, the Business Owner signs",act:["prod","lead","d1","repos","ci","grco","pm","test","tq","uat","u1","biz"],proof:{tq:[{who:"d1",item:"1260",dep:"PR 63 on Test"}]},e:[["test","d1"],["tq","d1"],["uat","u1"],["u1","biz"],'''),
+    (r'''grco:["re-scan c0d4…","attested"],pm:["CR-0413 recorded","scaled stages"]}},''',
+     r'''grco:["re-scan c0d4…","attested"],pm:["CR-0413 recorded","scaled stages"],biz:["UAT of the fix signed","v1.8.1-rc.1 · sha256:c0d4…"]}},'''),
+    # F14 / N16 / R21: one proof event per item, owner and deployment
+    (r'''proof (whose acceptance an agent on Test proves''',
+     r'''proof (who proved which item on which deployment with the agent on Test, {who,item,dep},'''),
+    (r'''proof:{tq:["d3"]}''',
+     r'''proof:{tq:[{who:"d3",item:"1212",dep:"Test #112"}]}'''),
+    (r'''proof:{tq:["d1","d2"]}''',
+     r'''proof:{tq:[{who:"d1",item:"1210",dep:"Test #118"},{who:"d2",item:"1211",dep:"Test #119"}]}'''),
+    (r'''act:["d3","repos","ci","lead","test","ba"],e:[["d3","repos"],''',
+     r'''act:["d3","repos","ci","lead","test","tq","ba"],proof:{tq:[{who:"d3",item:"1220",dep:"Test #121"}]},e:[["tq","d3"],["d3","repos"],'''),
+    (r'''act:["lead","boards","d2","repos","ci","qa","d1"],e:[''',
+     r'''act:["lead","boards","d2","repos","ci","qa","d1","test","tq"],proof:{tq:[{who:"d2",item:"1230",dep:"PR 57 on Test"}]},e:[["test","d2"],["tq","d2"],'''),
+    # A15 / F14 / N16 / R21: step 27 clears the closed claim one step later, as every other closure does
+    (r'''cards:{G2:"Closed"},spr:8,day:6,pc:{2:{card:null,t:null}},''',
+     r'''cards:{G2:"Closed"},spr:8,day:6,'''),
+    (r'''tok:{X:{at:"pre",l:"v1.8-rc.2"}},spr:8,day:7,''',
+     r'''tok:{X:{at:"pre",l:"v1.8-rc.2"}},spr:8,day:7,pc:{2:{card:null,t:null}},'''),
+  ],
+  "app.js": [
+    # F14 / N16 / R21: the verifier serves the recorded provers, idle without a proof
+    (r'''/* the people an agent instance serves right now (an array): the Test verifier follows the step's recorded proof owners */
+function ownerOf(iid,step){const I=INST[iid];return (I.dyn&&step&&step.proof&&step.proof[iid])||[I.owner]}''',
+     r'''/* the people an agent instance serves right now (an array): the Test verifier follows the step's recorded proofs, and serves no one without one */
+function ownerOf(iid,step){const I=INST[iid];return I.dyn?proofsOf(iid,step).map(p=>p.who):[I.owner]}
+const proofsOf=(iid,step)=>(step&&step.proof&&step.proof[iid])||[];
+/* who proved which item on which deployment, or idle when nothing is proved on Test in this step */
+const proofLine=(iid,step,pre)=>{const P=proofsOf(iid,step);return P.length?pre+P.map(p=>`${titleOf(p.who)} (${p.item} · ${p.dep})`).join(", "):"idle · no proof this step"};'''),
+    # A15: a card opens its owner from the model
+    (r'''const CARD_OWNER={F:"po",S:"ba",D:"sa",A:"d1",B:"d2",C:"d3",G1:"d3",G2:"d2",G3:"d3",H:"d1",RL:"lead"};''',
+     r'''const CARD_OWNER=Object.fromEntries(CARDS.map(c=>[c.id,c.own[0].toLowerCase()]));'''),
+    (r'''${I.dyn?`<small style="color:var(--muted)">follows the developer proving on Test</small>`:""}''',
+     r'''${I.dyn?`<small style="color:var(--muted)">follows the developer proving on Test · ${esc(proofLine(id,step,"now: "))}</small>`:""}'''),
+    (r'''Object.keys(INST).forEach(i=>{rel(i,INST[i].owner);rel(i,INST[i].room)});''',
+     r'''Object.keys(INST).forEach(i=>{if(!INST[i].dyn)rel(i,INST[i].owner);rel(i,INST[i].room)});'''),
+    (r'''the test verifier follows the developer proving on Test.''',
+     r'''the test verifier follows the developer proving on Test and is idle when nobody proves.'''),
+    (r'''own=ownerOf(i,step).map(titleOf).join(", ");return''',
+     r'''own=I.dyn?proofLine(i,step,"serves "):"serves "+ownerOf(i,step).map(titleOf).join(", ");return'''),
+    (r'''· serves ${esc(own)}${now.has(i)''',
+     r'''· ${esc(own)}${now.has(i)'''),
+    (r'''const own=ownerOf("tq",step).map(titleOf).join(", ");if(s)s.textContent="for "+own;else tq.labelObj.element.insertAdjacentHTML("beforeend",`<small>for ${esc(own)}</small>`)''',
+     r'''const own=proofLine("tq",step,"for ");if(s)s.textContent=own;else tq.labelObj.element.insertAdjacentHTML("beforeend",`<small>${esc(own)}</small>`)'''),
+  ],
+  "shell.html": [],
+  "plan": [],
+}
+NOTES = [
+  "A14: one story modeled (card S '1203 Cancel before shipping', User Story; step 3 title/what/how/gate/out/mon, step 4 gate, step 6 argue-plan, step 9 gate, step 27 uat-script and acceptance say 'the story'); step 27 mon.biz shows the owner reviewing the 2 users' evidence and signing; step 29 who/act/e add the Business Owner's re-attestation; step 33 who/act/e/mon add Business user 1 running the fix's UAT script and the owner signing (uat room lit); PEOPLE.u2 filled (verifier NOTES: empty role, does, tools, never). Refuter's BETTER: data.js only, plan section 2 regenerates from the model, so no plan pair.",
+  "Q4: same change as A14 (merged): AB#1204 removed, so the Feature closes at step 32 over the one story walked at steps 20-21 and accepted at step 27.",
+  "A15: app.js CARD_OWNER derived from CARDS own[0] (F now opens the BA, no 'po'); step 27's pc{2:null} moved to step 28 so every closure clears one step later (data.js line 251 rule). The proof part is left to the F14 shape, per the refuter.",
+  "F14: proof per item {who,item,dep} at steps 17 (1212 · Test #112), 19 (1210 · Test #118, 1211 · Test #119), 21 (1220 · Test #121), 26 (1230 · PR 57 on Test), 29 (1255 · PR 60 on Test), 33 (1260 · PR 63 on Test); 'tq' (and 'test' where missing) in act with the ['tq',prover] edge at 21, 26, 29, 33; app.js ownerOf maps p.who and returns [] for the dyn verifier without proof; proofLine labels 'for Developer 1 (1210 · Test #118), ...' or 'idle · no proof this step' on the 3D label, the inspector and the agents list; the STEPS header comment names the shape.",
+  "N16: same change as F14 (merged): the verifier is idle at steps 1-16 and every step without a recorded proof, and never names Developer 3 for another developer's proof.",
+  "R21: same change as F14 (merged), plus app.js relation build skips the static owner for a dyn instance, so the relations view no longer ties the idle verifier to Developer 3; the agents-pane intro says it is idle when nobody proves.",
+]

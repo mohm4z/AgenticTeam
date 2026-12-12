@@ -1,0 +1,14 @@
+{
+ "artifact_type": "publication-record",
+ "schema_version": 1,
+ "item": 3279,
+ "generation": 1,
+ "branch": "feature/3279-store-a-cancelled-order-the",
+ "head": "e58b97984f21443ababf572cdb8b407fed71f60a",
+ "tree": "f42de870451d75192f22d4946a6800e30683fd31",
+ "verify_digest": "bd4634f91a1a80942aad0b70af7f21f53564da6d79d492b8fbee271fb460639e",
+ "report_digest": "7fa9c2df9799af07562a49d74ce6363679f0d90383a155f673ec0af32c308b50",
+ "target": "refs/heads/main",
+ "factory_release": "0.1.0-pilot",
+ "base": "fd1bf438034b973022819cf2262f0f02540200d1"
+}

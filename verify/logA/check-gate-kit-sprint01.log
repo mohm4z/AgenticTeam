@@ -1,0 +1,74 @@
+kit check gate-kit (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T22:08:06Z
+PASS Q1 each of the three with no argument, and make_gate.sh with a name that is no number: the usage line, exit 2
+PASS Q2 each of the three with PIPELINE_WORK unset: need_work's message, exit 2
+PASS Q3 gate_check.sh and merge_to_my_local_branch.sh on a gate folder that does not exist: «no gate …», exit 1
+PASS Q4 merge_to_my_local_branch.sh with no base tree given and none recorded: «no base tree …», exit 2, before any snapshot
+PASS Q5 make_gate.sh on a gate folder that exists: «already made …», exit=0, the folder as it was, no lock left in the lanes folder
+PASS Q7 every check exits 0: markers, build, tsc, eslint, vitest, vite, suite in that order, one dotnet test with no -o, ALL DONE, exit=0; with no tooling path in the change, «tooling: skip …» printed and alone in tooling.txt, the dotnet test filtered, the vitest list and run each with the three excludes, each listing of the change once
+PASS Q7a the culture variable the gate inherited is absent at the dotnet test call
+PASS Q7b suite-slowest.txt is written, its largest line first and its two totals are printed, the old second suite's log an earlier gate left is gone, and the client's dist is removed
+PASS Q7p (Azure 3264) a gate with no client packages: «node_modules not linked: …» before the build, every check skipped, no build or test called, exit=1
+PASS Q8 tsc exits 1: no eslint, vitest, vite or dotnet test, a skipped line for each, exit=1
+PASS Q8a the old logs of the skipped checks (the eslint step's three among them), the client suite's file list and reports and both old suite artifacts are gone, vitest is not even listed, and tsc's own log is this run's
+PASS Q9 dotnet test fails and leaves no trx: exit=1, one diagnostic, no suite-slowest.txt
+PASS Q10 dotnet test fails and leaves its trx: the times are still measured, exit=1
+PASS Q11 a trx suite_times.py refuses: one line, no rows and no totals, and the suite's exit 0 stands
+PASS Q12 a conflict marker left is the first failure: no check runs, six skipped lines, exit=1
+PASS Q13 an old artifact that cannot be removed ends it before any check, exit=1
+PASS Q14 the build exits 1: nothing after it runs, five skipped lines, exit=1
+PASS Q15 the client's build exits 1 after making its dist: the dist is removed, the suite skipped, exit=1
+PASS Q16 a gate with no client folder: said, the later checks skipped, exit=1
+PASS Q-a a first run that passes: one vitest run, no rerun line, exit=0
+PASS Q-b 3 files never started (one by the runner's timeout) and nothing failed: one second run on exactly those 3, each named, its pass the check's, the later checks run, exit=0
+PASS Q-g both runs ask for --maxWorkers=4, each with the default and the json reporters
+PASS Q-c the second run fails: its files named, the one that failed said, vite and the suite skipped, exit=1
+PASS Q-d 1 file never started and 1 test failed: no second run, the reason said, exit=1
+PASS Q-e 41 files never started: no second run, «vitest rerun: none (…)», exit=1
+PASS Q-f a second run that exits 0 but leaves one of them out of its report: «vitest: never started: <file>», exit=1
+PASS Q7t a tooling path in the change — a page of the lanes board, only a tooling test, only tools/bin/example.sh (a /bin/ path kept; Q7b is Lane 340's case): tooling run, the path in tooling.txt, vitest and the suite whole, each listing once
+PASS Q7n the tracked diff empty, one untracked tooling test: tooling run, the path in tooling.txt, both suites whole, each git listing once
+PASS Q7ud the diff of the change's listing fails (git's after partial output, sort with none): tooling run, tooling.txt exactly the reason with no path, discovery, vitest and the suite whole, each listing once
+PASS Q7ul the ls of the change's listing fails (git's after partial output, sort with none): tooling run, tooling.txt exactly the reason with no path, discovery, vitest and the suite whole, each listing once
+PASS Q7us the sort of the change's listing fails (git's after partial output, sort with none): tooling run, tooling.txt exactly the reason with no path, discovery, vitest and the suite whole, each listing once
+PASS Q7r a skip: the discovery, the run and the rerun each carry the three excludes, no tooling file is in vitest-files.json, and the rerun runs the one ordinary file whose worker never started, once
+PASS Q7s a feature folder changed: vitest list and run carry the same folder filter, the guard and the excludes; the rerun only the unstarted file; select.txt records the effective arguments
+PASS Q7sw a shared client file changed: client whole, no filter, the tooling excludes kept on the list and the run
+PASS Q7sp a second test project: the suite runs twice, in order, each with its own log, trx and summary line, the tooling filter on both, an old suite-<X> artifact removed
+PASS Q7spf the first project fails: the second is «skipped: suite-M.Tests (suite failed)», no log, exit=1
+PASS Q7sa the selector fails after a partial list: «select: all — …; tooling exclusions off», both projects unfiltered, the client whole with no exclude and no filter, select.txt replaced
+PASS Q7sv «server: all» over a partial list: both of the inventory's projects run unfiltered, select.txt records them
+PASS Q7sg a git listing that fails after a valid record, or a diff that ends inside a pair: the failure named, both projects unfiltered, the client with no filter and no exclude, each listing once
+PASS Q7sx change-paths.txt cannot be written: tooling run, «select: all — …; tooling exclusions off», both projects unfiltered, the client with no exclude
+PASS G-lane-rules-run a one-sided CLAUDE.md edit: «lane-rules: run», one call, the stand-in's FAIL, the gate fails at lane-rules and its later steps print «skipped:»
+PASS G-lane-rules-worker only the lane worker's file changed: «lane-rules: run», one call, the gate goes on to the client's tests
+PASS G-lane-rules-doubt a change that could not be read: «lane-rules: run», one call, the gate goes on when the stand-in passes
+PASS G-lane-rules-skip an empty change, an unrelated file, docs/CLAUDE.md and a «.bak» of the worker's file: «lane-rules: skip — the change names neither file», no call, no lane-rules.log
+PASS G-lane-rules-list-error a change list missing, or a folder, when lane_rules_scope begins: «lane-rules: run», one call, the gate goes on when the stand-in passes
+PASS Q7sd server doubt in test_select.py: «selection-doubt: server» printed, every project unfiltered, the client's guards and excludes untouched
+PASS Q7sc client doubt: «selection-doubt: client» printed, no filter and no exclude on the list, the run and the rerun, the suite's tooling filter kept
+PASS Q7si the inventory fails: «select: failed», no vitest and no suite, a skipped line for each, exit=1
+PASS Q7su a test project missing from Bayan.slnx: «select: failed» naming it, no suite, exit=1
+PASS Q-h 3 files never started, nothing failed and one other unhandled error: no second run, exit=1
+PASS Q-i an unreadable file list (not JSON, or its command failed), first report or second report: red, the artifact named with why, no second run for the first three
+PASS Q7c the eslint step on a client with no violation and a baseline of empty lists: its summary line, its report and the base tree's baseline beside the log, exit=0
+PASS Q-L1 a baseline that equals the counts and the inventory: exit 0, its summary line (this is also a directive that suppresses nothing, which is no finding)
+PASS Q-L2 a violation no baseline entry covers: exit 1, the file and the rule named
+PASS Q-L3 a baseline entry whose file and rule has no violation left: exit 1, the stale entry named
+PASS Q-L4 the ratchet of a violation allowance: a count that fell must fall in the baseline too, and a rule's total over the client may not rise - by an entry added or by a count
+PASS Q-L5 the same four for an inventory entry: a directive's total over the client only falls, so an entry moved to another file costs nothing and one added does not
+PASS Q-L6 a base tree holding no baseline: the candidate is the first one, said in the summary line, exit 0
+PASS Q-L6a a fatal diagnostic, a diagnostic of another rule and one with no ruleId: each exit 1, whatever the baseline says
+PASS Q-L7 an output that is null, an object, unparsable or holds a message it cannot classify, an empty result array, an eligible file left unlinted, a file reported twice, and no report at all: each exit 1, naming it
+PASS Q-L8 a baseline that is unparsable, names a file and rule twice, gives the same key twice, holds a count of 0, allows a rule this step does not run or has no lists, and a base tree's baseline that is unparsable: each exit 1
+PASS Q-L9 an inline directive that disables a rule for a block or a file (on one line, over three and beside another), one that names rules-of-hooks (after a space, a no-break space and a zero-width no-break space, and one whose rule follows a zero-width no-break space), one that names no rule at all, and a configuration comment: each exit 1, the file and the line named
+PASS Q-L10 eslint exiting 2, exiting 0 with an error diagnostic, and exiting 1 with none: each exit 1, never read as zero violations
+PASS Q-L11 a client whose lint packages are not installed: UNVERIFIED with the one command that is owed, no eslint call, the later checks skipped, exit=1
+PASS Q-L11a a client whose eslint package holds no entry: UNVERIFIED with the one command that is owed, no linter above the client is run, the later checks skipped, exit=1
+PASS Q-L12 a gate folder with no base tree recorded: UNVERIFIED, no eslint call, exit=1
+PASS Q-L12a a base tree git does not know: UNVERIFIED, never read as no baseline, exit=1
+PASS Q-L12b a base tree that names the baseline whose blob is gone: UNVERIFIED, never read as the bootstrap, exit=1
+PASS Q-L13 one violation the baseline does not allow: the step is red, the file and the rule named, vitest, vite and the suite skipped, exit=1
+PASS Q-L14 eslint exiting 9: UNVERIFIED, the later checks skipped, exit=1
+PASS Q-L15 a gate tree carrying no eslint-baseline.json — one cut before row 1732: the step says UNVERIFIED, calls no linter, and the gate goes on through vitest, vite and the suite, exit=0
+PASS Q6 the tree is as it was (0 changed paths), and none of the three stages, commits, resets or pushes anything
+exit=0

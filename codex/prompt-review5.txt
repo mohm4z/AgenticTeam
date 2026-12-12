@@ -1,0 +1,18 @@
+Review the version-2 3D live map. Read-only: change no file.
+
+Sources (review these, not the 900 KB assembled page):
+- ./src-v2/app.js: the whole 3D app (three.js r186 bundled into window.THREE and window.THREEX, plus OrbitControls, CSS2DRenderer, RoundedBoxGeometry and EffectComposer with UnrealBloomPass).
+- ./src-v2/shell.html: the layout and CSS. The left pane is an Azure Boards sprint view, the centre a WebGL canvas, the right an inspector with Step, Object and What-if tabs.
+- ./src-v2/data.js: shared data copied from v1 (ROSTER, SKILLS, N, PCS, INFO, STEPS, WHATIF, CARDS, COLS, TOKS). It was already reviewed in ./codex/codex-review4.md, so review it only where app.js uses it wrongly.
+- The assembled page is ./Agentic-Factory-Live-3D.html. The plan it must agree with is ./Agentic-Factory-Plan.html.
+
+What the user asked for in v2: fully 3D objects in a canvas that they can move (drag) and understand: what each one is and what it relates to. Clicking a developer PC zooms the camera inside it, where its local cycle runs: queue, claim, sandbox session with its agents and skills, hooks and verify, sync and PR. On the left, the Azure Boards work items and the sprint move as the steps play. Agents and their skills should be visible around the scene. Look: "Graphite studio" (#16181D background, #2F6BFF main, #F2F4F8 text, #FFB020 accent). It must work offline when the file is opened directly.
+
+Check, and report only real problems:
+1. Runtime bugs you can see by reading: wrong object ids, anchors, state replay, token motion, drag and orbit conflicts, the fade and restore when zooming in and out (materials, CSS2D labels, chips), picking hidden objects, memory leaks from geometry recreated every step or frame, the resize and composer setup, and anything that would throw.
+2. Interaction and UX: does drag, orbit, click, zoom-in and back behave as a user expects? Is anything confusing? Is the Boards pane correct against the steps: columns, sprint day, burndown, merge turn?
+3. Fidelity: does any label, monitor text, sprint mapping or tooltip contradict the plan or the v1 data?
+4. Accessibility: keyboard reach of objects, focus, announcements, reduced motion, contrast of the labels in the Graphite palette, and the narrow-screen layout.
+5. Performance on an ordinary laptop: a per-frame scene.traverse, shadows, bloom, CSS2D label count. Give concrete cheap fixes.
+
+Output, in English, markdown: a one-line verdict, then a table of at most 20 rows: # | Severity (High/Medium/Low) | Where (function or line) | Problem | Fix (concrete code or wording). Nothing else.

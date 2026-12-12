@@ -1,0 +1,4 @@
+#!/bin/bash
+echo "vite | culture=${BAYAN_TEST_CULTURE-absent}" >> "$STUB_CALLS"
+mkdir -p dist
+[ "$STUB_FAIL" = vite ] && exit 1; exit 0

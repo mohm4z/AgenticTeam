@@ -1,0 +1,29 @@
+{
+ "item": 3280,
+ "generation": 1,
+ "pc": "dev2",
+ "profile": "coder",
+ "class": "W",
+ "worktree": "F:\\ZatProj\\ClaudeCode\\AgenticTeam\\pilot\\pcs\\dev2\\wt\\3280",
+ "paths": [
+  "src/Orders.Domain/**",
+  "src/Orders.Data/Repositories/**",
+  "src/Orders.Api/**",
+  "contracts/orders.openapi.json",
+  "tests/Orders.Api.Tests/**",
+  "tests/Orders.TestSupport/**",
+  "storefront/src/shared/api/permissionCodes.generated.ts"
+ ],
+ "state_dir": "F:/ZatProj/ClaudeCode/AgenticTeam/pilot/pcs\\dev2\\.factory\\sessions\\3280-g1",
+ "boards": "azure",
+ "feature": "F",
+ "branch": "feature/3280-cancel-an-order-through-the",
+ "base_sha": "d11703adb09afc40b570121bd09fefc3b6b1496d",
+ "factory_release": "0.1.0-pilot",
+ "identifiers": [],
+ "stage_models": {},
+ "auto_allow": false,
+ "run_id": "g1",
+ "target": "refs/heads/main",
+ "repo_name": "orders"
+}

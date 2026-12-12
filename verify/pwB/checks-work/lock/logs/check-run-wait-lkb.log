@@ -1,0 +1,5 @@
+fatal: not a git repository (or any of the parent directories): .git
+fatal: not a git repository (or any of the parent directories): .git
+kit check run-wait (lkb) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/pwB/checks-work/lock/tree at , changed paths 0, 2026-12-10T21:39:25Z
+PASS stand-in
+exit=0

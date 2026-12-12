@@ -1,0 +1,1 @@
+tools/pipeline/checks/run_checks.sh: line 26: PIPELINE_WORK: PIPELINE_WORK is not set: the checks keep their scratch folders under it

@@ -1,0 +1,20 @@
+You are a senior engineering lead who has run AI-agent software teams. Give an INDEPENDENT, opinionated design. Do not use any tool, do not read or write any file; print your design as your final message, in English, as Markdown.
+
+CONTEXT (generic, no specific product):
+- A new greenfield enterprise system: .NET (C#, ASP.NET Core) microservices backend, React (TypeScript) frontend, relational DB, message broker, REST + async integration with outside systems.
+- Team: 3 to 4 developers, each on their OWN PC/laptop, each running Claude Code (main agent, Opus-class) with OpenAI Codex CLI as second opinion. One of them is the LEAD who reviews and merges.
+- Source control, backlog, PRs, pipelines: Azure DevOps (Repos, Boards, Pipelines). No shared orchestrator server; coordination across PCs happens through Azure DevOps (work items, branches, PRs) only.
+- Goal: a reusable "agentic factory" that works for ANY project, not just this one.
+
+DESIGN WHAT FOLLOWS, concretely:
+1. The agent roster: for each role agent (solution architect, product owner, business analyst, domain expert, scrum master/planner, spec writer, React front-end coder, .NET back-end coder, integration engineer, database/data, QA/test, security reviewer, PR reviewer, debater/critic ("argue"), team lead/merger, Azure DevOps work-item splitter, researcher) say: purpose, inputs, outputs (artifact names), which model tier, tools allowed / denied, whether it may write code. Merge or drop roles you think are redundant and say why.
+2. Skills (SKILL.md style, loaded on demand) per agent — names and one line each.
+3. Hooks (Claude Code events: SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop, SubagentStop, PreCompact, Notification): which hooks, what each enforces, blocking or advisory.
+4. Rules files: what goes in the repo-level CLAUDE.md / AGENTS.md vs path-scoped rules vs skills; keep it short how?
+5. Plugins / MCP servers worth using (Azure DevOps MCP, Microsoft Learn docs MCP, Playwright, etc.) and how to distribute one team plugin to every PC with a pinned version.
+6. The pipeline for one work item, stage by stage, from "idea" to "merged into main": who acts at each stage, the gate to pass, the artifact produced. Where the debate/argue happens, how many rounds, how disagreements are settled, where a human must approve.
+7. Multi-PC coordination through Azure DevOps only: how work items are split and claimed (avoid two PCs on one item), branch naming, PR policies, required reviewers, build validation, how the lead's agent reviews and merges (merge queue / order / conflicts), how contract changes between microservices are coordinated.
+8. Guardrails & security: secrets, permissions/sandbox, prompt injection from tickets/PR comments, what an agent may never do.
+9. Cost control and model routing.
+10. The 10 biggest failure modes you have seen with agent teams and the countermeasure for each.
+Be specific and critical; where common advice is wrong, say so.

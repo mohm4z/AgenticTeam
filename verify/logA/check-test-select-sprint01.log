@@ -1,0 +1,41 @@
+kit check test-select (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:59:39Z
+PASS T1 a missing change list: server all, client whole, a doubt line for each naming the file, every test project listed
+PASS T1b a truncated pair: the same doubt
+PASS T2 only tests/Bayan.Tests exists and a path under it changed: server selected, the one project
+PASS T3 a change in a module that has a test project: Bayan.Tests and M.Tests
+PASS T4 a change in a project the module depends on: Bayan.Tests and M.Tests (the closure)
+PASS T5 a change in another module that M.Tests does not reach: Bayan.Tests only
+PASS T6 a change in the test project itself: Bayan.Tests and M.Tests
+PASS T7 a client, document, skill, kit, collection or root-note path: no module test project from it
+PASS T8 a path in no project that is not server-neutral: server all, every test project, no doubt (a mapped change)
+PASS T9 a malformed project file: server all, a doubt line naming it, every test project
+PASS T9b a reference to a project that is not there: server all, the reference named
+PASS T10 a backend-only change: client guards, the filters are the guards, the readers and the import.meta.glob test file, no folder
+PASS T11 a change inside one feature folder: client folders, that folder's filter and the fixed ones, no other feature
+PASS T12a a side-effect import: registration and work, repeated to a fixed point, not quality or other
+PASS T12b a re-export through a file under shared: registration and work, repeated to a fixed point, not quality or other
+PASS T12c a literal dynamic import: registration and work, repeated to a fixed point, not quality or other
+PASS T12d an import in the base tree (named import): registration and work, repeated to a fixed point, not quality or other
+PASS T12e a relative import that resolves to no file: client whole, the importing file and the specifier named, no filter
+PASS T12f an alias import that names a folder under src: resolved, the feature that uses it is selected
+PASS T12g an import() that starts with a literal and adds to it: client whole, a doubt line naming the file, no filter
+PASS T13 a shared, shell, root, configuration or public path: client whole, no filter, no doubt (a mapped change)
+PASS T13b a ProjectReference in Directory.Build.props: server all, a doubt line naming the file
+PASS T13c a ProjectReference in a project folder's own Directory.Build.props: server all, both test projects, a doubt line naming the file
+PASS T14 a deleted client file: client whole
+PASS T15 a file directly in pages: client whole
+PASS T16 a source file that is not UTF-8: client whole, a doubt line naming it
+PASS T16b a readers list that is not there: client whole, a doubt line naming it
+PASS T17 a test project missing from Bayan.slnx: an «unregistered: tests/M.Tests» line, exit 0
+PASS T17b --check-inventory on it: exit 1, M.Tests named
+PASS T17c --check-inventory with both registered: exit 0, Bayan.Tests then M.Tests listed and nothing else
+PASS T17d --check-inventory with no Bayan.slnx: exit 1, the file named
+PASS T17e --check-inventory on a test folder it cannot place (two project files): exit 1, the folder named
+PASS T18 an Import carries the only M to K reference: server all, a doubt line naming M.csproj and refs.props, both test projects listed
+PASS T19 import.meta.glob in a non-test file: client whole, a doubt line naming registry.ts, no client-filter line
+PASS T20 a change in a support project: Bayan.Tests and M.Tests, the support project is not a test project
+PASS T20b the inventory does not ask for it
+PASS T21 a client folder that cannot be listed: client whole, a doubt line naming it, no client-filter line
+PASS T22 a change in a module's project under backend/Modules/: Bayan.Tests and the nested Bayan.Workflow.Tests, not all
+PASS T23 the inventory: listed - exit 0, Bayan.Tests and the nested project only; unlisted - exit 1 naming it; without Bayan.Tests's file, the nested project alone
+exit=0

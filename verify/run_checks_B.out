@@ -1,0 +1,13 @@
+direct-call (sprint01all): 13 PASS, 0 FAIL, exit=0
+direct-call-413 (sprint01all): 9 PASS, 0 FAIL, exit=0
+rate-refusal (sprint01all): 30 PASS, 0 FAIL, exit=0
+seats (sprint01all): 20 PASS, 0 FAIL, exit=0
+seat-exits (sprint01all): 15 PASS, 0 FAIL, exit=0
+run-wait (sprint01all): 10 PASS, 0 FAIL, exit=0
+lock (sprint01all): 35 PASS, 0 FAIL, exit=0
+boundary-miro (sprint01all): 23 PASS, 0 FAIL, exit=0
+lane-run-seats (sprint01all): 21 PASS, 0 FAIL, exit=0
+lane-run-relay (sprint01all): 19 PASS, 0 FAIL, exit=0
+lane-run-failed (sprint01all): 29 PASS, 0 FAIL, exit=0
+l199-lane-run (sprint01all): 13 PASS, 0 FAIL, exit=0
+l199-cut-apply (sprint01all): 8 PASS, 0 FAIL, exit=0

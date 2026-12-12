@@ -1,0 +1,18 @@
+kit check seat-exits (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:38:07Z
+local port 9 refuses a connection — the provider's address points there
+PASS E1 argue-free.sh, no SPEC.md in the folder: its message, one SEAT line (no SPEC.md), exit 1
+PASS E2 argue-free.sh, the folder does not exist: its message, one SEAT line (no folder), exit 1
+PASS E3 free_argue.sh, no SPEC.md and 16 files of an earlier invocation in free/: one SEAT line (no SPEC.md), exit 1, none of the 16 left
+PASS E4 hunt-free.sh, no FILE.ts in the folder: its message, one SEAT line (no FILE.ts), exit 1
+PASS E5 hunt-free.sh, the folder does not exist: one SEAT line (no folder), exit 1
+PASS E6 free_hunt.sh, an excerpt and no SPEC.md in the lane folder: one SEAT line (no SPEC.md), exit 1
+PASS E7 free_argue.sh, the lane folder does not exist: one SEAT line (no SPEC.md), exit 1
+PASS E8 each of the four with PIPELINE_WORK unset: need_work's message, one SEAT line (no work folder), exit 2
+PASS E9 each of the four with no argument: its usage line, one SEAT line (usage), exit 2
+PASS E10 free_argue.sh when argue-free.sh exits 1 with its SEAT line: exit 1, that one SEAT line last, no answer copied up, no «free argue done»
+PASS T1 the SEAT line is spelled once in tools/pipeline/*.sh
+PASS T2 no line of the four scripts holds a bare «exit 1» or «exit 2»
+PASS T3 free_argue.sh holds seat_clear on one line, before the line of «no SPEC.md» (line 22 < 23)
+PASS T4 free_argue.sh passes argue-free.sh's non-zero exit on (… || exit $?)
+PASS T5 seat_stop from a folder that is gone (or empty): the one SEAT line, the exit code it was given, no file left behind
+exit=0

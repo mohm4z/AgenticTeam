@@ -1,0 +1,27 @@
+{
+ "item": 3276,
+ "generation": 1,
+ "pc": "lead",
+ "profile": "coder",
+ "class": "W",
+ "worktree": "F:\\ZatProj\\ClaudeCode\\AgenticTeam\\pilot\\pcs\\lead\\wt\\3276",
+ "paths": [
+  "tests/Orders.Guards/Checks/ContractCollectionTests.cs",
+  "tests/Orders.Guards/Fixtures/ContractCollectionTests/**",
+  "tests/Orders.Guards/Support/**",
+  "guards/CATALOGUE.md",
+  "contracts/consumer-matrix.json"
+ ],
+ "state_dir": "F:/ZatProj/ClaudeCode/AgenticTeam/pilot/pcs\\lead\\.factory\\sessions\\3276-g1",
+ "boards": "azure",
+ "feature": "F",
+ "branch": "feature/3276-the-contract-guard-accepts-operations",
+ "base_sha": "0ac0e09a9eaa203aec2b6d9101b99b1fb7d1e837",
+ "factory_release": "0.1.0-pilot",
+ "identifiers": [],
+ "stage_models": {},
+ "auto_allow": false,
+ "run_id": "g1",
+ "target": "refs/heads/main",
+ "repo_name": "orders"
+}

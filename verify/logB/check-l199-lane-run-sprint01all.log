@@ -1,0 +1,16 @@
+kit check l199-lane-run (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:51:09Z
+PASS L1 meta.phases are the nine names of the order, in its order
+PASS L2 a fresh approved run checks the status first, then its agents in the order's order — private-git, code, verify, hunt (two), refute, merge-in-gate — announces those phases and report, asks no fix, and merges
+PASS L3 no agent of the run argues, drafts a spec, reads Miro or takes a brief: the part before Mohammad's yes is not in it
+PASS L4 every agent is named «Lane 7 …»; the private-git job is «Lane 7 Haiku makes the private Git» and the status job «Lane 7 Haiku checks the status», both Haiku
+PASS L5 without approved === true — not given, a text, a number, a small run, no args at all — the run returns { refused: not approved }, asks no agent and announces no phase
+PASS L6 small: no agent and no phase of hunt or refute, the result says skipped hunt and refute, the verifier is told to set «standing», and the run still verifies and merges
+PASS L7 something stands once (a blocking item of the first verify): one fix, in round 1, told what stood in round 0 by its files; then verify, hunt and refute again in round 1; then the merge — fixRounds 1, standing false
+PASS L8 something stands after every check (the stub's verifier item left standing each round): exactly 2 fixes (row 3238) and 3 verifies, no merge-in-gate job, standing true, fixRounds 2, and the port says the merge was skipped after 2 fix rounds
+PASS L8b (row 3238) the second fix clears and merges: something stands after the checks of rounds 0 and 1 and nothing after the checks of round 2 — exactly 2 fixes, rounds 1 and 2, 3 verifies, no fix of round 3, the merge-in-gate job asked once, in round 2, and merged with fixRounds 2
+PASS L9 a surviving in-scope finding stands like a blocking item — one fix, its title in `fixed`, then merged; a survivor outside the lane's scope and a refuted one do not stand — no fix, merged, the first in `leftForRegister`
+PASS L10 a small run loops on the verifier's items alone: standing once → fix, verify, merge, with no hunt and no refute in either round and no refute file named to the coder; standing always → 2 fixes, 3 verifies, no merge (row 3238; 4 and 5 from row 1995)
+PASS L11 the report is the run's return value, asked of no agent: it holds today's fields with fixRounds, standing, resumedFrom, skipped and coder (Lane 700), and nothing of the argue (no waiting, check, draft, codex, free, sonnet, seats.argue)
+PASS L12 no prompt depends on a finished agent's text: the verifier, the excerpt chooser and the refuter are given files by path (logs/code-r0.md, logs/hunt-r0.md, hunt/HUNT-glm.md), never the coder's report or the hunt's log
+all checks passed
+exit=0

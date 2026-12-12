@@ -1,0 +1,27 @@
+# factory-completer: Re-reads the publication, the claim, the description and every blocking policy, posts factory/completion and
+# completes the PR. Queued only by the lead's `factory complete <pr>`.
+# It runs only on this repository's main branch, as the project's build service; the pool refuses it unless it extends the
+# protected template from factory@refs/heads/main.
+trigger: none
+pr: none
+
+parameters:
+  - name: pr
+    type: number
+
+resources:
+  repositories:
+    - repository: factory
+      type: git
+      name: TestTeamWork/factory
+      ref: refs/heads/main
+    - repository: orders
+      type: git
+      name: TestTeamWork/orders
+
+extends:
+  template: pipelines/templates/protected.yml@factory
+  parameters:
+    kind: completer
+    pr: ${{ parameters.pr }}
+

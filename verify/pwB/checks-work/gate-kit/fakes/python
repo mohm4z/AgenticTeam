@@ -1,0 +1,14 @@
+#!/bin/bash
+REAL_PY='/c/Python315/python'
+case "$*" in
+  *test_select.py*--check-inventory*) [ "$STUB_SELECT_FAIL" = inventory ] && { echo 'error: the inventory stand-in failed'; exit 1; };;
+  *test_select.py*) [ "$STUB_SELECT_FAIL" = selector ] && { out="${@: -1}"; mkdir -p "$out"; printf 'server: selected — partial\nserver-project: tests/Bayan.Tests\nclient: guards — partial\nclient-filter: src/Clean.guard.test.ts\n' > "$out/select.txt"; exit 1; }
+    [ "$STUB_SELECT_FAIL" = partial-all ] && { out="${@: -1}"; mkdir -p "$out"; printf 'server: all — a stand-in doubt\nselection-doubt: server — a stand-in doubt\nserver-project: tests/Bayan.Tests\nclient: guards — mapped\nclient-filter: src/Clean.guard.test.ts\n' > "$out/select.txt"; exit 0; };;
+esac
+"$REAL_PY" "$@"; rc=$?
+case "$*:$STUB_LR_BREAK" in
+  *test_select.py*--check-inventory*) ;;
+  *test_select.py*:missing) rm -f "$STUB_O/change-paths.txt";;
+  *test_select.py*:dir) rm -rf "$STUB_O/change-paths.txt"; mkdir "$STUB_O/change-paths.txt";;
+esac
+exit $rc

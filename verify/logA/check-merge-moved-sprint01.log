@@ -1,0 +1,7 @@
+kit check merge-moved (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T22:16:39Z
+PASS M1 a file the destination edited and the source moved: «CONFLICT(modify/delete): old/a.txt (the source moved it to new/old/a.txt)», the destination's edited file left where it is
+PASS M2 a file the destination edited and the source deleted (no move): «CONFLICT(modify/delete): gone.txt», the edited file kept
+PASS M3 a file the destination added under the folder the source moved: «CONFLICT(left in a folder the source removed): old/Records/t.txt», named and kept
+PASS M4 what the destination left alone still follows the source: old/b.txt and old/Records/r.txt removed, the moved files written at new/old/, plain.txt's edit taken
+PASS M5 the loop ends with the three conflicts counted («rc=0 paths=8 conflicts=3»), so merge_to_my_local_branch.sh ends exit=1 — never «conflicts 0»
+exit=0

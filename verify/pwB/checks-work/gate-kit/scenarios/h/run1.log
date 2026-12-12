@@ -1,0 +1,15 @@
+⎯⎯ Unhandled Error ⎯⎯
+Error: [vitest-pool]: Failed to start forks worker for test files G:/gate8/frontend/bayan-web/src/f07.test.ts.
+
+⎯⎯ Unhandled Error ⎯⎯
+Error: [vitest-pool]: Failed to start forks worker for test files G:/gate8/frontend/bayan-web/src/f08.test.ts.
+
+⎯⎯ Unhandled Error ⎯⎯
+Error: [vitest-pool]: Failed to start forks worker for test files G:/gate8/frontend/bayan-web/src/f09.test.ts.
+
+⎯⎯ Unhandled Error ⎯⎯
+TypeError: Cannot read properties of undefined
+
+ Test Files  7 passed (7)
+      Tests  7 passed (7)
+     Errors  4 errors

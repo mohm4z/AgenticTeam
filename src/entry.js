@@ -1,0 +1,11 @@
+import * as THREE from 'F:/ZatProj/ClaudeCode/Bayan/Bayan/frontend/bayan-web/node_modules/three/build/three.module.js';
+import {OrbitControls} from 'F:/ZatProj/ClaudeCode/Bayan/Bayan/frontend/bayan-web/node_modules/three/examples/jsm/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'F:/ZatProj/ClaudeCode/Bayan/Bayan/frontend/bayan-web/node_modules/three/examples/jsm/renderers/CSS2DRenderer.js';
+import {RoundedBoxGeometry} from 'F:/ZatProj/ClaudeCode/Bayan/Bayan/frontend/bayan-web/node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import {EffectComposer} from 'F:/ZatProj/ClaudeCode/Bayan/Bayan/frontend/bayan-web/node_modules/three/examples/jsm/postprocessing/EffectComposer.js';
+import {RenderPass} from 'F:/ZatProj/ClaudeCode/Bayan/Bayan/frontend/bayan-web/node_modules/three/examples/jsm/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'F:/ZatProj/ClaudeCode/Bayan/Bayan/frontend/bayan-web/node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'F:/ZatProj/ClaudeCode/Bayan/Bayan/frontend/bayan-web/node_modules/three/examples/jsm/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'F:/ZatProj/ClaudeCode/Bayan/Bayan/frontend/bayan-web/node_modules/three/examples/jsm/environments/RoomEnvironment.js';
+window.THREE=THREE;
+window.THREEX={OrbitControls,CSS2DRenderer,CSS2DObject,RoundedBoxGeometry,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,RoomEnvironment};

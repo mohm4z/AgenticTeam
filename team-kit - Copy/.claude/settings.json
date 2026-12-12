@@ -1,0 +1,54 @@
+{
+  "permissions": {
+    "deny": [
+      "Artifact",
+      "ScheduleWakeup",
+      "SuggestPluginInstall",
+      "SearchPlugins",
+      "SuggestSkills",
+      "ReportFindings",
+      "SendUserFile"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"$CLAUDE_PROJECT_DIR/tools/hooks/prompt_guard.py\"",
+            "timeout": 15,
+            "onFailure": "block",
+            "statusMessage": "Checking the prompt for blocked words"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Bash|PowerShell|Write|Edit|NotebookEdit|Read|Grep|WebFetch|WebSearch|Artifact|ArtifactComments|ArtifactData|mcp__Claude_Browser__.*|mcp__claude-in-chrome__.*|mcp__[0-9a-f]{8}-.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/hooks/command_guard.py\"",
+            "timeout": 15,
+            "onFailure": "block",
+            "statusMessage": "Checking who should run this"
+          }
+        ]
+      }
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "project-local": {
+      "source": {
+        "source": "directory",
+        "path": "./tools/claude-marketplace"
+      },
+      "autoUpdate": false
+    }
+  },
+  "enabledPlugins": {
+    "project-lsp@project-local": true
+  }
+}

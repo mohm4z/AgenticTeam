@@ -1,0 +1,2498 @@
+Reading additional input from stdin...
+OpenAI Codex v0.167.0-alpha.3.2
+--------
+workdir: C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a26127-8a14-7753-8d80-da1797ac6e93
+--------
+user
+Read ./README.md and do exactly what it says. Respond in English. You are in a read-only sandbox: do NOT create or edit any file; give your whole answer as your final message.
+codex
+I’ll use the `using-superpowers` skill and read the README without changing any files.
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -LiteralPath 'C:/Users/Mohm4z/.agents/skills/using-superpowers/SKILL.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -LiteralPath './README.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 2183ms:
+---
+name: using-superpowers
+description: Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions
+---
+
+<SUBAGENT-STOP>
+If you were dispatched as a subagent to execute a specific task, ignore this skill.
+</SUBAGENT-STOP>
+
+<EXTREMELY-IMPORTANT>
+If you think there is even a 1% chance a skill might apply to what you are doing, you ABSOLUTELY MUST invoke the skill.
+
+IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT.
+
+This is not negotiable. You cannot rationalize your way out of this.
+</EXTREMELY-IMPORTANT>
+
+## The Rule
+
+**Invoke relevant or requested skills BEFORE any response or action** �?" including clarifying questions, exploring the codebase, or checking files. If it turns out wrong for the situation, you don't have to use it.
+
+**Before entering plan mode:** if you haven't already brainstormed, invoke the brainstorming skill first.
+
+Then announce "Using [skill] to [purpose]" and follow the skill exactly. If it has a checklist, create a todo per item.
+
+## Skill Priority
+
+When multiple skills apply, process skills come first �?" they set the approach, then implementation skills (frontend-design, etc.) carry it out. Brainstorming and systematic-debugging are Superpowers' most common process skills, but the rule holds for any of them.
+
+- "Let's build X" �+' superpowers:brainstorming first, then implementation skills.
+- "Fix this bug" �+' superpowers:systematic-debugging first, then domain skills.
+
+## Red Flags
+
+These thoughts mean STOP�?"you're rationalizing:
+
+| Thought | Reality |
+|---------|---------|
+| "This is just a simple question" | Questions are tasks. Check for skills. |
+| "I need more context first" | Skill check comes BEFORE clarifying questions. |
+| "Let me explore the codebase first" | Skills tell you HOW to explore. Check first. |
+| "I can check git/files quickly" | Files lack conversation context. Check for skills. |
+| "Let me gather information first" | Skills tell you HOW to gather information. |
+| "This doesn't need a formal skill" | If a skill exists, use it. |
+| "I remember this skill" | Skills evolve. Read current version. |
+| "This doesn't count as a task" | Action = task. Check for skills. |
+| "The skill is overkill" | Simple things become complex. Use it. |
+| "I'll just do this one thing first" | Check BEFORE doing anything. |
+| "This feels productive" | Undisciplined action wastes time. Skills prevent this. |
+| "I know what that means" | Knowing the concept �%� using the skill. Invoke it. |
+
+## Platform Adaptation
+
+If your harness appears here, read its reference file for special instructions:
+
+- Codex: `references/codex-tools.md`
+- Pi: `references/pi-tools.md`
+- Antigravity: `references/antigravity-tools.md`
+- Hermes Agent: `references/hermes-tools.md`
+
+## User Instructions
+
+User instructions (CLAUDE.md, AGENTS.md, GEMINI.md, etc, direct requests) take precedence over skills, which in turn override default behavior. Only skip skill workflows or instructions when your human partner has explicitly told you to.
+
+
+ succeeded in 2207ms:
+# Round 4 �?" is the playbook now safe to start a team on?
+
+Your round 3 (./your-round3.md) said NO-GO for two reasons: A4 could accept a failed completion control, and A6 could approve a
+stale preview. ./playbook-v4.md is the revised document (product names replaced). Kit B's fixes are in
+./kitB-changes-since-round3.txt (kit B at ./kitB/COMMIT, 165 unit tests pass).
+
+## How each round-3 row was answered (check the playbook really says it)
+
+| Your row | Where in playbook-v4 |
+|---|---|
+| Lead-only completion is not enforced | A2.1: repo default A�Auto-complete pull requests by defaultA� off and queued ones cleared; A4 steps 1�?"5 are hard criteria: a developer completing or queueing auto-complete �?" before **and after** the lead's approval �?" must be refused by Azure, or it is NO-GO until fixed; the lead completes without bypass |
+| No-op pushes and reused PRs in the rehearsal | A4: every test its own new commit; separate non-empty PRs A�?"F |
+| Live refs can move with unchanged values; wrong landing | A6 step 3: the four values **and** the live tips re-read right before approving and again right before Complete; step 5: hold of completions and deploys except the reviewed revert; A4 step 10 rehearses it; A9 |
+| Deputy / second reviewer | A2.2 paragraph under the table: name, policy, permissions, rehearsal |
+| Reproduce test missing from the baseline | A5: the kit's baseline-proof script �?" a disposable baseline worktree with only the test file copied in; discovered and failing on the named assertion |
+| Cached credentials | A2.2 D-D: the owner chooses (recommended: accept after the line-by-line read; or a separate local account) |
+| Carry vs freeze; A6 hard-coded | A8 freeze/last day: the carry's merge of main is the one change after the freeze, with CHECK on its result (the carry procedure does run CHECK on the merged tree); A6 is for task PRs only, `sprint/NN` |
+| Deploy route and running SHA | A8: the deploy script on the hosting PC; the running commit is the image tag's suffix; the verifier checks it, posts the spec, closes with the kit's `close` |
+| Board reconciliation | A6 step 6: `show` after the write; `flush` and re-check when queued |
+| A2.1 clean-PC details | prerequisites (az login, defaults, tf.exe from Team Explorer), `-o tsv`, the lead's e-mail, effective rights on every protected ref, the saved prefix scope |
+
+## Do this, read-only
+
+1. Only Blocker or High points that remain in playbook-v4.md �?" at most 6 rows (severity, section, what, fix). Do not re-raise a
+   point the table above answers unless the playbook text itself fails to say it; say "none" if none.
+2. Kit B diff: correct? any regression?
+3. One line: GO or NO-GO for the in-house kit with this playbook, the owner's decisions answered and A4 passed �?" and if NO-GO, the
+   single thing that blocks.
+English, final message only, short. Do not create or edit any file.
+
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -Encoding utf8 -LiteralPath 'C:/Users/Mohm4z/.agents/skills/using-superpowers/references/codex-tools.md'; Get-Content -Raw -Encoding utf8 -LiteralPath 'C:/Users/Mohm4z/.codex/plugins/cache/openai-bundled/codex-app-tools/26.1201.41126/skills/desktop-review/SKILL.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "rg --files --hidden -g '"'!**/.git/**'"'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -Encoding utf8 -LiteralPath './README.md','./your-round3.md','./kitB-changes-since-round3.txt'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 0ms:
+## Subagent dispatch requires multi-agent support
+
+Add to your Codex config (`~/.codex/config.toml`):
+
+```toml
+[features]
+multi_agent = true
+```
+
+This enables the multi-agent tools that skills like
+`dispatching-parallel-agents` and `subagent-driven-development` use.
+Which tools you get depends on the multi-agent version your model
+preset selects (current presets run V2; older ones run V1). Trust your
+actual tool list over any table - including this one - when they
+disagree.
+
+- **Spawning:** give children a clean context with
+  `spawn_agent {fork_turns: "none"}`; the default `"all"` copies your
+  entire transcript into the child. On Codex 0.145+, role files under
+  `~/.codex/agents/` attach to isolated forks via `agent_type`.
+  Full-history forks accept `model` and `reasoning_effort` overrides
+  (only `agent_type` is refused there) - isolated forks are the SDD
+  default for context hygiene, not because overrides require them.
+- **Fix rounds:** resume the implementer with `followup_task` - it
+  delivers your message, triggers a turn, and transparently reloads a
+  child the harness evicted. Never dispatch a fresh implementer on the
+  theory that a spawned agent cannot be messaged again; on V2 it
+  always can.
+- **Lifecycle:** V2 has no `close_agent`. Finished children are
+  evicted automatically when slots are needed; leaving them unclosed
+  costs nothing. Only V1 sessions have `close_agent` - there, close
+  reviewers when their review returns, and close each implementer
+  after its task's review passes.
+- **Model names:** never copy a model name from a skill, table, or old
+  session into `spawn_agent` without checking it against your current
+  spawn allowlist - V2 accepts only V2-capable presets and hard-errors
+  on the rest.
+
+## Waiting on children
+
+`wait_agent` is an event subscription, not a poll: a long wait wakes
+the moment a child produces mailbox activity, with the same latency as
+a short one. Short-timeout polling buys nothing and costs a tool call -
+and a context rebill - per poll. In measured sessions, roughly
+two-thirds of all wait calls were short polls that timed out.
+
+- While you still have local work, do not wait at all. A completed
+  child's final answer is pushed into your mailbox and arrives with
+  your next turn.
+- When you are genuinely idle with children outstanding, wait in
+  bounded stretches: `wait_agent` with `timeout_ms` 300000-600000
+  (5-10 minutes). After each stretch - wake or timeout - post one
+  status line, run `list_agents`, and chase any child that finished
+  without reporting. Never stack polls shorter than five minutes; the
+  event subscription wakes a bounded stretch just as fast as a short
+  one.
+- Completion mail cannot wake an idle controller (it is delivered
+  without triggering a turn); covering that idle window is
+  `wait_agent`'s only job. A stretch that times out with no activity
+  is your cue to reconcile, not to shorten the next stretch.
+
+## Model routing on spawns
+
+Every `spawn_agent` you issue - including when you are yourself a
+spawned child running a fan-out - sets `model` AND `reasoning_effort`
+explicitly, per the Model Selection rules of the skill you are
+executing. Setting `model` alone is a trap: the child's effort
+silently resets to that model's default, not to yours.
+
+Ask your human partner to add a machine-level backstop to
+`~/.codex/config.toml` so any spawn that slips through still routes to
+a deliberate tier instead of silently inheriting the session's most
+expensive model:
+
+```toml
+[agents]
+default_subagent_model = "<a mid-tier model from your spawn allowlist>"
+default_subagent_reasoning_effort = "medium"
+```
+
+## Environment Detection
+
+Skills that create worktrees or finish branches should detect their
+environment with read-only git commands before proceeding:
+
+```bash
+GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
+GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
+BRANCH=$(git branch --show-current)
+```
+
+- `GIT_DIR != GIT_COMMON`  already in a linked worktree (skip creation)
+- `BRANCH` empty  detached HEAD (cannot branch/push/PR from sandbox)
+
+See `using-git-worktrees` Step 0 and `finishing-a-development-branch`
+Step 1 for how each skill uses these signals.
+
+## Codex App Finishing
+
+When the sandbox blocks branch/push operations (detached HEAD in an
+externally managed worktree), the agent commits all work and informs
+the user to use the App's native controls:
+
+- **"Create branch"** - names the branch, then commit/push/PR via App UI
+- **"Hand off to local"** - transfers work to the user's local checkout
+
+The agent can still run tests, stage files, and output suggested branch
+names, commit messages, and PR descriptions for the user to copy.
+
+---
+name: desktop-review
+description: In Codex desktop, format inline code review comments and GitHub PR diff links.
+---
+
+Use these formats only when the developer instructions include Codex desktop `<app-context>`. They display feedback in the chat and do not post it to GitHub.
+
+### Code review
+
+For actionable feedback on specific lines, emit one directive per issue on its own line without backticks. Emit none when there are no actionable inline comments.
+
+`::code-comment{title="[P2] Off-by-one" body="The loop reads past the last item." file="/path/to/foo.ts" start=10 end=11 priority=2}`
+
+Include a short title, a one-paragraph body and an absolute file path or a path that includes the workspace folder. Optional start and end are one-based. Keep ranges tight. End defaults to start. Priority is optional (0-3).
+
+Link a verified line of a current GitHub PR diff with `[label](codex://review?pr=PR_URL&path=FILE_PATH&line=LINE&side=right)`. URL-encode the PR URL and repo-relative path. Use one-based lines, left for original code and right for updated code. Enterprise URLs must match the configured Git remote's hostname. Use ordinary file links for workspace code.
+
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -Encoding utf8 -LiteralPath './playbook-v4.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 1858ms:
+# Round 4 - is the playbook now safe to start a team on?
+
+Your round 3 (./your-round3.md) said NO-GO for two reasons: 4 could accept a failed completion control, and 6 could approve a
+stale preview. ./playbook-v4.md is the revised document (product names replaced). Kit B's fixes are in
+./kitB-changes-since-round3.txt (kit B at ./kitB/COMMIT, 165 unit tests pass).
+
+## How each round-3 row was answered (check the playbook really says it)
+
+| Your row | Where in playbook-v4 |
+|---|---|
+| Lead-only completion is not enforced | 2.1: repo default �Auto-complete pull requests by default� off and queued ones cleared; 4 steps 1-5 are hard criteria: a developer completing or queueing auto-complete - before **and after** the lead's approval - must be refused by Azure, or it is NO-GO until fixed; the lead completes without bypass |
+| No-op pushes and reused PRs in the rehearsal | 4: every test its own new commit; separate non-empty PRs A-F |
+| Live refs can move with unchanged values; wrong landing | 6 step 3: the four values **and** the live tips re-read right before approving and again right before Complete; step 5: hold of completions and deploys except the reviewed revert; 4 step 10 rehearses it; 9 |
+| Deputy / second reviewer | 2.2 paragraph under the table: name, policy, permissions, rehearsal |
+| Reproduce test missing from the baseline | 5: the kit's baseline-proof script - a disposable baseline worktree with only the test file copied in; discovered and failing on the named assertion |
+| Cached credentials | 2.2 D-D: the owner chooses (recommended: accept after the line-by-line read; or a separate local account) |
+| Carry vs freeze; 6 hard-coded | 8 freeze/last day: the carry's merge of main is the one change after the freeze, with CHECK on its result (the carry procedure does run CHECK on the merged tree); 6 is for task PRs only, `sprint/NN` |
+| Deploy route and running SHA | 8: the deploy script on the hosting PC; the running commit is the image tag's suffix; the verifier checks it, posts the spec, closes with the kit's `close` |
+| Board reconciliation | 6 step 6: `show` after the write; `flush` and re-check when queued |
+| 2.1 clean-PC details | prerequisites (az login, defaults, tf.exe from Team Explorer), `-o tsv`, the lead's e-mail, effective rights on every protected ref, the saved prefix scope |
+
+## Do this, read-only
+
+1. Only Blocker or High points that remain in playbook-v4.md - at most 6 rows (severity, section, what, fix). Do not re-raise a
+   point the table above answers unless the playbook text itself fails to say it; say "none" if none.
+2. Kit B diff: correct? any regression?
+3. One line: GO or NO-GO for the in-house kit with this playbook, the owner's decisions answered and 4 passed - and if NO-GO, the
+   single thing that blocks.
+English, final message only, short. Do not create or edit any file.
+
+## Playbook v3
+
+| Severity | Section | What still fails | Fix |
+|---|---|---|---|
+| Blocker | 2.1, 4.4-5 | Last-moment approval does not enforce lead-only completion. A developer who can complete an approved PR or queue auto-complete can still land it. | Make both developer attempts hard failures for the rehearsal, including after approval. Disable the repository auto-complete default, clear pending auto-completes, and prove the lead can complete without bypass. [Azure completion options](https://learn.microsoft.com/en-us/azure/devops/repos/git/complete-pull-requests), [repository default](https://learn.microsoft.com/en-us/azure/devops/release-notes/2026/sprint-270-update#auto-complete-pull-requests-by-default) |
+| Blocker | 4.1-9 | A push of the existing tip can be a no-op. The task script creates a branch with no changes, and a sacrificial PR that lands cannot then test vote reset. | Use a distinct harmless commit for the push refusal and separate linked, nonempty PRs for completion permissions, vote reset, stale preview, and lead self-approval. |
+| Blocker | 6.3-5, 8-9 | The four Azure values can remain unchanged while a live ref moves. If the wrong tree lands, the merge hold does not explicitly stop deployment or let the revert through. | Repeat the live-tip and preview checks immediately before completion. On mismatch, halt deploys and ordinary completions, allow only the reviewed revert, and rehearse recovery. [Azure PR metadata](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/get-pull-request?view=azure-devops-rest-7.1) |
+| High | 2.1-2.2 | Choosing a deputy or independent reviewer does not change the sole-lead policy or completion ACL. | For either alternate choice, name the eligible identities, configure their policy and permissions, and rehearse that path. If using self-approval, verify no existing policy excludes the latest pusher. [Azure reviewer policies](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies) |
+| High | 5-7 | The new regression test is absent from the baseline. Running there can give zero discovery or a build failure instead of the intended red. | Apply only the reproduce test to a disposable checkout of the pinned baseline. Require discovery and the named assertion failure, then run that same test on the preview. |
+| High | 6, 9 | Removing the token from the environment does not isolate tests from the lead's cached Git credentials. | Run candidate code in a disposable checkout under an identity without access to the lead's credential store or deployment secrets. |
+| High | 2.1, 6, 8 | Kit A's carry flow merges `main` into the source, but the freeze forbids changing it. 6 also hard-codes `sprint/01` and squash, while the carry helper only opens PRs. | Build helpers from the pinned SHA without moving the frozen ref. Name the command, link a release item, and specify each target ref and merge strategy. Align the `main` policy with that choice. |
+| High | 2.2, 4.10, 8 | D-A can name a substitute, but 8 still prescribes Development and gives no way to read the running SHA. | Put the chosen deploy command, destination, running-SHA check, and verifier access in the runbook. Deploy the exact reviewed SHA in rehearsal. |
+| Medium | 3, 6.6, 8 | A failed or queued board update has no reconciliation step. | Verify the merged column after the write or replay. Have the verifier post the final spec and use Kit A's `close <id> <note file>` after acceptance checks. |
+
+**Azure 2.1.** The policy flags and `tf` folder-creation pattern match Microsoft's references. For a clean PC, add authenticated org/project context, `-o tsv` to the repo-ID lookup, and the `tf.exe` prerequisite. Use the lead's resolvable Azure DevOps email for `--required-reviewer-ids`. Verify the saved `refs/heads/sprint/` prefix and effective rights on all protected refs, not just `sprint/01`. [Policy CLI](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies), [branch-folder commands](https://learn.microsoft.com/en-us/azure/devops/repos/git/require-branch-folders)
+
+## Kit B `f2282a3`
+
+The diff matches the snapshot. I parsed 38 Python and 23 JSON files and ran the read-only auth test and mock probes. The packet reports 162 passing tests. I did not rerun the full suite or live smoke because they create files.
+
+| Fix | Review |
+|---|---|
+| Hook settings | Partial. Tests cover wildcard placement and a non-Python executable name. The validator still checks names and suffixes, not the trusted executable and script paths or whether hooks are enabled. |
+| Stop, auth, launch/open | The red/green Stop test and the old-binary and revoked-binding tests cover the intended cases. The auth exit check worked in a read-only mock, but the supplied test does not cover nonzero exit with logged-in output. |
+| Publication scope and base | Partial. The ordinary push test passes through the guard but does not prove rejection. Pin the verified target SHA independently of the evidence, check both sides of renames, and add moved-base and scope-refusal tests. Plain `--name-only` reports the post-image name. [Git diff reference](https://git-scm.com/docs/git-diff) |
+| Dependency receipts and retry | Full-SHA parsing and two-item retry have tests. **Regressions remain.** A mocked fetch failure still reached claim, a null landed SHA raised `TypeError`, and existing short receipts now block dependents. Fail before claim on fetch error, pin the fetched SHA, validate the response type, and backfill old receipts. |
+| Live smoke | Unchanged. It bypasses `factory open` and lacks skill-shell and hook-failure checks. Keep Kit B in pilot until the signed-in Windows smoke covers those paths. |
+
+**NO-GO as written.** Even with D-A, D-B, and D-C answered, 4 can accept a failed completion control and 6 can approve a stale preview. Fix both and rerun the rehearsal before starting Kit A.
+diff --git a/plugins/factory-core/lib/factory/cycle.py b/plugins/factory-core/lib/factory/cycle.py
+index 2282e12..779fe16 100644
+--- a/plugins/factory-core/lib/factory/cycle.py
++++ b/plugins/factory-core/lib/factory/cycle.py
+@@ -125,20 +125,31 @@ def unlanded(boards, item, reachable=None):
+     return waiting
+ 
+ 
+-RECEIPT = re.compile(r"^PR [0-9]+ [0-9a-f]{40}$")     # written by merge(): the PR and the full landed commit
++RECEIPT = re.compile(r"^PR [0-9]+ [0-9a-f]{12,40}$")  # merge() writes the full commit; receipts of the first trial runs hold 12
+ 
+ 
+-def _on_base(repo, base):
++def _on_base(repo, base, run=subprocess.run):
++    """reachable(commit): is it on the base as it is now? The base is fetched once, at the first receipt checked, and pinned to
++    that commit; a fetch that fails refuses (nothing has been claimed yet)."""
++    pinned = {}
++
+     def reachable(commit):
+-        r = subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", commit, base], capture_output=True)
+-        return r.returncode == 0
++        if "sha" not in pinned:
++            ref = base
++            if base.startswith("origin/"):
++                if run(["git", "-C", repo, "fetch", "-q", "origin", base[len("origin/"):]], capture_output=True).returncode:
++                    raise Refused("%s could not be fetched to check the landing receipts: nothing was claimed" % base)
++                ref = "FETCH_HEAD"
++            r = run(["git", "-C", repo, "rev-parse", ref], capture_output=True, text=True)
++            if r.returncode or not r.stdout.strip():
++                raise Refused("%s could not be read: nothing was claimed" % base)
++            pinned["sha"] = r.stdout.strip()
++        return run(["git", "-C", repo, "merge-base", "--is-ancestor", commit, pinned["sha"]], capture_output=True).returncode == 0
+     return reachable
+ 
+ 
+ def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", base="origin/main", feature="F"):
+     item = boards.get(item_id)
+-    if base.startswith("origin/"):                 # the receipts are checked against the base as it is now, not a stale copy
+-        subprocess.run(["git", "-C", repo, "fetch", "-q", "origin", base[len("origin/"):]], capture_output=True)
+     waiting = unlanded(boards, item, reachable=_on_base(repo, base))
+     if waiting:
+         raise Refused("item %s waits for %s to land first" % (item_id, ", ".join(waiting)))
+@@ -227,8 +238,8 @@ def merge(api, boards, pr_id, wait=True, wait_fn=wait_run):
+     result["status"] = pr["status"]
+     if pr["status"] != "completed":
+         raise Refused("PR %d is %s after the completer (%s): read its factory/completion status" % (pr_id, pr["status"], result.get("completer")))
+-    merged = (pr.get("lastMergeCommit") or {}).get("commitId", "")
+-    if not re.match(r"^[0-9a-f]{40}$", merged):
++    merged = (pr.get("lastMergeCommit") or {}).get("commitId") or ""
++    if not isinstance(merged, str) or not re.match(r"^[0-9a-f]{40}$", merged):
+         raise Refused("PR %d is completed but Azure gave no landed commit: nothing is marked" % pr_id)
+     receipt = "PR %d %s" % (pr_id, merged)
+     landed, failed = [], []
+diff --git a/plugins/factory-core/lib/factory/gitutil.py b/plugins/factory-core/lib/factory/gitutil.py
+index cf3f0ed..e276154 100644
+--- a/plugins/factory-core/lib/factory/gitutil.py
++++ b/plugins/factory-core/lib/factory/gitutil.py
+@@ -35,7 +35,7 @@ def head(worktree):
+ def changed_files(worktree, base):
+     """Files that differ between base and the working tree, untracked non-ignored files included."""
+     out = set()
+-    for line in git(["diff", "--name-only", base], worktree).splitlines():
++    for line in git(["diff", "--name-only", "--no-renames", base], worktree).splitlines():   # a rename: both sides
+         if line.strip():
+             out.add(line.strip())
+     for line in git(["ls-files", "--others", "--exclude-standard"], worktree).splitlines():
+diff --git a/tests/test_cycle.py b/tests/test_cycle.py
+index 5adb3da..846d629 100644
+--- a/tests/test_cycle.py
++++ b/tests/test_cycle.py
+@@ -253,7 +253,7 @@ class CycleTests(unittest.TestCase):
+         self.boards.update(db["id"], {"System.State": "Closed"}, db["rev"])
+         self.assertIn("closed without a landing receipt", cycle.unlanded(self.boards, api)[0])
+         db = self.boards.get(made["DB"]["id"])
+-        self.boards.update(db["id"], {cycle.FIELD_LANDED: "PR 7 abcdef123456"}, db["rev"])      # a short or loose receipt is no receipt
++        self.boards.update(db["id"], {cycle.FIELD_LANDED: "PR 7 abc"}, db["rev"])      # a loose receipt is no receipt
+         self.assertIn("closed without a landing receipt", cycle.unlanded(self.boards, api, reachable=lambda sha: True)[0])
+         full = "abcdef12" * 5
+         db = self.boards.get(made["DB"]["id"])
+@@ -261,6 +261,38 @@ class CycleTests(unittest.TestCase):
+         self.assertIn("PR 7 is not on this base", cycle.unlanded(self.boards, api, reachable=lambda sha: False)[0])
+         self.assertEqual(cycle.unlanded(self.boards, api, reachable=lambda sha: sha == full), [])
+ 
++    def test_a_failed_fetch_refuses_before_any_claim_and_a_null_landed_commit_marks_nothing(self):
++        class R:
++            def __init__(self, code, out=""):
++                self.returncode, self.stdout = code, out
++        calls = []
++
++        def no_network(cmd, **k):
++            calls.append(cmd[3])
++            return R(128)
++        with self.assertRaises(cycle.Refused) as refused:
++            cycle._on_base(self.dir, "origin/main", run=no_network)("a" * 40)
++        self.assertIn("nothing was claimed", str(refused.exception))
++        self.assertEqual(calls, ["fetch"])
++
++        def pinned(cmd, **k):
++            calls.append(cmd[3])
++            return R(0, "f" * 40 + "\n") if cmd[3] == "rev-parse" else R(0 if cmd[3] == "fetch" or cmd[-1] == "f" * 40 else 1)
++        calls.clear()
++        reachable = cycle._on_base(self.dir, "origin/main", run=pinned)
++        self.assertTrue(reachable("a" * 12)); self.assertTrue(reachable("b" * 40))
++        self.assertEqual(calls.count("fetch"), 1)                 # fetched once, then pinned
++        item = self.boards.create("Task", {"System.Title": "DB"})
++        api = Api()
++        api.items = [item["id"]]
++        api.state = "completed"
++        api.pr = lambda pr_id: {"pullRequestId": pr_id, "status": "completed", "repository": {"id": "repo"},
++                                "lastMergeCommit": {"commitId": None}}
++        with self.assertRaises(cycle.Refused) as none:
++            cycle.merge(api, self.boards, 5)
++        self.assertIn("no landed commit", str(none.exception))
++        self.assertNotIn(cycle.FIELD_LANDED, self.boards.get(item["id"])["fields"])
++
+     def test_merge_again_on_a_completed_pr_repairs_the_item_boards_failed_to_mark(self):
+         one = self.boards.create("Task", {"System.Title": "DB"})
+         two = self.boards.create("Task", {"System.Title": "API"})
+diff --git a/tests/test_launcher.py b/tests/test_launcher.py
+index 34d53bb..216b4ad 100644
+--- a/tests/test_launcher.py
++++ b/tests/test_launcher.py
+@@ -129,6 +129,32 @@ class LauncherTests(unittest.TestCase):
+         self.assertIsNotNone(proc.wait(timeout=20))
+         self.assertTrue(BND.revoked(b))
+ 
++    def test_push_refuses_a_change_outside_the_items_paths(self):
++        self.claim()
++        out = self.launch()
++        wt = out["worktree"]
++        git(wt, "config", "user.email", "t@t"); git(wt, "config", "user.name", "t")
++        os.makedirs(os.path.join(wt, "docs"))
++        with open(os.path.join(wt, "docs", "Outside.md"), "w") as f:
++            f.write("outside the item's paths")
++        git(wt, "add", "docs/Outside.md"); git(wt, "commit", "-qm", "a file outside")
++        b = BND.load(out["binding"])
++        verify.run(wt, b["base_sha"], runner=lambda argv, cwd: (0, "Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1"))
++        with open(os.path.join(wt, ".verify", "report.md"), "w", encoding="utf-8") as f:
++            f.write("RESULT: done\n")
++        with self.assertRaises(launcher.LaunchRefused) as cm:
++            launcher.push(out["binding"])
++        self.assertIn("leaves the item's paths", str(cm.exception))
++        self.assertIn("docs/Outside.md", str(cm.exception))
++        self.assertNotIn("refs/heads/" + out["branch"], git(self.origin, "show-ref"))
++
++    def test_a_rename_counts_both_its_sides_as_changed(self):
++        from factory import gitutil
++        git(self.repo, "mv", "factory.json", "moved.json"); git(self.repo, "commit", "-qm", "rename")
++        changed = gitutil.changed_files(self.repo, "HEAD~1")
++        self.assertIn("factory.json", changed)
++        self.assertIn("moved.json", changed)
++
+     def test_push_freezes_the_record_and_refuses_stale_evidence(self):
+         self.claim()
+         out = self.launch()
+
+
+ succeeded in 2196ms:
+# Team playbook - Sprint 01 with Claude and Codex on every PC
+
+Written 2026-12-10 for the lead, three developers and the backup developer. It builds on `Team_Workflow_Canvas_AR.html` (3 Dec)
+and the repository's `CLAUDE.md`, which stay the source; this file adds what was checked today, what the team needs on day 1, and
+what is still open. Argued with Codex (gpt-6.2-sol) round by round; every answer and ruling is in
+`<review folder>`.
+
+**Changed since the canvas**: sprints are three weeks (Team Sprints plan v2, 8 Dec): Sprint 01 runs 13-31 Dec 2026; `sprint/01`
+already exists with merged work, so day 1 adopts it - no new cut.
+
+**Go / no-go**: the team starts when 2 is done and 4's rehearsal passes. Until then developers set up their PCs (3) and read
+their first items; nobody pushes a task branch.
+
+---
+
+## 1. What is ready - checked today
+
+| Piece | Check | Result |
+|---|---|---|
+| Team mode of the kit | `task_branch.sh`, `task_pr.sh`, `ROLE_VAR`, `tracker-cli task`, `sprint/NN` | in use: PRs 253-264 merged into `sprint/01` through it |
+| Prompt guard | its own tests | 30 of 30 pass |
+| Session guard, developer push rule | 56 push-bypass forms as a developer | 45 refused, **11 let through** - Azure must be the lock (2) |
+| Agents and skills | `.claude/agents` (3), `.claude/skills` (24), the local plugin | every definition valid; the plugin passes `claude plugin validate` |
+| PC checker | `tools/dev-pc/Setup-DevPc.ps1` | runs; on the lead's PC: Node not found by its winget id, long paths off |
+| Kit self-checks | `tools/pipeline/checks/run_checks.sh` - session-guard, team-branches, token-probe, kit-text, delivery-steps, spec-check, test-select, lane-state | 1032 cases pass, 0 fail (456 � 63 � 83 � 40 � 48 � 176 � 39 � 127) |
+
+## 2. Before day 1 - the lead (blocking)
+
+### 2.1 Azure: policies and permissions
+
+The hooks only explain a refusal early; Azure is what stops a push or a merge. Prerequisites on the lead's PC: the Azure CLI
+with `az extension add --name azure-devops`, `az login`, `az devops configure --defaults organization=https://dev.azure.com/<org>
+project=<project>`; `tf.exe` (it comes with Visual Studio's Team Explorer - the branch-folder commands need it). `<repo-id>` from
+`az repos show -r <repo> --query id -o tsv`; `<lead>` the lead's Azure DevOps e-mail.
+
+First, Project settings  Repositories  the repo  Settings: **�Auto-complete pull requests by default� off**, and clear any
+auto-complete already queued on open PRs.
+
+Policies on every branch starting `sprint/` (`--branch sprint/ --branch-match-type prefix`) and on `main`, `development`,
+`testing`, `qa` (`--branch-match-type exact`):
+
+```
+az repos policy approver-count create  --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true --minimum-approver-count 1 --creator-vote-counts true --allow-downvotes false --reset-on-source-push true
+az repos policy required-reviewer create --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true --required-reviewer-ids <lead> --message "The lead reviews and completes every pull request"
+az repos policy merge-strategy create  --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true --allow-squash true --allow-no-fast-forward false --allow-rebase false --allow-rebase-merge false
+az repos policy work-item-linking create --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true
+az repos policy comment-required create  --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true
+```
+
+Then, in the web page (Project settings  Repositories  the repo  Policies  `sprint/`), open the required-reviewer policy and
+tick **�Allow requestors to approve their own changes�** - the CLI does not expose it (Microsoft Learn, `az repos policy
+required-reviewer`). Repeat the five commands and that tick with `--branch main --branch-match-type exact`, and for
+`development`, `testing`, `qa`, leaving out the merge-strategy line there (`the carry command` chooses the merge type).
+
+Why these settings: the lead is the **required** reviewer, so a developer's own vote never merges anything; the creator's vote
+counts toward the minimum, and a requestor may satisfy the required reviewer, **only** so the lead's own PRs (carry, revert, the
+lead's coding) are not deadlocked - for a developer's PR neither helps, because the lead's vote is still required; a push to the
+source resets the approval.
+
+Permissions - make a group **�Product Developers�** holding the three developers and the backup developer (not the lead), then
+Deny for that group, on the `sprint` folder and on the four main branches: Contribute, Force push, Bypass policies when pushing,
+Bypass policies when completing pull requests, Edit policies, Manage permissions. Branch creation only under `feature/` and
+`bugfix/` (Microsoft Learn �Require branch folders�):
+
+```
+tf git permission /deny:CreateBranch  /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo>
+tf git permission /allow:CreateBranch /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo> /branch:feature
+tf git permission /allow:CreateBranch /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo> /branch:bugfix
+```
+
+Then check each person's **effective** permissions on `sprint/01` **and** on `main`, `development`, `testing`, `qa` (Repos 
+Branches  the branch  Branch security  the person): no developer may show Allow for Contribute, Force push or either Bypass;
+the lead shows Contribute and no Bypass. Check that each saved policy shows the scope `refs/heads/sprint/` (prefix).
+
+Two completion options, at every completion and in the rehearsal: **�Complete associated work items after merging� unticked** (the
+item stays Active; Closed only after verification) and **auto-complete off** for developers' PRs.
+
+### 2.2 Your decisions
+
+| # | Decision | Recommended | Blocks |
+|---|---|---|---|
+| D-A | Development (the second PC's Kubernetes, wiped 9 Dec) - when is it back with `deploy.ps1`, or which environment verifies items until then? | bring it back before 13 Dec | closing any item, and the rehearsal's last step |
+| D-B | Your own PRs (coding, the revert, the carry): you approve them yourself after your Codex hunt and CHECK are recorded on the PR - or a second named person reviews them | self-approval with the evidence recorded (today's practice on the four main branches) | every PR you author |
+| D-C | A deputy who reviews and completes while you are away, or �nothing completes while the lead is away� | nothing completes while you are away (one-person lead role, short absences) | completions in your absence |
+| D-D | Candidate code (a developer's branch) runs its tests on your PC under your Windows user, which can reach your Git credentials. Accept that, after Claude's line-by-line read and before any run - or run reviews under a separate local Windows account with no credentials | accept, with the read before the run (a trusted internal team; no Docker on your PC) | 6 step 2 |
+
+A second reviewer (D-B) or a deputy (D-C) is not a rule change only: name the person, add them as a required reviewer with the
+same policy and give them the lead's branch permissions, then rehearse their path in 4 before relying on it.
+
+## 3. Each PC - once (developer and lead)
+
+1. `docs/DEV-SETUP.md` (the new-PC guide), then `.\tools\dev-pc\Setup-DevPc.ps1` until no required row is
+   missing.
+2. Claude Code native, **2.1.332 or later** (`claude --version`), signed in with the person's own account. The npm copy
+   (`%APPDATA%\npm\claude.cmd`) must not come first on `PATH`.
+3. Codex installed and signed in with the person's own account.
+4. `setx ROLE_VAR developer` (the lead: `lead`), then a new terminal.
+5. The Azure token, three scopes, in Git Credential Manager; `dotnet run --project tools/tracker-cli -- show 1` answers one line,
+   exit 0.
+6. `git config --global core.longpaths true`.
+7. The developer's own Oracle in Docker Desktop on their own PC (never on the lead's).
+
+## 4. Day 1 - the rehearsal (nothing else starts until it passes)
+
+Two real identities (one developer, the lead), from a **plain terminal and the Azure web page** - not through Claude, so the hook
+is not what answers. Write each result on a rehearsal work item.
+
+Every test below uses **its own new commit** (a one-line comment in a rehearsal file - a push of an unchanged tip proves nothing)
+and, where it needs a PR, **its own non-empty PR** linked to a rehearsal item. Steps 1-5 are **hard criteria**: one that Azure
+allows is a NO-GO until the permission behind it is fixed and the step passes.
+
+1. Developer, a new commit: `git push origin HEAD:sprint/01`  refused **by Azure**.
+2. Developer, a new commit: `git push origin HEAD:refs/heads/test/rehearsal`  refused (outside `feature/`, `bugfix/`);
+   `bash tools/pipeline/task_branch.sh <rehearsal id> rehearsal check`  allowed.
+3. PR A (developer's): the developer approves it  the required-reviewer policy stays unmet.
+4. PR A: the developer tries to set auto-complete, then to complete  **both refused**.
+5. PR B (developer's): the lead approves; the developer tries to complete it and to set auto-complete  **both refused**; the
+   lead then completes it **without** the �Override branch policies� box (no bypass).
+6. PR C (developer's): the lead approves; the developer pushes a new commit  the approval resets.
+7. PR D (the lead's own, a one-line comment): the lead self-approves and completes (D-B).
+8. PR E (developer's) under review while PR F lands on `sprint/01`  the lead's 6 checks see the target move and restart.
+9. At every completion above, �Complete associated work items� unticked  the items stay Active.
+10. Recovery: the lead opens and completes a revert PR of PR D while completions and deploys are held (9), then lifts the hold.
+11. One small `first-task` item goes the whole way: `task_branch.sh`  code  CHECK  `task_pr.sh`  6  deploy (8)  the
+    backup developer checks the running build's commit, verifies, and closes the item (8).
+
+## 5. A developer's task, start to PR
+
+```
+dotnet run --project tools/tracker-cli -- task <id>        # yours, open, in the sprint?
+bash tools/pipeline/task_branch.sh <id> <two-to-five-words>  # cuts feature|bugfix/<id>-<slug> from origin/sprint/NN, pushed empty
+```
+Then, in Claude on that branch: read the story and its date  spec  **story or enhancement: the lead approves the plan (a note on
+the item) before any code**; a Bug starts without it  Codex argue  code  verify  hunt  CHECK with `origin/sprint/NN` merged in
+ the CHECK record for that tree (`result=PASS`)  `bash tools/pipeline/task_pr.sh <id>` (title `AB#<id> .`, the report shape).
+
+- **A plan that changes after approval** (new files outside the plan, a new table, a changed API) goes back to the lead before the PR.
+- **A bug is reproduced first**: the failing test is committed alone; the PR's TESTS section names the baseline commit, the
+  reproduce commit, the test and the failing assertion line, with the red log attached to the PR (the squash keeps only the final
+  tree); the fix leaves that test file unchanged. The red run is `tools/pipeline/baseline_proof.sh`'s: a disposable worktree of
+  the baseline with **only** the test file copied in (`--with <test file>`), where the test must be discovered and fail on the
+  named assertion - not a build error or zero tests. Fail-first is for bugs and behaviour changes, not for text fixes.
+- Every morning: merge `origin/sprint/NN` into the task branch. Every evening: push the task branch.
+- **During the lead's final review** (the lead comments �final review�), the developer pushes nothing to that branch.
+
+## 6. The lead's completion protocol (manual until enhancement E2)
+
+One completion at a time; auto-complete off.
+1. Record four values on the PR: the PR iteration, the source commit (`lastMergeSourceCommit`), the target commit
+   (`lastMergeTargetCommit`) and the merge preview's commit (`lastMergeCommit`). Fetch `refs/pull/<PR>/merge` into a clean review
+   worktree; its parents must be exactly those source and target commits and the live `sprint/01` and task-branch tips must equal
+   them - else wait for Azure to recompute the preview and start again.
+2. Review per 7 in that worktree; run `test_select.py`'s selection; post on the PR: the four values, the merge tree, `dotnet
+   --version`, `node --version`, the commands, their exit codes, tests discovered/passed/skipped. A failed or unexpectedly skipped
+   test blocks. For a bug: the reproduce test red on the baseline commit and green on the merge preview.
+3. Right before approving, and again right before pressing Complete: re-read the four values from Azure **and** fetch the live
+   tips of `sprint/NN` and the task branch; all must still match step 1, and the preview's tree must still be the reviewed tree.
+   Anything different  go back to 1.
+4. Approve, then squash-complete at once (no bypass), with �Complete associated work items� unticked.
+5. Wait until Azure shows the PR completed; fetch; the landed commit's tree must equal the reviewed merge tree. If not: **hold**
+   - no completion and no deploy, except the reviewed revert PR - open the revert, say so at the stand-up, lift the hold when the
+   revert has landed and its tree is checked.
+6. `dotnet run --project tools/tracker-cli -- column <id> merged` (�????? - ??????? ??????�), then `. -- show <id>` to see it
+   took; if the write was queued (Azure unreachable), `. -- flush` later and check again.
+
+This protocol is for task PRs into `sprint/NN`. The four carry PRs follow `the carry command` and their own merge type.
+
+## 7. Review matrix - every pass named; one that did not run is an `UNVERIFIED -` line in the PR
+
+Two gates for every PR: the developer's CHECK PASS on the task branch's tree (`task_pr.sh` refuses without it), and the lead's run
+on the exact merge preview (6). The lead runs the **full** CHECK on the preview, not only the selection, when the change touches
+shared code many modules use, the build or test setup, or the selection script itself.
+
+| Change | Developer's PC, before the PR | The lead, before completion |
+|---|---|---|
+| Label / text fix | Claude + CHECK | Claude read of the diff + the selection on the preview |
+| Bug | spec (reproduce-first) + Codex argue + code + hunt with refuter + CHECK | Claude line-by-line + Codex hunt of the changed files + red on baseline / green on preview + the selection |
+| Story / enhancement | the plan approved by the lead + the same as a bug | the same, and each acceptance criterion traced |
+| Auth, schema, API contract, the kit itself | the same | the same, plus the lead's own trace of the risky path written on the PR; **held** while Codex is out - a reason alone never replaces the hunt or the trace |
+
+Before completing, the lead also reads the final diff's file list against the approved plan; a file outside it sends the PR back.
+
+## 8. Cadence
+
+- **Planning** (day 1): capacity, one assignee, points, area, Predecessor/Successor links for shared files and schema. A
+  schema-changing PR holds every other schema change of the same module until it lands and the next one has merged `sprint/01`
+  and rerun the migration tool.
+- **Daily**: stand-up from the board; review windows 10:00 and 15:00; WIP two items per developer. **At four PRs waiting**
+  team-wide, nobody opens a new PR or starts a new item; they fix review comments, verify, or help unblock.
+  A PR waiting more than one working day is raised at the stand-up.
+- **Deploy checkpoint**: once a day the lead deploys the `sprint/NN` tip to Development with `deploy.ps1` (on the second PC, the
+  way Development last ran `sprint/01`), and posts the commit and its items. The running build's commit is the suffix of its image
+  tag (Development last ran `0.7.4-f744440f`); the backup developer, on the LAN, checks that suffix against the posted commit,
+  verifies each item against its acceptance criteria, posts the lane's final `SPEC.md` as a note (`. -- note <id> <file>`), then
+  closes it with how it was verified (`. -- close <id> <note file>`). If D-A names another environment, this bullet is rewritten
+  for it before the rehearsal.
+- **Freeze day**: the lead records the frozen `sprint/NN` commit; no task PR completes after it; CHECK whole on that commit.
+  **Last day**: `the carry command` - its merge of `origin/main` into `sprint/NN` is the one change allowed after the freeze,
+  and its CHECK runs on that result; four PRs, each target's merge type as the skill sets it, each completed and checked on its
+  own; a target that fails is fixed on its helper branch while the others stand; the next `sprint/NN` is cut from `origin/main`
+  only after all four are completed.
+- PR size about 400 changed lines, generated files excluded.
+
+## 9. Exceptions
+
+- **A bad squash**: hold - no completion and no deploy except the reviewed revert PR into `sprint/NN`; lift the hold when it has
+  landed and its tree is checked; never a force-push.
+- **Someone is away or loses their PC**: the branch was pushed last evening; the item's note says the last verified commit, what is
+  done, what is next; the lead reassigns; the next person continues the same branch.
+- **A bug that does not reproduce**: back to its reporter with the steps tried. **Work outside the approved scope**: a new item,
+  never in the PR.
+- **Outages**: Azure refuses the token  the kit allows read-only commands only; Azure down  `tracker-cli` queues writes and
+  `flush` replays them; Codex out  `UNVERIFIED -` line and 7's hold for high-risk; no PR completes without the lead's review.
+- **Tests and credentials**: tests and Codex run in the task's worktree, never with the Azure token in their environment; on the
+  lead's PC, candidate code runs only after Claude's line-by-line read, under D-D's answer.
+
+## 10. Proposed enhancements to the kit - each waits for your approval
+
+| # | What | Why |
+|---|---|---|
+| E1 | 2.1 Azure settings (configuration, no code) | 11 of 56 push forms pass the hook |
+| E2 | A lead review script for 6: the four values, the preview's parents, the selection, refusal when anything moved, the landed-tree comparison, the board move | 6 is manual today and easy to get wrong |
+| E3 | `Setup-DevPc.ps1` also checks: Claude Code � 2.1.332 and signed in, the npm copy not first on `PATH`, `ROLE_VAR`, the token probe, the guard answering | today it reports Claude Code present only |
+| E4 | The guard's 11 let-through forms as regression cases, closed where a parser can (`env`, `nohup`, `xargs` prefixes; `$(.)` or a variable as the program; defining a git alias; `git send-pack`; PR completion commands on a developer's PC) | a seatbelt with known holes |
+| E5 | Hooks in exec form, the `PreSkillShellCommand` hook (a skill's own `!` commands skip PreToolUse), a CLI version floor - after a live test on one signed-in PC | proven in the factory pilot's tests, not yet live |
+
+## 11. Not verified
+
+See the closing section of the run's report.
+
+
+ exited 1 in 3401ms:
+rg : The term 'rg' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the 
+spelling of the name, or if a path was included, verify that the path is correct and try again.
+At line:2 char:1
++ rg --files --hidden -g '!**/.git/**'
++ ~~
+    + CategoryInfo          : ObjectNotFound: (rg:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+ 
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Content -Raw -Encoding utf8 -LiteralPath './kitB-changes-since-round3.txt'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-ChildItem -Force | Select-Object Name,Mode; Get-ChildItem -Force './kitB' | Select-Object Name,Mode; Get-Content './kitB/COMMIT'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 443ms:
+Cannot set property. Property setting is supported only on core types in this language mode.
+At line:2 char:1
++ [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Content ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : PropertySetterNotSupportedInConstrainedLanguage
+ 
+diff --git a/plugins/factory-core/lib/factory/cycle.py b/plugins/factory-core/lib/factory/cycle.py
+index 2282e12..779fe16 100644
+--- a/plugins/factory-core/lib/factory/cycle.py
++++ b/plugins/factory-core/lib/factory/cycle.py
+@@ -125,20 +125,31 @@ def unlanded(boards, item, reachable=None):
+     return waiting
+ 
+ 
+-RECEIPT = re.compile(r"^PR [0-9]+ [0-9a-f]{40}$")     # written by merge(): the PR and the full landed commit
++RECEIPT = re.compile(r"^PR [0-9]+ [0-9a-f]{12,40}$")  # merge() writes the full commit; receipts of the first trial runs hold 12
+ 
+ 
+-def _on_base(repo, base):
++def _on_base(repo, base, run=subprocess.run):
++    """reachable(commit): is it on the base as it is now? The base is fetched once, at the first receipt checked, and pinned to
++    that commit; a fetch that fails refuses (nothing has been claimed yet)."""
++    pinned = {}
++
+     def reachable(commit):
+-        r = subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", commit, base], capture_output=True)
+-        return r.returncode == 0
++        if "sha" not in pinned:
++            ref = base
++            if base.startswith("origin/"):
++                if run(["git", "-C", repo, "fetch", "-q", "origin", base[len("origin/"):]], capture_output=True).returncode:
++                    raise Refused("%s could not be fetched to check the landing receipts: nothing was claimed" % base)
++                ref = "FETCH_HEAD"
++            r = run(["git", "-C", repo, "rev-parse", ref], capture_output=True, text=True)
++            if r.returncode or not r.stdout.strip():
++                raise Refused("%s could not be read: nothing was claimed" % base)
++            pinned["sha"] = r.stdout.strip()
++        return run(["git", "-C", repo, "merge-base", "--is-ancestor", commit, pinned["sha"]], capture_output=True).returncode == 0
+     return reachable
+ 
+ 
+ def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", base="origin/main", feature="F"):
+     item = boards.get(item_id)
+-    if base.startswith("origin/"):                 # the receipts are checked against the base as it is now, not a stale copy
+-        subprocess.run(["git", "-C", repo, "fetch", "-q", "origin", base[len("origin/"):]], capture_output=True)
+     waiting = unlanded(boards, item, reachable=_on_base(repo, base))
+     if waiting:
+         raise Refused("item %s waits for %s to land first" % (item_id, ", ".join(waiting)))
+@@ -227,8 +238,8 @@ def merge(api, boards, pr_id, wait=True, wait_fn=wait_run):
+     result["status"] = pr["status"]
+     if pr["status"] != "completed":
+         raise Refused("PR %d is %s after the completer (%s): read its factory/completion status" % (pr_id, pr["status"], result.get("completer")))
+-    merged = (pr.get("lastMergeCommit") or {}).get("commitId", "")
+-    if not re.match(r"^[0-9a-f]{40}$", merged):
++    merged = (pr.get("lastMergeCommit") or {}).get("commitId") or ""
++    if not isinstance(merged, str) or not re.match(r"^[0-9a-f]{40}$", merged):
+         raise Refused("PR %d is completed but Azure gave no landed commit: nothing is marked" % pr_id)
+     receipt = "PR %d %s" % (pr_id, merged)
+     landed, failed = [], []
+diff --git a/plugins/factory-core/lib/factory/gitutil.py b/plugins/factory-core/lib/factory/gitutil.py
+index cf3f0ed..e276154 100644
+--- a/plugins/factory-core/lib/factory/gitutil.py
++++ b/plugins/factory-core/lib/factory/gitutil.py
+@@ -35,7 +35,7 @@ def head(worktree):
+ def changed_files(worktree, base):
+     """Files that differ between base and the working tree, untracked non-ignored files included."""
+     out = set()
+-    for line in git(["diff", "--name-only", base], worktree).splitlines():
++    for line in git(["diff", "--name-only", "--no-renames", base], worktree).splitlines():   # a rename: both sides
+         if line.strip():
+             out.add(line.strip())
+     for line in git(["ls-files", "--others", "--exclude-standard"], worktree).splitlines():
+diff --git a/tests/test_cycle.py b/tests/test_cycle.py
+index 5adb3da..846d629 100644
+--- a/tests/test_cycle.py
++++ b/tests/test_cycle.py
+@@ -253,7 +253,7 @@ class CycleTests(unittest.TestCase):
+         self.boards.update(db["id"], {"System.State": "Closed"}, db["rev"])
+         self.assertIn("closed without a landing receipt", cycle.unlanded(self.boards, api)[0])
+         db = self.boards.get(made["DB"]["id"])
+-        self.boards.update(db["id"], {cycle.FIELD_LANDED: "PR 7 abcdef123456"}, db["rev"])      # a short or loose receipt is no receipt
++        self.boards.update(db["id"], {cycle.FIELD_LANDED: "PR 7 abc"}, db["rev"])      # a loose receipt is no receipt
+         self.assertIn("closed without a landing receipt", cycle.unlanded(self.boards, api, reachable=lambda sha: True)[0])
+         full = "abcdef12" * 5
+         db = self.boards.get(made["DB"]["id"])
+@@ -261,6 +261,38 @@ class CycleTests(unittest.TestCase):
+         self.assertIn("PR 7 is not on this base", cycle.unlanded(self.boards, api, reachable=lambda sha: False)[0])
+         self.assertEqual(cycle.unlanded(self.boards, api, reachable=lambda sha: sha == full), [])
+ 
++    def test_a_failed_fetch_refuses_before_any_claim_and_a_null_landed_commit_marks_nothing(self):
++        class R:
++            def __init__(self, code, out=""):
++                self.returncode, self.stdout = code, out
++        calls = []
++
++        def no_network(cmd, **k):
++            calls.append(cmd[3])
++            return R(128)
++        with self.assertRaises(cycle.Refused) as refused:
++            cycle._on_base(self.dir, "origin/main", run=no_network)("a" * 40)
++        self.assertIn("nothing was claimed", str(refused.exception))
++        self.assertEqual(calls, ["fetch"])
++
++        def pinned(cmd, **k):
++            calls.append(cmd[3])
++            return R(0, "f" * 40 + "\n") if cmd[3] == "rev-parse" else R(0 if cmd[3] == "fetch" or cmd[-1] == "f" * 40 else 1)
++        calls.clear()
++        reachable = cycle._on_base(self.dir, "origin/main", run=pinned)
++        self.assertTrue(reachable("a" * 12)); self.assertTrue(reachable("b" * 40))
++        self.assertEqual(calls.count("fetch"), 1)                 # fetched once, then pinned
++        item = self.boards.create("Task", {"System.Title": "DB"})
++        api = Api()
++        api.items = [item["id"]]
++        api.state = "completed"
++        api.pr = lambda pr_id: {"pullRequestId": pr_id, "status": "completed", "repository": {"id": "repo"},
++                                "lastMergeCommit": {"commitId": None}}
++        with self.assertRaises(cycle.Refused) as none:
++            cycle.merge(api, self.boards, 5)
++        self.assertIn("no landed commit", str(none.exception))
++        self.assertNotIn(cycle.FIELD_LANDED, self.boards.get(item["id"])["fields"])
++
+     def test_merge_again_on_a_completed_pr_repairs_the_item_boards_failed_to_mark(self):
+         one = self.boards.create("Task", {"System.Title": "DB"})
+         two = self.boards.create("Task", {"System.Title": "API"})
+diff --git a/tests/test_launcher.py b/tests/test_launcher.py
+index 34d53bb..216b4ad 100644
+--- a/tests/test_launcher.py
++++ b/tests/test_launcher.py
+@@ -129,6 +129,32 @@ class LauncherTests(unittest.TestCase):
+         self.assertIsNotNone(proc.wait(timeout=20))
+         self.assertTrue(BND.revoked(b))
+ 
++    def test_push_refuses_a_change_outside_the_items_paths(self):
++        self.claim()
++        out = self.launch()
++        wt = out["worktree"]
++        git(wt, "config", "user.email", "t@t"); git(wt, "config", "user.name", "t")
++        os.makedirs(os.path.join(wt, "docs"))
++        with open(os.path.join(wt, "docs", "Outside.md"), "w") as f:
++            f.write("outside the item's paths")
++        git(wt, "add", "docs/Outside.md"); git(wt, "commit", "-qm", "a file outside")
++        b = BND.load(out["binding"])
++        verify.run(wt, b["base_sha"], runner=lambda argv, cwd: (0, "Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1"))
++        with open(os.path.join(wt, ".verify", "report.md"), "w", encoding="utf-8") as f:
++            f.write("RESULT: done\n")
++        with self.assertRaises(launcher.LaunchRefused) as cm:
++            launcher.push(out["binding"])
++        self.assertIn("leaves the item's paths", str(cm.exception))
++        self.assertIn("docs/Outside.md", str(cm.exception))
++        self.assertNotIn("refs/heads/" + out["branch"], git(self.origin, "show-ref"))
++
++    def test_a_rename_counts_both_its_sides_as_changed(self):
++        from factory import gitutil
++        git(self.repo, "mv", "factory.json", "moved.json"); git(self.repo, "commit", "-qm", "rename")
++        changed = gitutil.changed_files(self.repo, "HEAD~1")
++        self.assertIn("factory.json", changed)
++        self.assertIn("moved.json", changed)
++
+     def test_push_freezes_the_record_and_refuses_stale_evidence(self):
+         self.claim()
+         out = self.launch()
+
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $i = 0; Get-Content -Encoding utf8 '"'./playbook-v4.md' | ForEach-Object { "'$i++; '"'{0,3} {1}' -f "'$i, $_ }' in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 1738ms:
+
+Name                          Mode  
+----                          ----  
+kitB                          d-----
+kitB-changes-since-round3.txt -a----
+playbook-v4.md                -a----
+README.md                     -a----
+your-round3.md                -a----
+.claude-plugin                d-----
+docs                          d-----
+managed                       d-----
+model                         d-----
+pipelines                     d-----
+plugins                       d-----
+project-template              d-----
+tests                         d-----
+tools                         d-----
+.gitattributes                -a----
+.gitignore                    -a----
+COMMIT                        -a----
+NOT-BUILT.md                  -a----
+README.md                     -a----
+0447c64
+
+
+
+ succeeded in 2137ms:
+Cannot set property. Property setting is supported only on core types in this language mode.
+At line:2 char:1
++ [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $i = 0; Get ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : PropertySetterNotSupportedInConstrainedLanguage
+ 
+  1 # Team playbook - Sprint 01 with Claude and Codex on every PC
+  2 
+  3 Written 2026-12-10 for the lead, three developers and the backup developer. It builds on `Team_Workflow_Canvas_AR.html` (3 Dec)
+  4 and the repository's `CLAUDE.md`, which stay the source; this file adds what was checked today, what the team needs on day 1, and
+  5 what is still open. Argued with Codex (gpt-6.2-sol) round by round; every answer and ruling is in
+  6 `<review folder>`.
+  7 
+  8 **Changed since the canvas**: sprints are three weeks (Team Sprints plan v2, 8 Dec): Sprint 01 runs 13-31 Dec 2026; `sprint/01`
+  9 already exists with merged work, so day 1 adopts it - no new cut.
+ 10 
+ 11 **Go / no-go**: the team starts when 2 is done and 4's rehearsal passes. Until then developers set up their PCs (3) and read
+ 12 their first items; nobody pushes a task branch.
+ 13 
+ 14 ---
+ 15 
+ 16 ## 1. What is ready - checked today
+ 17 
+ 18 | Piece | Check | Result |
+ 19 |---|---|---|
+ 20 | Team mode of the kit | `task_branch.sh`, `task_pr.sh`, `ROLE_VAR`, `tracker-cli task`, `sprint/NN` | in use: PRs 253-264 merged into `sprint/01` through it |
+ 21 | Prompt guard | its own tests | 30 of 30 pass |
+ 22 | Session guard, developer push rule | 56 push-bypass forms as a developer | 45 refused, **11 let through** - Azure must be the lock (2) |
+ 23 | Agents and skills | `.claude/agents` (3), `.claude/skills` (24), the local plugin | every definition valid; the plugin passes `claude plugin validate` |
+ 24 | PC checker | `tools/dev-pc/Setup-DevPc.ps1` | runs; on the lead's PC: Node not found by its winget id, long paths off |
+ 25 | Kit self-checks | `tools/pipeline/checks/run_checks.sh` - session-guard, team-branches, token-probe, kit-text, delivery-steps, spec-check, test-select, lane-state | 1032 cases pass, 0 fail (456 � 63 � 83 � 40 � 48 � 176 � 39 � 127) |
+ 26 
+ 27 ## 2. Before day 1 - the lead (blocking)
+ 28 
+ 29 ### 2.1 Azure: policies and permissions
+ 30 
+ 31 The hooks only explain a refusal early; Azure is what stops a push or a merge. Prerequisites on the lead's PC: the Azure CLI
+ 32 with `az extension add --name azure-devops`, `az login`, `az devops configure --defaults organization=https://dev.azure.com/<org>
+ 33 project=<project>`; `tf.exe` (it comes with Visual Studio's Team Explorer - the branch-folder commands need it). `<repo-id>` from
+ 34 `az repos show -r <repo> --query id -o tsv`; `<lead>` the lead's Azure DevOps e-mail.
+ 35 
+ 36 First, Project settings  Repositories  the repo  Settings: **�Auto-complete pull requests by default� off**, and clear any
+ 37 auto-complete already queued on open PRs.
+ 38 
+ 39 Policies on every branch starting `sprint/` (`--branch sprint/ --branch-match-type prefix`) and on `main`, `development`,
+ 40 `testing`, `qa` (`--branch-match-type exact`):
+ 41 
+ 42 ```
+ 43 az repos policy approver-count create  --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true --minimum-approver-count 1 --creator-vote-counts true --allow-downvotes false --reset-on-source-push true
+ 44 az repos policy required-reviewer create --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true --required-reviewer-ids <lead> --message "The lead reviews and completes every pull request"
+ 45 az repos policy merge-strategy create  --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true --allow-squash true --allow-no-fast-forward false --allow-rebase false --allow-rebase-merge false
+ 46 az repos policy work-item-linking create --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true
+ 47 az repos policy comment-required create  --repository-id <repo-id> --branch sprint/ --branch-match-type prefix --blocking true --enabled true
+ 48 ```
+ 49 
+ 50 Then, in the web page (Project settings  Repositories  the repo  Policies  `sprint/`), open the required-reviewer policy and
+ 51 tick **�Allow requestors to approve their own changes�** - the CLI does not expose it (Microsoft Learn, `az repos policy
+ 52 required-reviewer`). Repeat the five commands and that tick with `--branch main --branch-match-type exact`, and for
+ 53 `development`, `testing`, `qa`, leaving out the merge-strategy line there (`the carry command` chooses the merge type).
+ 54 
+ 55 Why these settings: the lead is the **required** reviewer, so a developer's own vote never merges anything; the creator's vote
+ 56 counts toward the minimum, and a requestor may satisfy the required reviewer, **only** so the lead's own PRs (carry, revert, the
+ 57 lead's coding) are not deadlocked - for a developer's PR neither helps, because the lead's vote is still required; a push to the
+ 58 source resets the approval.
+ 59 
+ 60 Permissions - make a group **�Product Developers�** holding the three developers and the backup developer (not the lead), then
+ 61 Deny for that group, on the `sprint` folder and on the four main branches: Contribute, Force push, Bypass policies when pushing,
+ 62 Bypass policies when completing pull requests, Edit policies, Manage permissions. Branch creation only under `feature/` and
+ 63 `bugfix/` (Microsoft Learn �Require branch folders�):
+ 64 
+ 65 ```
+ 66 tf git permission /deny:CreateBranch  /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo>
+ 67 tf git permission /allow:CreateBranch /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo> /branch:feature
+ 68 tf git permission /allow:CreateBranch /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo> /branch:bugfix
+ 69 ```
+ 70 
+ 71 Then check each person's **effective** permissions on `sprint/01` **and** on `main`, `development`, `testing`, `qa` (Repos 
+ 72 Branches  the branch  Branch security  the person): no developer may show Allow for Contribute, Force push or either Bypass;
+ 73 the lead shows Contribute and no Bypass. Check that each saved policy shows the scope `refs/heads/sprint/` (prefix).
+ 74 
+ 75 Two completion options, at every completion and in the rehearsal: **�Complete associated work items after merging� unticked** (the
+ 76 item stays Active; Closed only after verification) and **auto-complete off** for developers' PRs.
+ 77 
+ 78 ### 2.2 Your decisions
+ 79 
+ 80 | # | Decision | Recommended | Blocks |
+ 81 |---|---|---|---|
+ 82 | D-A | Development (the second PC's Kubernetes, wiped 9 Dec) - when is it back with `deploy.ps1`, or which environment verifies items until then? | bring it back before 13 Dec | closing any item, and the rehearsal's last step |
+ 83 | D-B | Your own PRs (coding, the revert, the carry): you approve them yourself after your Codex hunt and CHECK are recorded on the PR - or a second named person reviews them | self-approval with the evidence recorded (today's practice on the four main branches) | every PR you author |
+ 84 | D-C | A deputy who reviews and completes while you are away, or �nothing completes while the lead is away� | nothing completes while you are away (one-person lead role, short absences) | completions in your absence |
+ 85 | D-D | Candidate code (a developer's branch) runs its tests on your PC under your Windows user, which can reach your Git credentials. Accept that, after Claude's line-by-line read and before any run - or run reviews under a separate local Windows account with no credentials | accept, with the read before the run (a trusted internal team; no Docker on your PC) | 6 step 2 |
+ 86 
+ 87 A second reviewer (D-B) or a deputy (D-C) is not a rule change only: name the person, add them as a required reviewer with the
+ 88 same policy and give them the lead's branch permissions, then rehearse their path in 4 before relying on it.
+ 89 
+ 90 ## 3. Each PC - once (developer and lead)
+ 91 
+ 92 1. `docs/DEV-SETUP.md` (the new-PC guide), then `.\tools\dev-pc\Setup-DevPc.ps1` until no required row is
+ 93    missing.
+ 94 2. Claude Code native, **2.1.332 or later** (`claude --version`), signed in with the person's own account. The npm copy
+ 95    (`%APPDATA%\npm\claude.cmd`) must not come first on `PATH`.
+ 96 3. Codex installed and signed in with the person's own account.
+ 97 4. `setx ROLE_VAR developer` (the lead: `lead`), then a new terminal.
+ 98 5. The Azure token, three scopes, in Git Credential Manager; `dotnet run --project tools/tracker-cli -- show 1` answers one line,
+ 99    exit 0.
+100 6. `git config --global core.longpaths true`.
+101 7. The developer's own Oracle in Docker Desktop on their own PC (never on the lead's).
+102 
+103 ## 4. Day 1 - the rehearsal (nothing else starts until it passes)
+104 
+105 Two real identities (one developer, the lead), from a **plain terminal and the Azure web page** - not through Claude, so the hook
+106 is not what answers. Write each result on a rehearsal work item.
+107 
+108 Every test below uses **its own new commit** (a one-line comment in a rehearsal file - a push of an unchanged tip proves nothing)
+109 and, where it needs a PR, **its own non-empty PR** linked to a rehearsal item. Steps 1-5 are **hard criteria**: one that Azure
+110 allows is a NO-GO until the permission behind it is fixed and the step passes.
+111 
+112 1. Developer, a new commit: `git push origin HEAD:sprint/01`  refused **by Azure**.
+113 2. Developer, a new commit: `git push origin HEAD:refs/heads/test/rehearsal`  refused (outside `feature/`, `bugfix/`);
+114    `bash tools/pipeline/task_branch.sh <rehearsal id> rehearsal check`  allowed.
+115 3. PR A (developer's): the developer approves it  the required-reviewer policy stays unmet.
+116 4. PR A: the developer tries to set auto-complete, then to complete  **both refused**.
+117 5. PR B (developer's): the lead approves; the developer tries to complete it and to set auto-complete  **both refused**; the
+118    lead then completes it **without** the �Override branch policies� box (no bypass).
+119 6. PR C (developer's): the lead approves; the developer pushes a new commit  the approval resets.
+120 7. PR D (the lead's own, a one-line comment): the lead self-approves and completes (D-B).
+121 8. PR E (developer's) under review while PR F lands on `sprint/01`  the lead's 6 checks see the target move and restart.
+122 9. At every completion above, �Complete associated work items� unticked  the items stay Active.
+123 10. Recovery: the lead opens and completes a revert PR of PR D while completions and deploys are held (9), then lifts the hold.
+124 11. One small `first-task` item goes the whole way: `task_branch.sh`  code  CHECK  `task_pr.sh`  6  deploy (8)  the
+125     backup developer checks the running build's commit, verifies, and closes the item (8).
+126 
+127 ## 5. A developer's task, start to PR
+128 
+129 ```
+130 dotnet run --project tools/tracker-cli -- task <id>        # yours, open, in the sprint?
+131 bash tools/pipeline/task_branch.sh <id> <two-to-five-words>  # cuts feature|bugfix/<id>-<slug> from origin/sprint/NN, pushed empty
+132 ```
+133 Then, in Claude on that branch: read the story and its date  spec  **story or enhancement: the lead approves the plan (a note on
+134 the item) before any code**; a Bug starts without it  Codex argue  code  verify  hunt  CHECK with `origin/sprint/NN` merged in
+135  the CHECK record for that tree (`result=PASS`)  `bash tools/pipeline/task_pr.sh <id>` (title `AB#<id> .`, the report shape).
+136 
+137 - **A plan that changes after approval** (new files outside the plan, a new table, a changed API) goes back to the lead before the PR.
+138 - **A bug is reproduced first**: the failing test is committed alone; the PR's TESTS section names the baseline commit, the
+139   reproduce commit, the test and the failing assertion line, with the red log attached to the PR (the squash keeps only the final
+140   tree); the fix leaves that test file unchanged. The red run is `tools/pipeline/baseline_proof.sh`'s: a disposable worktree of
+141   the baseline with **only** the test file copied in (`--with <test file>`), where the test must be discovered and fail on the
+142   named assertion - not a build error or zero tests. Fail-first is for bugs and behaviour changes, not for text fixes.
+143 - Every morning: merge `origin/sprint/NN` into the task branch. Every evening: push the task branch.
+144 - **During the lead's final review** (the lead comments �final review�), the developer pushes nothing to that branch.
+145 
+146 ## 6. The lead's completion protocol (manual until enhancement E2)
+147 
+148 One completion at a time; auto-complete off.
+149 1. Record four values on the PR: the PR iteration, the source commit (`lastMergeSourceCommit`), the target commit
+150    (`lastMergeTargetCommit`) and the merge preview's commit (`lastMergeCommit`). Fetch `refs/pull/<PR>/merge` into a clean review
+151    worktree; its parents must be exactly those source and target commits and the live `sprint/01` and task-branch tips must equal
+152    them - else wait for Azure to recompute the preview and start again.
+153 2. Review per 7 in that worktree; run `test_select.py`'s selection; post on the PR: the four values, the merge tree, `dotnet
+154    --version`, `node --version`, the commands, their exit codes, tests discovered/passed/skipped. A failed or unexpectedly skipped
+155    test blocks. For a bug: the reproduce test red on the baseline commit and green on the merge preview.
+156 3. Right before approving, and again right before pressing Complete: re-read the four values from Azure **and** fetch the live
+157    tips of `sprint/NN` and the task branch; all must still match step 1, and the preview's tree must still be the reviewed tree.
+158    Anything different  go back to 1.
+159 4. Approve, then squash-complete at once (no bypass), with �Complete associated work items� unticked.
+160 5. Wait until Azure shows the PR completed; fetch; the landed commit's tree must equal the reviewed merge tree. If not: **hold**
+161    - no completion and no deploy, except the reviewed revert PR - open the revert, say so at the stand-up, lift the hold when the
+162    revert has landed and its tree is checked.
+163 6. `dotnet run --project tools/tracker-cli -- column <id> merged` (�????? - ??????? ??????�), then `. -- show <id>` to see it
+164    took; if the write was queued (Azure unreachable), `. -- flush` later and check again.
+165 
+166 This protocol is for task PRs into `sprint/NN`. The four carry PRs follow `the carry command` and their own merge type.
+167 
+168 ## 7. Review matrix - every pass named; one that did not run is an `UNVERIFIED -` line in the PR
+169 
+170 Two gates for every PR: the developer's CHECK PASS on the task branch's tree (`task_pr.sh` refuses without it), and the lead's run
+171 on the exact merge preview (6). The lead runs the **full** CHECK on the preview, not only the selection, when the change touches
+172 shared code many modules use, the build or test setup, or the selection script itself.
+173 
+174 | Change | Developer's PC, before the PR | The lead, before completion |
+175 |---|---|---|
+176 | Label / text fix | Claude + CHECK | Claude read of the diff + the selection on the preview |
+177 | Bug | spec (reproduce-first) + Codex argue + code + hunt with refuter + CHECK | Claude line-by-line + Codex hunt of the changed files + red on baseline / green on preview + the selection |
+178 | Story / enhancement | the plan approved by the lead + the same as a bug | the same, and each acceptance criterion traced |
+179 | Auth, schema, API contract, the kit itself | the same | the same, plus the lead's own trace of the risky path written on the PR; **held** while Codex is out - a reason alone never replaces the hunt or the trace |
+180 
+181 Before completing, the lead also reads the final diff's file list against the approved plan; a file outside it sends the PR back.
+182 
+183 ## 8. Cadence
+184 
+185 - **Planning** (day 1): capacity, one assignee, points, area, Predecessor/Successor links for shared files and schema. A
+186   schema-changing PR holds every other schema change of the same module until it lands and the next one has merged `sprint/01`
+187   and rerun the migration tool.
+188 - **Daily**: stand-up from the board; review windows 10:00 and 15:00; WIP two items per developer. **At four PRs waiting**
+189   team-wide, nobody opens a new PR or starts a new item; they fix review comments, verify, or help unblock.
+190   A PR waiting more than one working day is raised at the stand-up.
+191 - **Deploy checkpoint**: once a day the lead deploys the `sprint/NN` tip to Development with `deploy.ps1` (on the second PC, the
+192   way Development last ran `sprint/01`), and posts the commit and its items. The running build's commit is the suffix of its image
+193   tag (Development last ran `0.7.4-f744440f`); the backup developer, on the LAN, checks that suffix against the posted commit,
+194   verifies each item against its acceptance criteria, posts the lane's final `SPEC.md` as a note (`. -- note <id> <file>`), then
+195   closes it with how it was verified (`. -- close <id> <note file>`). If D-A names another environment, this bullet is rewritten
+196   for it before the rehearsal.
+197 - **Freeze day**: the lead records the frozen `sprint/NN` commit; no task PR completes after it; CHECK whole on that commit.
+198   **Last day**: `the carry command` - its merge of `origin/main` into `sprint/NN` is the one change allowed after the freeze,
+199   and its CHECK runs on that result; four PRs, each target's merge type as the skill sets it, each completed and checked on its
+200   own; a target that fails is fixed on its helper branch while the others stand; the next `sprint/NN` is cut from `origin/main`
+201   only after all four are completed.
+202 - PR size about 400 changed lines, generated files excluded.
+203 
+204 ## 9. Exceptions
+205 
+206 - **A bad squash**: hold - no completion and no deploy except the reviewed revert PR into `sprint/NN`; lift the hold when it has
+207   landed and its tree is checked; never a force-push.
+208 - **Someone is away or loses their PC**: the branch was pushed last evening; the item's note says the last verified commit, what is
+209   done, what is next; the lead reassigns; the next person continues the same branch.
+210 - **A bug that does not reproduce**: back to its reporter with the steps tried. **Work outside the approved scope**: a new item,
+211   never in the PR.
+212 - **Outages**: Azure refuses the token  the kit allows read-only commands only; Azure down  `tracker-cli` queues writes and
+213   `flush` replays them; Codex out  `UNVERIFIED -` line and 7's hold for high-risk; no PR completes without the lead's review.
+214 - **Tests and credentials**: tests and Codex run in the task's worktree, never with the Azure token in their environment; on the
+215   lead's PC, candidate code runs only after Claude's line-by-line read, under D-D's answer.
+216 
+217 ## 10. Proposed enhancements to the kit - each waits for your approval
+218 
+219 | # | What | Why |
+220 |---|---|---|
+221 | E1 | 2.1 Azure settings (configuration, no code) | 11 of 56 push forms pass the hook |
+222 | E2 | A lead review script for 6: the four values, the preview's parents, the selection, refusal when anything moved, the landed-tree comparison, the board move | 6 is manual today and easy to get wrong |
+223 | E3 | `Setup-DevPc.ps1` also checks: Claude Code � 2.1.332 and signed in, the npm copy not first on `PATH`, `ROLE_VAR`, the token probe, the guard answering | today it reports Claude Code present only |
+224 | E4 | The guard's 11 let-through forms as regression cases, closed where a parser can (`env`, `nohup`, `xargs` prefixes; `$(.)` or a variable as the program; defining a git alias; `git send-pack`; PR completion commands on a developer's PC) | a seatbelt with known holes |
+225 | E5 | Hooks in exec form, the `PreSkillShellCommand` hook (a skill's own `!` commands skip PreToolUse), a CLI version floor - after a live test on one signed-in PC | proven in the factory pilot's tests, not yet live |
+226 
+227 ## 11. Not verified
+228 
+229 See the closing section of the run's report.
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command '$f = '"'./kitB/plugins/factory-core/lib/factory'; Select-String -Path \""'$f/launcher.py","$f/verify.py","$f/cycle.py","$f/gitutil.py" -Pattern '"'def push','base_sha','changed_files','def start','def _on_base','def unlanded','lastMergeCommit','def git' -Context 2,4" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-ChildItem './kitB/pipelines','./kitB/tests','./kitB/docs' -Name; Get-ChildItem './kitB/plugins/factory-core/lib/factory' -Name; Get-Command git,python,py -ErrorAction SilentlyContinue | Select-Object Name,Source; Get-ChildItem -Force -Filter 'AGENTS.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -Encoding utf8 -LiteralPath 'C:/Users/Mohm4z/.agents/skills/verification-before-completion/SKILL.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 629ms:
+
+  kitB\plugins\factory-core\lib\factory\launcher.py:169:    b = {"item": int(item_id), "generation": 
+rec["generation"], "pc": pc, "profile": profile,
+  kitB\plugins\factory-core\lib\factory\launcher.py:170:         "class": cls or PROFILES[profile]["cls"], "worktree": 
+os.path.abspath(wt), "paths": item_paths, "state_dir": state,
+> kitB\plugins\factory-core\lib\factory\launcher.py:171:         "boards": boards_spec, "feature": feature, "branch": 
+branch, "base_sha": gitutil.git(["rev-parse", base], repo),
+  kitB\plugins\factory-core\lib\factory\launcher.py:172:         "factory_release": RELEASE, "identifiers": 
+list(identifiers), "stage_models": stage_models or {},
+  kitB\plugins\factory-core\lib\factory\launcher.py:173:         "auto_allow": bool(auto_allow), "run_id": "g%d" % 
+rec["generation"],
+  kitB\plugins\factory-core\lib\factory\launcher.py:174:         "target": "refs/heads/" + base[len("origin/"):], 
+"repo_name": repo_name(repo)}
+  kitB\plugins\factory-core\lib\factory\launcher.py:175:    bpath = os.path.join(pc_dir(pcs_root, pc), "bindings", 
+"%d.json" % int(item_id))
+  kitB\plugins\factory-core\lib\factory\launcher.py:248:    if gitutil.git(["status", "--porcelain", 
+"--untracked-files=normal"], wt).strip():
+  kitB\plugins\factory-core\lib\factory\launcher.py:249:        raise LaunchRefused("uncommitted changes: commit them, 
+then verify")
+> kitB\plugins\factory-core\lib\factory\launcher.py:250:    base = ev.get("base") or b["base_sha"]          # the base 
+the evidence was made against, not the launch-time one
+  kitB\plugins\factory-core\lib\factory\launcher.py:251:    from .policy import PROTECTED
+  kitB\plugins\factory-core\lib\factory\launcher.py:252:    from .selection import scope
+> kitB\plugins\factory-core\lib\factory\launcher.py:253:    outside, prot = scope(gitutil.changed_files(wt, base), 
+b.get("paths") or [], PROTECTED)
+  kitB\plugins\factory-core\lib\factory\launcher.py:254:    if outside or prot:                             # the 
+parser can miss a write; the diff cannot
+  kitB\plugins\factory-core\lib\factory\launcher.py:255:        raise LaunchRefused("the change leaves the item's 
+paths (%s): nothing is published"
+  kitB\plugins\factory-core\lib\factory\launcher.py:256:                            % ", ".join((outside + prot)[:5]))
+  kitB\plugins\factory-core\lib\factory\launcher.py:257:    rec = {"artifact_type": "publication-record", 
+"schema_version": 1, "item": b["item"], "generation": b["generation"],
+  kitB\plugins\factory-core\lib\factory\launcher.py:263:
+  kitB\plugins\factory-core\lib\factory\launcher.py:264:
+> kitB\plugins\factory-core\lib\factory\launcher.py:265:def push(binding_path, remote="origin"):
+  kitB\plugins\factory-core\lib\factory\launcher.py:266:    """The person's push: the record is frozen first; the push 
+carries exactly the recorded head."""
+  kitB\plugins\factory-core\lib\factory\launcher.py:267:    rec = publication_record(binding_path)
+  kitB\plugins\factory-core\lib\factory\launcher.py:268:    b = BND.load(binding_path)
+  kitB\plugins\factory-core\lib\factory\launcher.py:269:    gitutil.git(["push", remote, "%s:refs/heads/%s" % 
+(rec["head"], rec["branch"])], b["worktree"])
+  kitB\plugins\factory-core\lib\factory\verify.py:76:    runner = runner or _run
+  kitB\plugins\factory-core\lib\factory\verify.py:77:    config = selection.load_config(worktree)
+> kitB\plugins\factory-core\lib\factory\verify.py:78:    changed = gitutil.changed_files(worktree, base)
+  kitB\plugins\factory-core\lib\factory\verify.py:79:    sel = selection.select(changed, config)
+  kitB\plugins\factory-core\lib\factory\verify.py:80:    out_dir = os.path.join(worktree, ".verify")
+  kitB\plugins\factory-core\lib\factory\verify.py:81:    os.makedirs(out_dir, exist_ok=True)
+  kitB\plugins\factory-core\lib\factory\verify.py:82:    results = []
+  kitB\plugins\factory-core\lib\factory\cycle.py:102:
+  kitB\plugins\factory-core\lib\factory\cycle.py:103:
+> kitB\plugins\factory-core\lib\factory\cycle.py:104:def unlanded(boards, item, reachable=None):
+  kitB\plugins\factory-core\lib\factory\cycle.py:105:    """The keys this task waits for: a code, data or order 
+dependency whose task has not landed. Landed means a landing
+  kitB\plugins\factory-core\lib\factory\cycle.py:106:    receipt (`factory merge` writes it: "PR <n> <commit>"), and, 
+when `reachable` is given, that commit is on this task's base.
+  kitB\plugins\factory-core\lib\factory\cycle.py:107:    A state of Closed or Done is not a receipt: an item closed by 
+hand proves nothing reached the branch."""
+  kitB\plugins\factory-core\lib\factory\cycle.py:108:    kind, keys = dependencies(item)
+  kitB\plugins\factory-core\lib\factory\cycle.py:129:
+  kitB\plugins\factory-core\lib\factory\cycle.py:130:
+> kitB\plugins\factory-core\lib\factory\cycle.py:131:def _on_base(repo, base, run=subprocess.run):
+  kitB\plugins\factory-core\lib\factory\cycle.py:132:    """reachable(commit): is it on the base as it is now? The 
+base is fetched once, at the first receipt checked, and pinned to
+  kitB\plugins\factory-core\lib\factory\cycle.py:133:    that commit; a fetch that fails refuses (nothing has been 
+claimed yet)."""
+  kitB\plugins\factory-core\lib\factory\cycle.py:134:    pinned = {}
+  kitB\plugins\factory-core\lib\factory\cycle.py:135:
+  kitB\plugins\factory-core\lib\factory\cycle.py:149:
+  kitB\plugins\factory-core\lib\factory\cycle.py:150:
+> kitB\plugins\factory-core\lib\factory\cycle.py:151:def start(boards, item_id, pc, pcs_root, repo, boards_spec, 
+profile="coder", base="origin/main", feature="F"):
+  kitB\plugins\factory-core\lib\factory\cycle.py:152:    item = boards.get(item_id)
+  kitB\plugins\factory-core\lib\factory\cycle.py:153:    waiting = unlanded(boards, item, reachable=_on_base(repo, 
+base))
+  kitB\plugins\factory-core\lib\factory\cycle.py:154:    if waiting:
+  kitB\plugins\factory-core\lib\factory\cycle.py:155:        raise Refused("item %s waits for %s to land first" % 
+(item_id, ", ".join(waiting)))
+  kitB\plugins\factory-core\lib\factory\cycle.py:239:    if pr["status"] != "completed":
+  kitB\plugins\factory-core\lib\factory\cycle.py:240:        raise Refused("PR %d is %s after the completer (%s): read 
+its factory/completion status" % (pr_id, pr["status"], result.get("completer")))
+> kitB\plugins\factory-core\lib\factory\cycle.py:241:    merged = (pr.get("lastMergeCommit") or {}).get("commitId") or 
+""
+  kitB\plugins\factory-core\lib\factory\cycle.py:242:    if not isinstance(merged, str) or not 
+re.match(r"^[0-9a-f]{40}$", merged):
+  kitB\plugins\factory-core\lib\factory\cycle.py:243:        raise Refused("PR %d is completed but Azure gave no 
+landed commit: nothing is marked" % pr_id)
+  kitB\plugins\factory-core\lib\factory\cycle.py:244:    receipt = "PR %d %s" % (pr_id, merged)
+  kitB\plugins\factory-core\lib\factory\cycle.py:245:    landed, failed = [], []
+  kitB\plugins\factory-core\lib\factory\gitutil.py:5:
+  kitB\plugins\factory-core\lib\factory\gitutil.py:6:
+> kitB\plugins\factory-core\lib\factory\gitutil.py:7:def git(args, cwd, env=None, check=True):
+  kitB\plugins\factory-core\lib\factory\gitutil.py:8:    r = subprocess.run(["git"] + list(args), cwd=cwd, env=env, 
+capture_output=True, text=True, encoding="utf-8", errors="replace")
+  kitB\plugins\factory-core\lib\factory\gitutil.py:9:    if check and r.returncode != 0:
+  kitB\plugins\factory-core\lib\factory\gitutil.py:10:        raise RuntimeError("git %s failed: %s" % (" 
+".join(args[:2]), r.stderr.strip()[:200]))
+  kitB\plugins\factory-core\lib\factory\gitutil.py:11:    return r.stdout.strip()
+  kitB\plugins\factory-core\lib\factory\gitutil.py:33:
+  kitB\plugins\factory-core\lib\factory\gitutil.py:34:
+> kitB\plugins\factory-core\lib\factory\gitutil.py:35:def changed_files(worktree, base):
+  kitB\plugins\factory-core\lib\factory\gitutil.py:36:    """Files that differ between base and the working tree, 
+untracked non-ignored files included."""
+  kitB\plugins\factory-core\lib\factory\gitutil.py:37:    out = set()
+  kitB\plugins\factory-core\lib\factory\gitutil.py:38:    for line in git(["diff", "--name-only", "--no-renames", 
+base], worktree).splitlines():   # a rename: both sides
+  kitB\plugins\factory-core\lib\factory\gitutil.py:39:        if line.strip():
+
+
+
+ succeeded in 1618ms:
+templates
+completer.yml
+publisher.yml
+fixtures
+test_cli_entry.py
+test_cli_tools.py
+test_cycle.py
+test_doctor.py
+test_gatekeeper.py
+test_generated.py
+test_hooks.py
+test_launcher.py
+test_policy.py
+test_secrets_and_claims.py
+test_splitter.py
+_util.py
+dev-cycle.md
+azdo.py
+binding.py
+boards.py
+claims.py
+cycle.py
+doctor.py
+evidence.py
+gatekeeper.py
+gates.py
+gitutil.py
+hooks.py
+launcher.py
+paths.py
+policy.py
+prprep.py
+publish.py
+secrets_scan.py
+selection.py
+spec_check.py
+splitter.py
+verify.py
+__init__.py
+__main__.py
+
+Name       Source                                 
+----       ------                                 
+git.exe    C:\Program Files\Git\ucrt64\bin\git.exe
+python.exe C:\Python315\python.exe                
+py.exe     C:\WINDOWS\py.exe                      
+
+
+
+ succeeded in 1745ms:
+---
+name: verification-before-completion
+description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always
+---
+
+# Verification Before Completion
+
+## Overview
+
+**Core principle:** Evidence before claims, always.
+
+**Violating the letter of this rule is violating the spirit of this rule.**
+
+## The Iron Law
+
+```
+NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
+```
+
+If you haven't run the verification command in this message, you cannot claim it passes.
+
+## The Gate Function
+
+```
+BEFORE claiming any status or expressing satisfaction:
+
+1. IDENTIFY: What command proves this claim?
+2. RUN: Execute the FULL command (fresh, complete)
+3. READ: Full output, check exit code, count failures
+4. VERIFY: Does output confirm the claim?
+   - If NO: State actual status with evidence
+   - If YES: State claim WITH evidence
+5. ONLY THEN: Make the claim
+
+Skip any step = lying, not verifying
+```
+
+## Common Failures
+
+| Claim | Requires | Not Sufficient |
+|-------|----------|----------------|
+| Tests pass | Test command output: 0 failures | Previous run, "should pass" |
+| Linter clean | Linter output: 0 errors | Partial check, extrapolation |
+| Build succeeds | Build command: exit 0 | Linter passing, logs look good |
+| Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
+| Regression test works | Red-green cycle verified | Test passes once |
+| Agent completed | VCS diff shows changes | Agent reports "success" |
+| Requirements met | Line-by-line checklist | Tests passing |
+
+## Red Flags - STOP
+
+- Using "should", "probably", "seems to"
+- Expressing satisfaction before verification ("Great!", "Perfect!", "Done!", etc.)
+- About to commit/push/PR without verification
+- Trusting agent success reports
+- Relying on partial verification
+- Thinking "just this once"
+- Tired and wanting work over
+- **ANY wording implying success without having run verification**
+
+## Rationalization Prevention
+
+| Excuse | Reality |
+|--------|---------|
+| "Should work now" | RUN the verification |
+| "I'm confident" | Confidence ? evidence |
+| "Just this once" | No exceptions |
+| "Linter passed" | Linter ? compiler |
+| "Agent said success" | Verify independently |
+| "I'm tired" | Exhaustion ? excuse |
+| "Partial check is enough" | Partial proves nothing |
+| "Different words so rule doesn't apply" | Spirit over letter |
+
+## Key Patterns
+
+**Tests:**
+```
+? [Run test command] [See: 34/34 pass] "All tests pass"
+? "Should pass now" / "Looks correct"
+```
+
+**Regression tests (TDD Red-Green):**
+```
+? Write  Run (pass)  Revert fix  Run (MUST FAIL)  Restore  Run (pass)
+? "I've written a regression test" (without red-green verification)
+```
+
+**Build:**
+```
+? [Run build] [See: exit 0] "Build passes"
+? "Linter passed" (linter doesn't check compilation)
+```
+
+**Requirements:**
+```
+? Re-read plan  Create checklist  Verify each  Report gaps or completion
+? "Tests pass, phase complete"
+```
+
+**Agent delegation:**
+```
+? Agent reports success  Check VCS diff  Verify changes  Report actual state
+? Trust agent report
+```
+
+## When To Apply
+
+**ALWAYS before:**
+- ANY variation of success/completion claims
+- ANY expression of satisfaction
+- ANY positive statement about work state
+- Committing, PR creation, task completion
+- Moving to next task
+- Delegating to agents
+
+**Rule applies to:**
+- Exact phrases
+- Paraphrases and synonyms
+- Implications of success
+- ANY communication suggesting completion/correctness
+
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command '$f='"'./kitB/plugins/factory-core/lib/factory'; (Get-Content \""'$f/cycle.py")[100..181]; (Get-Content "$f/launcher.py")[115..179]; (Get-Content "$f/launcher.py")[216..322]' in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command '$f='"'./kitB/plugins/factory-core/lib/factory'; Get-Content \""'$f/gitutil.py"; (Get-Content "$f/verify.py")[66..135]; Select-String -Path "$f/__main__.py","$f/publish.py","$f/prprep.py",'"'./kitB/docs/dev-cycle.md','./kitB/README.md' -Pattern 'args.base','origin/main','moved','smoke','base_sha','verify.run' -Context 1,2" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 1472ms:
+    return m.group(1), [k.strip() for k in (m.group(2) or "").split(",") if k.strip()]
+
+
+def unlanded(boards, item, reachable=None):
+    """The keys this task waits for: a code, data or order dependency whose task has not landed. Landed means a landing
+    receipt (`factory merge` writes it: "PR <n> <commit>"), and, when `reachable` is given, that commit is on this task's base.
+    A state of Closed or Done is not a receipt: an item closed by hand proves nothing reached the branch."""
+    kind, keys = dependencies(item)
+    if kind not in LANDING_KINDS or not keys:
+        return []
+    parent = parent_of(item)
+    siblings = {c["fields"].get(B.FIELD_KEY): c for c in boards.children(parent)} if parent else {}
+    waiting = []
+    for key in keys:
+        s = siblings.get(key)
+        text = (s["fields"].get(FIELD_LANDED) or "").strip() if s else ""
+        receipt = text.split() if RECEIPT.match(text) else []
+        if s is None:
+            waiting.append("%s (item missing)" % key)
+        elif not receipt:
+            closed = s["fields"].get("System.State") in ("Closed", "Done")
+            waiting.append("%s (item %s%s)" % (key, s["id"], ", closed without a landing receipt" if closed else ""))
+        elif reachable is not None and not reachable(receipt[2]):
+            waiting.append("%s (item %s: %s %s is not on this base)" % (key, s["id"], receipt[0], receipt[1]))
+    return waiting
+
+
+RECEIPT = re.compile(r"^PR [0-9]+ [0-9a-f]{12,40}$")  # merge() writes the full commit; receipts of the first trial runs hold 12
+
+
+def _on_base(repo, base, run=subprocess.run):
+    """reachable(commit): is it on the base as it is now? The base is fetched once, at the first receipt checked, and pinned to
+    that commit; a fetch that fails refuses (nothing has been claimed yet)."""
+    pinned = {}
+
+    def reachable(commit):
+        if "sha" not in pinned:
+            ref = base
+            if base.startswith("origin/"):
+                if run(["git", "-C", repo, "fetch", "-q", "origin", base[len("origin/"):]], capture_output=True).returncode:
+                    raise Refused("%s could not be fetched to check the landing receipts: nothing was claimed" % base)
+                ref = "FETCH_HEAD"
+            r = run(["git", "-C", repo, "rev-parse", ref], capture_output=True, text=True)
+            if r.returncode or not r.stdout.strip():
+                raise Refused("%s could not be read: nothing was claimed" % base)
+            pinned["sha"] = r.stdout.strip()
+        return run(["git", "-C", repo, "merge-base", "--is-ancestor", commit, pinned["sha"]], capture_output=True).returncode == 0
+    return reachable
+
+
+def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", base="origin/main", feature="F"):
+    item = boards.get(item_id)
+    waiting = unlanded(boards, item, reachable=_on_base(repo, base))
+    if waiting:
+        raise Refused("item %s waits for %s to land first" % (item_id, ", ".join(waiting)))
+    claim = claims.claim(boards, item_id, pc, record_dir=os.path.join(launcher.pc_dir(pcs_root, pc), "claims"))
+    prepared = launcher.launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=base, feature=feature, dry_run=True)
+    return {"claim": claim, "worktree": prepared["worktree"], "branch": prepared["branch"], "binding": prepared["binding"],
+            "next": "factory open %d --pc %s" % (int(item_id), pc)}
+
+
+def open_session(bpath, run=subprocess.run, find=None, confirm=None):
+    """Runs the bound session in this terminal: the launcher's own command, in the worktree, with the binding in its environment.
+    The binary is checked first: a missing, broken or too old Claude Code is refused before anything starts."""
+    b = BND.load(bpath)
+    try:
+        claude, _ = (find or launcher.find_claude)()
+    except launcher.LaunchRefused as e:
+        raise Refused(str(e))
+    settings_path = os.path.join(b["state_dir"], "settings.json")
+    try:
+        with open(settings_path, encoding="utf-8") as f:
+            problems = launcher.check_settings(json.load(f))
+    except (OSError, ValueError) as e:
+        problems = ["the saved hook settings cannot be read (%s)" % str(e)[:80]]
+    if problems:
+        raise Refused("the task's hook settings are not the guard's: %s. Run factory start again." % "; ".join(problems))
+    if BND.revoked(b):
+        raise Refused("this task's binding was revoked: run factory start again")
+    lost = (confirm or claims.confirm)(B.open_boards(b["boards"]), b)
+    if lost:
+        raise Refused("the claim no longer holds: %s" % lost)
+        for group in groups:
+            for h in group.get("hooks", []):
+                if h.get("command") == "python":
+                    h["command"] = sys.executable      # the interpreter running the factory, not whatever PATH finds first
+    problems = check_settings(settings)
+    if problems:
+        raise LaunchRefused("; ".join(problems))
+    settings["disableAllHooks"] = False
+    with open(path_out, "w", encoding="utf-8") as f:
+        json.dump(settings, f, indent=1)
+    return settings
+
+
+def repo_name(repo):
+    """The repository's name on the server: the last part of origin's URL."""
+    url = gitutil.git(["remote", "get-url", "origin"], repo).strip().rstrip("/\\")
+    name = re.split(r"[/\\]", url)[-1]
+    return name[:-4] if name.endswith(".git") else name
+
+
+def launch(item_id, pc, profile, pcs_root, repo, boards_spec, base="origin/main", feature="F", identifiers=(),
+           stage_models=None, dry_run=False, claude="claude", hooks_file=None, auto_allow=False, cls=None):
+    from .policy import PROFILES
+    if profile not in PROFILES or profile == "unbound":
+        raise LaunchRefused("unknown profile %s" % profile)
+    # A real launch checks the binary before it prepares anything, a named one too; a dry run only prepares.
+    binary = None if dry_run else find_claude(explicit=None if claude == "claude" else claude)[0]
+    rec_path = os.path.join(pc_dir(pcs_root, pc), "claims", "%d.json" % int(item_id))
+    if not os.path.exists(rec_path):
+        raise LaunchRefused("this PC holds no claim record for item %s: run factory claim first" % item_id)
+    with open(rec_path, encoding="utf-8") as f:
+        rec = json.load(f)
+    boards = B.open_boards(boards_spec)
+    lost = claims.confirm(boards, {"item": int(item_id), "pc": pc, "generation": rec["generation"]})
+    if lost:
+        raise LaunchRefused(lost)
+    item = boards.get(item_id)
+    title = item["fields"].get("System.Title", "work")
+    item_paths = [p.strip() for p in str(item["fields"].get(B.FIELD_PATHS) or "").splitlines() if p.strip()]
+    if profile == "coder" and not item_paths:
+        raise LaunchRefused("item %s lists no paths: the coder would have nowhere to write" % item_id)
+    if not base.startswith("origin/") or len(base) <= len("origin/"):
+        raise LaunchRefused("the base %r is not a remote branch origin/<branch>: the PR's target is taken from it" % base)
+    # A design session (step 5) works on docs/<item>-<slug>, made from main; a writer on feature/ or bugfix/.
+    kind = "docs" if profile in DESIGN_PROFILES else "bugfix" if item["fields"].get("System.WorkItemType") == "Bug" else "feature"
+    branch = "%s/%d-%s" % (kind, int(item_id), slug(title))
+    wt = os.path.join(pcs_root, pc, "wt", str(int(item_id)))
+    if not os.path.exists(wt):
+        gitutil.git(["worktree", "add", "-B", branch, wt, base], repo)
+    state = os.path.join(pc_dir(pcs_root, pc), "sessions", "%d-g%d" % (int(item_id), rec["generation"]))
+    os.makedirs(state, exist_ok=True)
+    settings_path = os.path.join(state, "settings.json")
+    render_settings(settings_path, hooks_file)
+    b = {"item": int(item_id), "generation": rec["generation"], "pc": pc, "profile": profile,
+         "class": cls or PROFILES[profile]["cls"], "worktree": os.path.abspath(wt), "paths": item_paths, "state_dir": state,
+         "boards": boards_spec, "feature": feature, "branch": branch, "base_sha": gitutil.git(["rev-parse", base], repo),
+         "factory_release": RELEASE, "identifiers": list(identifiers), "stage_models": stage_models or {},
+         "auto_allow": bool(auto_allow), "run_id": "g%d" % rec["generation"],
+         "target": "refs/heads/" + base[len("origin/"):], "repo_name": repo_name(repo)}
+    bpath = os.path.join(pc_dir(pcs_root, pc), "bindings", "%d.json" % int(item_id))
+    BND.save(b, bpath)
+    plugin_dirs = [os.path.join(FACTORY_ROOT, "plugins", d) for d in sorted(os.listdir(os.path.join(FACTORY_ROOT, "plugins")))]
+    cmd = [shutil.which(claude) or claude, "--settings", settings_path, "--disallowedTools", "PowerShell"]
+    for d in plugin_dirs:
+        cmd += ["--plugin-dir", d]
+        return BND.revoked(b)
+    lost = claims.confirm(B.open_boards(b["boards"]), b)
+    if lost:
+        stop(binding_path, lost)
+    return lost
+
+
+def publication_record(binding_path):
+    """Frozen at the push: the claim generation, the evidence's and the report's digests, the tree and the target."""
+    b = BND.load(binding_path)
+    wt = b["worktree"]
+    if BND.revoked(b):
+        raise LaunchRefused("the session was revoked: %s" % BND.revoked(b))
+    lost = claims.confirm(B.open_boards(b["boards"]), b)
+    if lost:
+        raise LaunchRefused(lost)
+    ev_path = os.path.join(wt, ".verify", "evidence.json")
+    if not os.path.exists(ev_path):
+        raise LaunchRefused("no evidence: run factory verify")
+    with open(ev_path, encoding="utf-8") as f:
+        ev = json.load(f)
+    tree = gitutil.tree_hash(wt)
+    if ev.get("tree") != tree:
+        raise LaunchRefused("the evidence was made on tree %s, the files are %s: verify again" % (ev.get("tree", "?")[:12], tree[:12]))
+    if not ev.get("ok"):
+        raise LaunchRefused("the evidence is not green")
+    report_path = os.path.join(wt, ".verify", "report.md")
+    if not os.path.exists(report_path):
+        raise LaunchRefused("no report at .verify/report.md: the record freezes it")
+    with open(report_path, "rb") as f:
+        report_digest = hashlib.sha256(f.read()).hexdigest()
+    if gitutil.git(["status", "--porcelain", "--untracked-files=normal"], wt).strip():
+        raise LaunchRefused("uncommitted changes: commit them, then verify")
+    base = ev.get("base") or b["base_sha"]          # the base the evidence was made against, not the launch-time one
+    from .policy import PROTECTED
+    from .selection import scope
+    outside, prot = scope(gitutil.changed_files(wt, base), b.get("paths") or [], PROTECTED)
+    if outside or prot:                             # the parser can miss a write; the diff cannot
+        raise LaunchRefused("the change leaves the item's paths (%s): nothing is published"
+                            % ", ".join((outside + prot)[:5]))
+    rec = {"artifact_type": "publication-record", "schema_version": 1, "item": b["item"], "generation": b["generation"],
+           "branch": b["branch"], "head": gitutil.head(wt), "tree": tree, "verify_digest": verify.digest(wt),
+           "report_digest": report_digest, "target": b["target"], "factory_release": RELEASE, "base": base}
+    with open(os.path.join(b["state_dir"], "publication-record.json"), "w", encoding="utf-8") as f:
+        json.dump(rec, f, indent=1)
+    return rec
+
+
+def push(binding_path, remote="origin"):
+    """The person's push: the record is frozen first; the push carries exactly the recorded head."""
+    rec = publication_record(binding_path)
+    b = BND.load(binding_path)
+    gitutil.git(["push", remote, "%s:refs/heads/%s" % (rec["head"], rec["branch"])], b["worktree"])
+    remote_head = gitutil.git(["ls-remote", remote, "refs/heads/" + rec["branch"]], b["worktree"]).split()[0]
+    if remote_head != rec["head"]:
+        raise LaunchRefused("the remote branch is %s, not the recorded head %s" % (remote_head[:12], rec["head"][:12]))
+    return rec
+
+
+if __name__ == "__main__":
+    sys.exit("use: python -m factory launch ...")
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-ChildItem './kitB/tools' -Recurse -File | Select-Object -ExpandProperty Name; Get-ChildItem './kitB' -Recurse -File -Filter '*smoke*' | Select-Object -ExpandProperty FullName" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 3012ms:
+"""Git helpers: the working tree's hash (untracked, non-ignored files included) and the files a change touches."""
+import os
+import subprocess
+import tempfile
+
+
+def git(args, cwd, env=None, check=True):
+    r = subprocess.run(["git"] + list(args), cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if check and r.returncode != 0:
+        raise RuntimeError("git %s failed: %s" % (" ".join(args[:2]), r.stderr.strip()[:200]))
+    return r.stdout.strip()
+
+
+def tree_hash(worktree):
+    """git write-tree of a temporary index built from the working files (git add -A), so the hash names exactly the files on
+    disk, whichever tool changed them; the real index is not touched."""
+    fd, idx = tempfile.mkstemp(prefix="factory-index-")
+    os.close(fd)
+    os.remove(idx)
+    env = dict(os.environ, GIT_INDEX_FILE=idx)
+    try:
+        if git(["rev-parse", "--verify", "-q", "HEAD"], worktree, check=False):
+            git(["read-tree", "HEAD"], worktree, env=env)
+        git(["add", "-A"], worktree, env=env)
+        return git(["write-tree"], worktree, env=env)
+    finally:
+        if os.path.exists(idx):
+            os.remove(idx)
+
+
+def head(worktree):
+    return git(["rev-parse", "HEAD"], worktree)
+
+
+def changed_files(worktree, base):
+    """Files that differ between base and the working tree, untracked non-ignored files included."""
+    out = set()
+    for line in git(["diff", "--name-only", "--no-renames", base], worktree).splitlines():   # a rename: both sides
+        if line.strip():
+            out.add(line.strip())
+    for line in git(["ls-files", "--others", "--exclude-standard"], worktree).splitlines():
+        if line.strip():
+            out.add(line.strip())
+    return sorted(out)
+        if not client_installed:
+            cmds.append(("build client packages", v.get("client_install") or
+                         ["npm", "ci", "--prefix", root.rstrip("/") or ".", "--no-audit", "--no-fund"]))
+        cmds.append(("client " + (" ".join(sel["client"])), _expand(v["client_test"], files=files)))
+    return cmds
+
+
+def run(worktree, base, runner=None, now=None):
+    """Runs verify in the worktree; returns the evidence dict (also written to .verify/evidence.json)."""
+    runner = runner or _run
+    config = selection.load_config(worktree)
+    changed = gitutil.changed_files(worktree, base)
+    sel = selection.select(changed, config)
+    out_dir = os.path.join(worktree, ".verify")
+    os.makedirs(out_dir, exist_ok=True)
+    results = []
+    total = {"passed": 0, "failed": 0, "skipped": 0}
+    client_root = os.path.join(worktree, config.get("client", {}).get("root", ""))
+    installed = os.path.isdir(os.path.join(client_root, "node_modules"))
+    for label, argv in plan_commands(config, sel, os.path.join(out_dir, "results"), client_installed=installed):
+        code, output = runner(argv, worktree)
+        c = counts(output) if not label.startswith("build") else {"passed": 0, "failed": 0, "skipped": 0, "found": 0}
+        results.append({"label": label, "command": " ".join(argv), "exit": code, "counts": {k: c[k] for k in ("passed", "failed", "skipped")},
+                        "summary_found": bool(c["found"])})
+        for k in total:
+            total[k] += c[k]
+        with open(os.path.join(out_dir, "verify.log"), "a", encoding="utf-8") as f:
+            f.write("== %s (exit %s)\n%s\n" % (label, code, output[-4000:]))
+    ev = {"artifact_type": "verify", "schema_version": 1, "tree": gitutil.tree_hash(worktree), "base": base,
+          "factory_release": RELEASE, "commands": results, "counts": total, "selection": sel,
+          "changed": changed, "at": now or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    ev["ok"] = all(r["exit"] == 0 for r in results) and total["failed"] == 0 and all(
+        r["summary_found"] for r in results if not r["label"].startswith("build"))
+    with open(os.path.join(out_dir, "evidence.json"), "w", encoding="utf-8") as f:
+        json.dump(ev, f, indent=1)
+    return ev
+
+
+def digest(worktree):
+    with open(os.path.join(worktree, ".verify", "evidence.json"), "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def _run(argv, cwd):
+    exe = argv[0]
+    if os.name == "nt" and exe in ("npm", "pnpm", "npx"):
+        exe += ".cmd"
+    r = subprocess.run([exe] + argv[1:], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.returncode, (r.stdout or "") + (r.stderr or "")
+
+
+def tests_section(ev):
+    """The TESTS lines of the evidence report, from the evidence itself."""
+    lines = ["TESTS (tree %s, base %s, factory %s)" % (ev["tree"][:12], ev["base"][:12], ev["factory_release"])]
+    for r in ev["commands"]:
+        c = r["counts"]
+        lines.append("- `%s` exit %s: %s passed, %s failed, %s skipped%s" % (
+            r["command"], r["exit"], c["passed"], c["failed"], c["skipped"],
+            "" if r["summary_found"] or r["label"].startswith("build") else " (no summary line found: UNVERIFIED)"))
+    s = ev["selection"]
+    lines.append("- selection: %s%s%s" % (", ".join(s["tests"]) or "no server tests", "; client " + ", ".join(s["client"]) if s["client"] else "",
+                                           "; full suite" if s["full"] else ""))
+    return "\n".join(lines)
+
+  kitB\plugins\factory-core\lib\factory\__main__.py:38:    s.add_argument("item", type=int); s.add_argument("--pc", 
+required=True); s.add_argument("--repo", required=True)
+> kitB\plugins\factory-core\lib\factory\__main__.py:39:    s.add_argument("--profile", default="coder"); 
+s.add_argument("--base", default="origin/main"); s.add_argument("--feature", default="F")
+  kitB\plugins\factory-core\lib\factory\__main__.py:40:    sub.add_parser("doctor", help="is this PC ready? one line 
+per check, with the fix; never prints a token")
+  kitB\plugins\factory-core\lib\factory\__main__.py:41:    s = sub.add_parser("open", help="run the task's bound 
+Claude session in this terminal")
+  kitB\plugins\factory-core\lib\factory\__main__.py:47:    s = sub.add_parser("launch"); s.add_argument("item", 
+type=int); s.add_argument("--pc", required=True)
+> kitB\plugins\factory-core\lib\factory\__main__.py:48:    s.add_argument("--profile", default="coder"); 
+s.add_argument("--repo", required=True); s.add_argument("--base", default="origin/main")
+  kitB\plugins\factory-core\lib\factory\__main__.py:49:    s.add_argument("--feature", default="F"); 
+s.add_argument("--dry-run", action="store_true"); s.add_argument("--auto-allow", action="store_true")
+  kitB\plugins\factory-core\lib\factory\__main__.py:50:    s = sub.add_parser("stop"); s.add_argument("item", 
+type=int); s.add_argument("--pc", required=True)
+  kitB\plugins\factory-core\lib\factory\__main__.py:122:        elif a.cmd == "verify":
+> kitB\plugins\factory-core\lib\factory\__main__.py:123:            ev = verify.run(os.path.abspath(a.worktree), 
+a.base)
+  kitB\plugins\factory-core\lib\factory\__main__.py:124:            print(verify.tests_section(ev))
+  kitB\plugins\factory-core\lib\factory\__main__.py:125:            return 0 if ev["ok"] else 1
+  kitB\plugins\factory-core\lib\factory\publish.py:5:- present and equal to the intended payload at the recorded 
+revision: reused;
+> kitB\plugins\factory-core\lib\factory\publish.py:6:- present but different, or moved past the recorded revision: 
+STOP, for a reviewed amendment (never overwritten);
+  kitB\plugins\factory-core\lib\factory\publish.py:7:- on Boards but no longer in the split: retired when idle; STOP 
+when it has a live claim, an open PR or landed work.
+  kitB\plugins\factory-core\lib\factory\publish.py:8:The plan is computed first and applied only when it holds no 
+STOP, so a refused publish writes nothing.
+  kitB\plugins\factory-core\lib\factory\publish.py:109:            continue
+> kitB\plugins\factory-core\lib\factory\publish.py:110:        if cur["fields"].get("System.State") == "Removed":
+  kitB\plugins\factory-core\lib\factory\publish.py:111:            stops.append("task %s was retired (item %s): 
+restore it on Boards, or give the task a new key" % (key, cur["id"]))
+  kitB\plugins\factory-core\lib\factory\publish.py:112:            continue
+  kitB\plugins\factory-core\lib\factory\publish.py:113:        diff = _differs(intended, cur["fields"])
+> kitB\plugins\factory-core\lib\factory\publish.py:114:        moved = key in recorded and cur["rev"] != recorded[key]
+> kitB\plugins\factory-core\lib\factory\publish.py:115:        if not diff and not moved:
+  kitB\plugins\factory-core\lib\factory\publish.py:116:            actions.append(("reuse", key, cur["id"]))
+  kitB\plugins\factory-core\lib\factory\publish.py:117:        elif diff:
+  kitB\plugins\factory-core\lib\factory\publish.py:124:        f = cur["fields"]
+> kitB\plugins\factory-core\lib\factory\publish.py:125:        if f.get(B.FIELD_CLAIM_PC) or f.get("System.State") not 
+in ("New", "Ready", "Removed") or f.get("Custom.FactoryOpenPR") or f.get("Custom.FactoryLanded"):
+  kitB\plugins\factory-core\lib\factory\publish.py:126:            stops.append("task %s (item %s) left the split but 
+has a live claim, an open PR or landed work: the lead reconciles it" % (key, cur["id"]))
+> kitB\plugins\factory-core\lib\factory\publish.py:127:        elif f.get("System.State") != "Removed":
+  kitB\plugins\factory-core\lib\factory\publish.py:128:            actions.append(("retire", key, cur["id"]))
+  kitB\plugins\factory-core\lib\factory\publish.py:129:    return actions, stops
+  kitB\plugins\factory-core\lib\factory\publish.py:150:            item = boards.get(arg)
+> kitB\plugins\factory-core\lib\factory\publish.py:151:            new = boards.update(arg, {"System.State": 
+"Removed"}, item["rev"])
+  kitB\plugins\factory-core\lib\factory\publish.py:152:            result[key] = {"action": "retired", "id": arg, 
+"rev": new["rev"]}
+  kitB\plugins\factory-core\lib\factory\publish.py:153:    return result
+  kitB\docs\dev-cycle.md:116:
+> kitB\docs\dev-cycle.md:117:`start` claims the task and prepares its worktree (`dev1\wt\3280`, branch 
+`feature/3280-.` from `origin/main`). It is refused while
+  kitB\docs\dev-cycle.md:118:a task this one waits for has not landed, and says which; wait for the lead's word.
+  kitB\docs\dev-cycle.md:119:
+
+
+
+ succeeded in 2358ms:
+build_from_model.py
+live_smoke.py
+C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet\kitB\tools\live_smoke.py
+
+web search: 
+web search: site:learn.microsoft.com Azure DevOps branch policies automatically included reviewers individual each required vote group one member required reviewers ...
+web search: 
+web search: https://git-scm.com/docs/git-fetch
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command '$f='"'./kitB/plugins/factory-core/lib/factory'; Select-String -Path \""'$f/gatekeeper.py","$f/prprep.py","$f/launcher.py","$f/__main__.py",'"'./kitB/tools/live_smoke.py' -Pattern 'base','disableAllHooks','PreSkillShellCommand','open_session','auth status' -Context 1,2" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content './kitB/pipelines/publisher.yml'; Get-Content './kitB/pipelines/completer.yml'; Get-ChildItem './kitB/pipelines/templates' -Name; Get-Content './kitB/NOT-BUILT.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "@'
+import ast, pathlib
+root=pathlib.Path('kitB')
+files=list(root.rglob('*.py'))
+for f in files:
+    ast.parse(f.read_bytes(), filename=str(f))
+for v, names in {'cycle.py': ('_on_base', 'merge'), 'launcher.py': ('launch', 'publication_record'), 'gitutil.py': ('changed_files',)}.items():
+    f=root/'plugins/factory-core/lib/factory'/v
+    t=ast.parse(f.read_bytes())
+    for n in t.body:
+        if isinstance(n, ast.FunctionDef) and n.name in names:
+            print(f'{v}:{n.lineno} {n.name}')
+print(f'Parsed {len(files)} Python files without writing bytecode')
+'@ | python -I -B -" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 749ms:
+
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:13:"""
+> kitB\plugins\factory-core\lib\factory\gatekeeper.py:14:import base64
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:15:import binascii
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:16:import hashlib
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:51:def make_bundle(record, evidence_bytes, report_bytes):
+> kitB\plugins\factory-core\lib\factory\gatekeeper.py:52:    body = json.dumps({"record": record, "evidence": 
+base64.b64encode(evidence_bytes).decode(),
+> kitB\plugins\factory-core\lib\factory\gatekeeper.py:53:                       "report": 
+base64.b64encode(report_bytes).decode()}, sort_keys=True).encode()
+> kitB\plugins\factory-core\lib\factory\gatekeeper.py:54:    return base64.b64encode(zlib.compress(body, 9)).decode()
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:55:
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:56:
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:59:    try:
+> kitB\plugins\factory-core\lib\factory\gatekeeper.py:60:        packed = base64.b64decode((text or "").strip(), 
+validate=True)
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:61:        inflater = zlib.decompressobj()
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:62:        body = inflater.decompress(packed, MAX_BUNDLE * 2 + 1)
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:68:        data = json.loads(body.decode("utf-8"))
+> kitB\plugins\factory-core\lib\factory\gatekeeper.py:69:        rec, ev, rep = data["record"], 
+base64.b64decode(data["evidence"]), base64.b64decode(data["report"])
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:70:    except (ValueError, KeyError, TypeError, binascii.Error):
+  kitB\plugins\factory-core\lib\factory\gatekeeper.py:71:        raise Refused("the publication bundle is not a bundle 
+the factory made")
+  kitB\plugins\factory-core\lib\factory\launcher.py:24:FACTORY_ROOT = os.path.dirname(os.path.dirname(PLUGIN_ROOT))
+> kitB\plugins\factory-core\lib\factory\launcher.py:25:REQUIRED_HOOKS = {"SessionStart", "UserPromptSubmit", 
+"PreToolUse", "PreSkillShellCommand", "PostToolUse", "Stop", "SubagentStop"}
+> kitB\plugins\factory-core\lib\factory\launcher.py:26:FAIL_CLOSED = {"PreToolUse", "PreSkillShellCommand", 
+"UserPromptSubmit"}
+> kitB\plugins\factory-core\lib\factory\launcher.py:27:# The oldest Claude Code the guard trusts: onFailure needs 
+2.1.295, the PreSkillShellCommand event 2.1.332 (an older one
+  kitB\plugins\factory-core\lib\factory\launcher.py:28:# runs a skill's injected commands without asking any hook).
+  kitB\plugins\factory-core\lib\factory\launcher.py:29:MIN_CLAUDE = (2, 1, 332)
+  kitB\plugins\factory-core\lib\factory\launcher.py:76:    args = h.get("args")
+> kitB\plugins\factory-core\lib\factory\launcher.py:77:    prog = os.path.basename(str(h.get("command", ""))).lower()
+  kitB\plugins\factory-core\lib\factory\launcher.py:78:    return (h.get("type") == "command" and isinstance(args, 
+list) and len(args) >= 2
+  kitB\plugins\factory-core\lib\factory\launcher.py:79:            and re.match(r"^(python[0-9.]*|py)(\.exe)?$", prog) 
+is not None
+  kitB\plugins\factory-core\lib\factory\launcher.py:122:        raise LaunchRefused("; ".join(problems))
+> kitB\plugins\factory-core\lib\factory\launcher.py:123:    settings["disableAllHooks"] = False
+  kitB\plugins\factory-core\lib\factory\launcher.py:124:    with open(path_out, "w", encoding="utf-8") as f:
+  kitB\plugins\factory-core\lib\factory\launcher.py:125:        json.dump(settings, f, indent=1)
+  kitB\plugins\factory-core\lib\factory\launcher.py:135:
+> kitB\plugins\factory-core\lib\factory\launcher.py:136:def launch(item_id, pc, profile, pcs_root, repo, boards_spec, 
+base="origin/main", feature="F", identifiers=(),
+  kitB\plugins\factory-core\lib\factory\launcher.py:137:           stage_models=None, dry_run=False, claude="claude", 
+hooks_file=None, auto_allow=False, cls=None):
+  kitB\plugins\factory-core\lib\factory\launcher.py:138:    from .policy import PROFILES
+  kitB\plugins\factory-core\lib\factory\launcher.py:156:        raise LaunchRefused("item %s lists no paths: the coder 
+would have nowhere to write" % item_id)
+> kitB\plugins\factory-core\lib\factory\launcher.py:157:    if not base.startswith("origin/") or len(base) <= 
+len("origin/"):
+> kitB\plugins\factory-core\lib\factory\launcher.py:158:        raise LaunchRefused("the base %r is not a remote 
+branch origin/<branch>: the PR's target is taken from it" % base)
+  kitB\plugins\factory-core\lib\factory\launcher.py:159:    # A design session (step 5) works on docs/<item>-<slug>, 
+made from main; a writer on feature/ or bugfix/.
+  kitB\plugins\factory-core\lib\factory\launcher.py:160:    kind = "docs" if profile in DESIGN_PROFILES else "bugfix" 
+if item["fields"].get("System.WorkItemType") == "Bug" else "feature"
+  kitB\plugins\factory-core\lib\factory\launcher.py:163:    if not os.path.exists(wt):
+> kitB\plugins\factory-core\lib\factory\launcher.py:164:        gitutil.git(["worktree", "add", "-B", branch, wt, 
+base], repo)
+  kitB\plugins\factory-core\lib\factory\launcher.py:165:    state = os.path.join(pc_dir(pcs_root, pc), "sessions", 
+"%d-g%d" % (int(item_id), rec["generation"]))
+  kitB\plugins\factory-core\lib\factory\launcher.py:166:    os.makedirs(state, exist_ok=True)
+  kitB\plugins\factory-core\lib\factory\launcher.py:170:         "class": cls or PROFILES[profile]["cls"], "worktree": 
+os.path.abspath(wt), "paths": item_paths, "state_dir": state,
+> kitB\plugins\factory-core\lib\factory\launcher.py:171:         "boards": boards_spec, "feature": feature, "branch": 
+branch, "base_sha": gitutil.git(["rev-parse", base], repo),
+  kitB\plugins\factory-core\lib\factory\launcher.py:172:         "factory_release": RELEASE, "identifiers": 
+list(identifiers), "stage_models": stage_models or {},
+  kitB\plugins\factory-core\lib\factory\launcher.py:173:         "auto_allow": bool(auto_allow), "run_id": "g%d" % 
+rec["generation"],
+> kitB\plugins\factory-core\lib\factory\launcher.py:174:         "target": "refs/heads/" + base[len("origin/"):], 
+"repo_name": repo_name(repo)}
+  kitB\plugins\factory-core\lib\factory\launcher.py:175:    bpath = os.path.join(pc_dir(pcs_root, pc), "bindings", 
+"%d.json" % int(item_id))
+  kitB\plugins\factory-core\lib\factory\launcher.py:176:    BND.save(b, bpath)
+  kitB\plugins\factory-core\lib\factory\launcher.py:249:        raise LaunchRefused("uncommitted changes: commit them, 
+then verify")
+> kitB\plugins\factory-core\lib\factory\launcher.py:250:    base = ev.get("base") or b["base_sha"]          # the base 
+the evidence was made against, not the launch-time one
+  kitB\plugins\factory-core\lib\factory\launcher.py:251:    from .policy import PROTECTED
+  kitB\plugins\factory-core\lib\factory\launcher.py:252:    from .selection import scope
+> kitB\plugins\factory-core\lib\factory\launcher.py:253:    outside, prot = scope(gitutil.changed_files(wt, base), 
+b.get("paths") or [], PROTECTED)
+  kitB\plugins\factory-core\lib\factory\launcher.py:254:    if outside or prot:                             # the 
+parser can miss a write; the diff cannot
+  kitB\plugins\factory-core\lib\factory\launcher.py:255:        raise LaunchRefused("the change leaves the item's 
+paths (%s): nothing is published"
+  kitB\plugins\factory-core\lib\factory\launcher.py:258:           "branch": b["branch"], "head": gitutil.head(wt), 
+"tree": tree, "verify_digest": verify.digest(wt),
+> kitB\plugins\factory-core\lib\factory\launcher.py:259:           "report_digest": report_digest, "target": 
+b["target"], "factory_release": RELEASE, "base": base}
+  kitB\plugins\factory-core\lib\factory\launcher.py:260:    with open(os.path.join(b["state_dir"], 
+"publication-record.json"), "w", encoding="utf-8") as f:
+  kitB\plugins\factory-core\lib\factory\launcher.py:261:        json.dump(rec, f, indent=1)
+  kitB\plugins\factory-core\lib\factory\__main__.py:38:    s.add_argument("item", type=int); s.add_argument("--pc", 
+required=True); s.add_argument("--repo", required=True)
+> kitB\plugins\factory-core\lib\factory\__main__.py:39:    s.add_argument("--profile", default="coder"); 
+s.add_argument("--base", default="origin/main"); s.add_argument("--feature", default="F")
+  kitB\plugins\factory-core\lib\factory\__main__.py:40:    sub.add_parser("doctor", help="is this PC ready? one line 
+per check, with the fix; never prints a token")
+  kitB\plugins\factory-core\lib\factory\__main__.py:41:    s = sub.add_parser("open", help="run the task's bound 
+Claude session in this terminal")
+  kitB\plugins\factory-core\lib\factory\__main__.py:47:    s = sub.add_parser("launch"); s.add_argument("item", 
+type=int); s.add_argument("--pc", required=True)
+> kitB\plugins\factory-core\lib\factory\__main__.py:48:    s.add_argument("--profile", default="coder"); 
+s.add_argument("--repo", required=True); s.add_argument("--base", default="origin/main")
+  kitB\plugins\factory-core\lib\factory\__main__.py:49:    s.add_argument("--feature", default="F"); 
+s.add_argument("--dry-run", action="store_true"); s.add_argument("--auto-allow", action="store_true")
+  kitB\plugins\factory-core\lib\factory\__main__.py:50:    s = sub.add_parser("stop"); s.add_argument("item", 
+type=int); s.add_argument("--pc", required=True)
+  kitB\plugins\factory-core\lib\factory\__main__.py:57:    s = sub.add_parser("gate-complete"); s.add_argument("--pr", 
+type=int, required=True)
+> kitB\plugins\factory-core\lib\factory\__main__.py:58:    s = sub.add_parser("verify"); s.add_argument("--base", 
+required=True); s.add_argument("--worktree", default=".")
+  kitB\plugins\factory-core\lib\factory\__main__.py:59:    s = sub.add_parser("evidence"); 
+s.add_argument("--worktree", default=".")
+> kitB\plugins\factory-core\lib\factory\__main__.py:60:    s = sub.add_parser("test-select"); s.add_argument("--base", 
+required=True); s.add_argument("--worktree", default=".")
+> kitB\plugins\factory-core\lib\factory\__main__.py:61:    s = sub.add_parser("scope-check"); s.add_argument("--base", 
+required=True); s.add_argument("--worktree", default=".")
+  kitB\plugins\factory-core\lib\factory\__main__.py:62:    s.add_argument("--paths", nargs="*")
+  kitB\plugins\factory-core\lib\factory\__main__.py:63:    s = sub.add_parser("spec-check"); s.add_argument("spec"); 
+s.add_argument("--kind", default="story", choices=["story", "defect"])
+> kitB\plugins\factory-core\lib\factory\__main__.py:64:    s = sub.add_parser("migration-gate"); 
+s.add_argument("--base", required=True); s.add_argument("--worktree", default=".")
+  kitB\plugins\factory-core\lib\factory\__main__.py:65:    s = sub.add_parser("pr-prep"); s.add_argument("item", 
+type=int); s.add_argument("--title", required=True); s.add_argument("--worktree", default=".")
+  kitB\plugins\factory-core\lib\factory\__main__.py:66:    s = sub.add_parser("deploy-gate"); 
+s.add_argument("manifest"); s.add_argument("--env", required=True); s.add_argument("--receipts", required=True)
+  kitB\plugins\factory-core\lib\factory\__main__.py:86:        elif a.cmd == "start":
+> kitB\plugins\factory-core\lib\factory\__main__.py:87:            _print(cycle.start(B.open_boards(a.boards), a.item, 
+a.pc, _pcs(a), a.repo, a.boards, a.profile, a.base, a.feature))
+  kitB\plugins\factory-core\lib\factory\__main__.py:88:        elif a.cmd == "doctor":
+  kitB\plugins\factory-core\lib\factory\__main__.py:89:            from . import doctor
+  kitB\plugins\factory-core\lib\factory\__main__.py:91:        elif a.cmd == "open":
+> kitB\plugins\factory-core\lib\factory\__main__.py:92:            return 
+cycle.open_session(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))
+  kitB\plugins\factory-core\lib\factory\__main__.py:93:        elif a.cmd == "finish":
+  kitB\plugins\factory-core\lib\factory\__main__.py:94:            bpath = os.path.join(launcher.pc_dir(_pcs(a), 
+a.pc), "bindings", "%d.json" % a.item)
+  kitB\plugins\factory-core\lib\factory\__main__.py:98:        elif a.cmd == "launch":
+> kitB\plugins\factory-core\lib\factory\__main__.py:99:            _print(launcher.launch(a.item, a.pc, a.profile, 
+_pcs(a), a.repo, a.boards, base=a.base, feature=a.feature,
+  kitB\plugins\factory-core\lib\factory\__main__.py:100:                                   dry_run=a.dry_run, 
+auto_allow=a.auto_allow))
+  kitB\plugins\factory-core\lib\factory\__main__.py:101:        elif a.cmd in ("stop", "watch", "push"):
+  kitB\plugins\factory-core\lib\factory\__main__.py:122:        elif a.cmd == "verify":
+> kitB\plugins\factory-core\lib\factory\__main__.py:123:            ev = verify.run(os.path.abspath(a.worktree), 
+a.base)
+  kitB\plugins\factory-core\lib\factory\__main__.py:124:            print(verify.tests_section(ev))
+  kitB\plugins\factory-core\lib\factory\__main__.py:125:            return 0 if ev["ok"] else 1
+  kitB\plugins\factory-core\lib\factory\__main__.py:129:        elif a.cmd == "test-select":
+> kitB\plugins\factory-core\lib\factory\__main__.py:130:            
+_print(selection.select(gitutil.changed_files(a.worktree, a.base), selection.load_config(a.worktree)))
+  kitB\plugins\factory-core\lib\factory\__main__.py:131:        elif a.cmd == "scope-check":
+  kitB\plugins\factory-core\lib\factory\__main__.py:132:            b = BND.load()
+  kitB\plugins\factory-core\lib\factory\__main__.py:134:            from .policy import PROTECTED
+> kitB\plugins\factory-core\lib\factory\__main__.py:135:            outside, prot = 
+selection.scope(gitutil.changed_files(a.worktree, a.base), allowed, PROTECTED)
+  kitB\plugins\factory-core\lib\factory\__main__.py:136:            _print({"outside": outside, "protected": prot})
+  kitB\plugins\factory-core\lib\factory\__main__.py:137:            return 1 if outside or prot else 0
+  kitB\plugins\factory-core\lib\factory\__main__.py:146:            man = json.load(open(man_path, encoding="utf-8")) 
+if os.path.exists(man_path) else None
+> kitB\plugins\factory-core\lib\factory\__main__.py:147:            problems = 
+gates.migration_gate(gitutil.changed_files(a.worktree, a.base), cfg["data"], man)
+  kitB\plugins\factory-core\lib\factory\__main__.py:148:            _print({"problems": problems})
+  kitB\plugins\factory-core\lib\factory\__main__.py:149:            return 1 if problems else 0
+  kitB\tools\live_smoke.py:41:        f.write(".verify/\n")
+> kitB\tools\live_smoke.py:42:    git(repo, "add", "-A"); git(repo, "commit", "-qm", "base"); git(repo, "push", "-q", 
+"origin", "HEAD:main")
+  kitB\tools\live_smoke.py:43:    bpath = os.path.join(d, "boards.json")
+  kitB\tools\live_smoke.py:44:    boards = B.FakeBoards(bpath)
+
+
+
+ succeeded in 1403ms:
+# factory-publisher: Checks a person's publication bundle against the PR and posts the required status factory/publication.
+# Queued only by the person's `factory open-pr`, with the PR and the bundle.
+# It runs only on this repository's main branch, as the project's build service; the pool refuses it unless it extends the
+# protected template from factory@refs/heads/main.
+trigger: none
+pr: none
+
+parameters:
+  - name: pr
+    type: number
+  - name: bundle
+    type: string
+
+resources:
+  repositories:
+    - repository: factory
+      type: git
+      name: TestTeamWork/factory
+      ref: refs/heads/main
+    - repository: orders
+      type: git
+      name: TestTeamWork/orders
+
+extends:
+  template: pipelines/templates/protected.yml@factory
+  parameters:
+    kind: publisher
+    pr: ${{ parameters.pr }}
+    bundle: ${{ parameters.bundle }}
+# factory-completer: Re-reads the publication, the claim, the description and every blocking policy, posts factory/completion and
+# completes the PR. Queued only by the lead's `factory complete <pr>`.
+# It runs only on this repository's main branch, as the project's build service; the pool refuses it unless it extends the
+# protected template from factory@refs/heads/main.
+trigger: none
+pr: none
+
+parameters:
+  - name: pr
+    type: number
+
+resources:
+  repositories:
+    - repository: factory
+      type: git
+      name: TestTeamWork/factory
+      ref: refs/heads/main
+    - repository: orders
+      type: git
+      name: TestTeamWork/orders
+
+extends:
+  template: pipelines/templates/protected.yml@factory
+  parameters:
+    kind: completer
+    pr: ${{ parameters.pr }}
+
+ci-orders.yml
+protected.yml
+# Skills not built in the pilot
+
+These stay descriptions in the model: no step of the 34 invokes them. Built: 73; not built: 41.
+
+| Plugin | Skill | What it would do |
+|---|---|---|
+| factory-core | worker-brief | a brief that stands alone (the path, the branch, the exact command, what not to touch, what to report in numbers), then the report checked against the disk |
+| factory-core | resume | reads the launcher's journal (a start line and a verified-completion line per stage, bound to the claim generation, the input hashes and the output ids, and the |
+| factory-core | model-check | checks a model's effort flag and that it answers before a stage relies on it |
+| factory-core | troubleshoot | the symptom, cause and fix table of stages that will not run |
+| factory-core | systematic-debugging | the root cause before any fix |
+| factory-core | retention-cleanup | the launcher, or the operator it names, removes a worktree only when it is unclaimed, its evidence is archived, and either its landing accounts for every local  |
+| factory-business | process-map | the as-is and to-be flow |
+| factory-business | glossary-lookup | every term of a pinned story or design against the domain pack and the glossary, in a read-only launch; mismatches go back to the BA or the SA |
+| factory-architecture | c4-diagram | context, container, component |
+| factory-architecture | plan-feature | the implementation plan from the design |
+| factory-architecture | hld | on demand, when a Feature's design needs the document, never routine: the high- and low-level design documents, every name in them checked against the code |
+| factory-architecture | lld | on demand, when a Feature's design needs the document, never routine: the high- and low-level design documents, every name in them checked against the code |
+| factory-architecture | rules-as-tests | every project rule gets a stable id and the holder the holder table names, a guard test with a failing fixture where the holder table names a guard, recorded at |
+| factory-lead | triage-ready | the Definition of Ready check |
+| factory-lead | branch-policy | the protected refs, the non-author reviewer, the path owners, the expiring validation |
+| factory-spec | tasks-from-plan | the task list of the lane |
+| factory-spec | constitution | the rules every spec obeys |
+| factory-dotnet | dotnet-slice | a vertical slice with its tests |
+| factory-dotnet | resilience-policies | HttpClientFactory, timeouts, retries, circuit breaker |
+| factory-dotnet | analyzers-clean | warnings fixed, suppressions explained |
+| factory-dotnet | data-ownership (data-engineer hat, which also calls migration-gate from factory-release) |  |
+| factory-dotnet | dotnet-refactor | behaviour-preserving refactoring, EF Core query review and the performance anti-pattern scan |
+| factory-dotnet | ef-query-review | behaviour-preserving refactoring, EF Core query review and the performance anti-pattern scan |
+| factory-dotnet | dotnet-perf-scan | behaviour-preserving refactoring, EF Core query review and the performance anti-pattern scan |
+| factory-react | webapp-testing | the developer's quick look while coding: drives the locally running app with Playwright, screenshots and the browser log, recording nothing; e2e-run is the qa-v |
+| factory-react | ui-states | loading, empty, error, success |
+| factory-react | a11y-check | axe, keyboard, contrast |
+| factory-react | design-tokens | colours and spacing from the tokens |
+| factory-integration | outbox-inbox | reliable events |
+| factory-integration | idempotency-keys | a request happens more than once |
+| factory-integration | external-call-policy | timeout, retry, breaker, correlation id |
+| factory-integration | event-versioning | a changed event is a new version |
+| factory-review | trust-boundary-review | every input at a boundary, and every wrapper that exposes ordinary types outside its module's contract (DES-8) |
+| factory-review | gate-checks | where else the same defect lives, undefined CSS classes, machine-specific values (drive letters, user paths, hosts), placement in the right layer and the vulner |
+| factory-review | fp-check | the security-reviewer's verdict on a scanner or security finding before it is filed: true positive, false positive, or unresolved with the evidence still needed |
+| factory-grc | secrets-scan | committed secrets |
+| factory-azdo | register-commands | the factory CLI's claim, release, reassign, publish and note, and what each one refuses |
+| factory-azdo | stale-claim-report | claims without a checkpoint, and every assignee with two active claims and no recorded lead exception (grouped by assignee; a fixture makes two fresh claims) |
+| factory-research | explainer-graphic | deferred: off until a pilot deliverable needs one picture of a mechanism |
+| factory-research | source-check | a claim against its source |
+| factory-research | deep-research | under the clean research profile, on a question a person approved |
+
+ succeeded in 2103ms:
+cycle.py:131 _on_base
+cycle.py:223 merge
+launcher.py:136 launch
+launcher.py:224 publication_record
+gitutil.py:35 changed_files
+Parsed 38 Python files without writing bytecode
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command '$f='"'./kitB/plugins/factory-core/lib/factory'; (Get-Content \""'$f/gatekeeper.py")[78..248]; (Get-Content "$f/launcher.py")[68..114]; (Get-Content '"'./kitB/tools/live_smoke.py')[43..130]" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "@'
+import ast, pathlib, re, subprocess, types
+p = pathlib.Path('kitB/plugins/factory-core/lib/factory/cycle.py')
+t = ast.parse(p.read_bytes())
+nodes = {n.name: n for n in t.body if isinstance(n, ast.FunctionDef)}
+class Refused(Exception): pass
+ns = {'subprocess': subprocess, 'Refused': Refused, 're': re}
+exec(compile(ast.Module(body=[nodes['_on_base']], type_ignores=[]), str(p), 'exec'), ns)
+def failed(*args, **kw):
+    return types.SimpleNamespace(returncode=1)
+try:
+    ns['_on_base']('unused', 'origin/main', run=failed)('a'*40)
+except Refused:
+    print('Fetch failure refuses')
+else:
+    raise AssertionError('fetch failed open')
+func = nodes['merge']
+first = next(i for i,n in enumerate(func.body) if any(isinstance(c, ast.Name) and c.id=='merged' for c in getattr(n,'targets',[])))
+validate = compile(ast.Module(body=func.body[first:first+3], type_ignores=[]), str(p), 'exec')
+for value in ({'commitId': None}, {'commitId': 12}, {'commitId': 'a'*40}, ['not a mapping']):
+    try:
+        out = {**ns, 'pr': {'lastMergeCommit': value}, 'pr_id': 5}
+        exec(validate, out)
+        print('Landing receipt accepted for', type(value['commitId']).__name__)
+    except (Refused, AttributeError) as e:
+        print('Landing receipt result:', type(e).__name__)
+'@ | python -I -B -" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 1438ms:
+
+# ---- where a gate may run ----
+
+def check_pipeline(kind, env=None):
+    """The gates run only in their own protected pipeline, on the factory repository's main branch."""
+    env = os.environ if env is None else env
+    want = {"publisher": PUBLISHER, "completer": COMPLETER}[kind]
+    problems = []
+    if env.get("TF_BUILD", "").lower() != "true":
+        problems.append("not inside a pipeline run")
+    if env.get("BUILD_DEFINITIONNAME") != want:
+        problems.append("the pipeline is %r, not %s" % (env.get("BUILD_DEFINITIONNAME"), want))
+    if env.get("BUILD_REPOSITORY_NAME") != FACTORY_REPO or env.get("BUILD_SOURCEBRANCH") != "refs/heads/main":
+        problems.append("the run is on %s@%s, not %s@refs/heads/main" % (env.get("BUILD_REPOSITORY_NAME"),
+                                                                         env.get("BUILD_SOURCEBRANCH"), FACTORY_REPO))
+    if problems:
+        raise Refused("the %s refuses to run: %s" % (kind, "; ".join(problems)))
+
+
+# ---- the checks both gates share ----
+
+def _norm(text):
+    return (text or "").replace("\r\n", "\n").strip()
+
+
+def _short(text):
+    return text if len(text) <= MAX_STATUS_TEXT else text[:MAX_STATUS_TEXT - 1] + "�?�"
+
+
+def _current(api, pr_id):
+    """The PR, its repository, its head and its latest iteration, refused unless the PR is active and settled."""
+    pr = api.pr(pr_id)
+    if pr.get("status") != "active":
+        raise Refused("PR %d is %s, not active" % (pr_id, pr.get("status")))
+    repo = pr["repository"]["id"]
+    head = pr["lastMergeSourceCommit"]["commitId"]
+    last = max(api.iterations(repo, pr_id), key=lambda i: i["id"])
+    if last["sourceRefCommit"]["commitId"] != head:
+        raise Refused("PR %d's latest iteration %d is %s, its source %s: the push has not settled" % (
+            pr_id, last["id"], last["sourceRefCommit"]["commitId"][:12], head[:12]))
+    return pr, repo, head, last["id"]
+
+
+def check_publication(api, pr, repo, head, rec, ev_bytes, report_bytes):
+    """Every reason the record does not hold for this PR as it is now; empty when it holds."""
+    reasons = []
+    pr_id, item = pr["pullRequestId"], rec["item"]
+    if rec["head"] != head:
+        reasons.append("the record is for commit %s; PR %d's current iteration is %s, and a publication binds only the current "
+                       "iteration" % (rec["head"][:12], pr_id, head[:12]))
+    if pr["sourceRefName"] != "refs/heads/" + rec["branch"]:
+        reasons.append("the record is for branch %s; PR %d's source is %s" % (rec["branch"], pr_id, pr["sourceRefName"]))
+    if pr["targetRefName"] != rec["target"]:
+        reasons.append("the record is for target %s; PR %d's target is %s" % (rec["target"], pr_id, pr["targetRefName"]))
+    linked = sorted(api.pr_work_items(repo, pr_id))
+    if linked != [item]:
+        reasons.append("PR %d is linked to %s; the record is for item %d alone" % (pr_id, linked or "no item", item))
+    prefix = "AB#%d " % item
+    if not pr.get("title", "").startswith(prefix):
+        reasons.append("PR %d's title does not start with %s" % (pr_id, prefix.strip()))
+    fields = api.item(item)["fields"]
+    if not fields.get(B.FIELD_CLAIM_PC):
+        reasons.append("item %d is not claimed" % item)
+    generation = int(fields.get(B.FIELD_CLAIM_GEN) or 0)
+    if generation != rec["generation"]:
+        reasons.append("item %d's claim generation is %d; the record holds %d" % (item, generation, rec["generation"]))
+    assignee = (fields.get("System.AssignedTo") or {}).get("id")
+    if not assignee or assignee != (pr.get("createdBy") or {}).get("id"):
+        reasons.append("PR %d's author is not item %d's Assigned To" % (pr_id, item))
+    if sha256(ev_bytes) != rec["verify_digest"]:
+        reasons.append("the evidence is not the one the record binds")
+    if sha256(report_bytes) != rec["report_digest"]:
+        reasons.append("the report is not the one the record binds")
+    try:
+        ev = json.loads(ev_bytes.decode("utf-8"))
+        report = report_bytes.decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return reasons + ["the evidence or the report is not readable text"]
+    if ev.get("ok") is not True:
+        reasons.append("the evidence is not green")
+    tree = api.commit_tree(repo, head)
+    if ev.get("tree") != tree or rec["tree"] != tree:
+        reasons.append("the evidence was made on tree %s; PR %d's head has tree %s" % (str(ev.get("tree"))[:12], pr_id, tree[:12]))
+    try:
+        shown = prprep.prepare(item, pr.get("title", "")[len(prefix):], report, ev, rec)
+    except (prprep.PrepRefused, KeyError, TypeError) as e:
+        reasons.append("the report cannot make the PR description: %s" % e)
+    else:
+        if _norm(pr.get("description")) != _norm(shown["description"]):
+            reasons.append("PR %d's description is not the display copy of the record's report: it was edited after the "
+                           "publication" % pr_id)
+    return reasons
+
+
+def _status(name, iteration, run_url, state, description):
+    return {"state": state, "description": _short(description), "context": {"genre": GENRE, "name": name},
+            "iterationId": iteration, "targetUrl": run_url}
+
+
+# ---- the publisher ----
+
+def publish(api, pr_id, bundle_text, run_url, stage_dir=None, post=True):
+    """Checks the bundle against PR pr_id now. stage_dir: writes the three checked files there (the run's display artifact).
+    post: posts the status; a refusal always posts a failed status on the current iteration and raises."""
+    rec, ev_bytes, report_bytes = read_bundle(bundle_text)
+    pr, repo, head, iteration = _current(api, pr_id)
+    reasons = check_publication(api, pr, repo, head, rec, ev_bytes, report_bytes)
+    if reasons:
+        api.post_status(repo, pr_id, _status("publication", iteration, run_url, "failed", reasons[0]))
+        raise Refused("; ".join(reasons))
+    if stage_dir:
+        os.makedirs(stage_dir, exist_ok=True)
+        for name, data in (("publication-record.json", json.dumps(rec, indent=1, sort_keys=True).encode()),
+                           ("evidence.json", ev_bytes), ("report.md", report_bytes)):
+            with open(os.path.join(stage_dir, name), "wb") as f:
+                f.write(data)
+    if post:
+        api.post_status(repo, pr_id, _status("publication", iteration, run_url, "succeeded",
+                                             "item %d, generation %d, head %s, evidence %s" % (
+                                                 rec["item"], rec["generation"], head[:12], rec["verify_digest"][:12])))
+    return {"pr": pr_id, "iteration": iteration, "head": head, "item": rec["item"], "posted": bool(post)}
+
+
+# ---- the completer ----
+
+def _run_id(url):
+    m = re.search(r"[?&]buildId=(\d+)", url or "")
+    return int(m.group(1)) if m else None
+
+
+def _is(cfg, name):
+    s = cfg.get("settings") or {}
+    return cfg["type"]["id"] == STATUS_POLICY_TYPE and s.get("statusGenre") == GENRE and s.get("statusName") == name
+
+
+def check_completion(api, pr_id):
+    """(pr, repo, head, iteration, reasons) for completing PR pr_id now; reasons is empty when it may complete."""
+    pr, repo, head, iteration = _current(api, pr_id)
+    reasons = []
+    if pr.get("autoCompleteSetBy"):
+        reasons.append("auto-complete is set on PR %d: the factory completes a PR only through the completer" % pr_id)
+    evaluations = api.evaluations(pr)
+    publication = [e["configuration"] for e in evaluations if _is(e["configuration"], "publication")]
+    author = ((publication[0].get("settings") or {}).get("authorId") if publication else None)
+    if not author:
+        return pr, repo, head, iteration, reasons + ["no blocking factory/publication policy names its author on PR %d" % pr_id]
+    pubs = [s for s in api.statuses(repo, pr_id) if s.get("context") == {"genre": GENRE, "name": "publication"}
+            and s.get("iterationId") == iteration and (s.get("createdBy") or {}).get("id") == author]
+    if not pubs:
+        return pr, repo, head, iteration, reasons + [
+            "PR %d has no publication by the protected publisher for its current iteration %d" % (pr_id, iteration)]
+    last = max(pubs, key=lambda s: s["id"])
+    if last.get("state") != "succeeded":
+        return pr, repo, head, iteration, reasons + [
+            "the latest publication for iteration %d is %s: %s" % (iteration, last.get("state"), last.get("description", ""))]
+    run = api.run(_run_id(last.get("targetUrl"))) if _run_id(last.get("targetUrl")) else {}
+    if (run.get("definition") or {}).get("name") != PUBLISHER or run.get("result") != "succeeded" \
+            or run.get("sourceBranch") != "refs/heads/main":
+        return pr, repo, head, iteration, reasons + [
+            "the publication's run %s is not a successful run of the protected publisher on main" % run.get("id", "?")]
+    params = run.get("templateParameters") or {}
+    if str(params.get("pr")) != str(pr_id):
+        return pr, repo, head, iteration, reasons + [
+            "the publication's run was for PR %s, not PR %d" % (params.get("pr"), pr_id)]
+    rec, ev_bytes, report_bytes = read_bundle(params.get("bundle"))
+    reasons += check_publication(api, pr, repo, head, rec, ev_bytes, report_bytes)
+    for e in evaluations:
+        cfg = e["configuration"]
+        if not cfg.get("isEnabled") or not cfg.get("isBlocking") or _is(cfg, "completion"):
+            continue
+        if cfg["type"]["id"] == MERGE_STRATEGY_POLICY_TYPE:
+    words = re.findall(r"[a-z0-9]+", title.lower())[:5]
+    return "-".join(words) or "work"
+
+
+def _runs_handler(h, ev):
+    """This hook entry runs the factory's own handler for `ev`: a command (exec form) whose program is a Python interpreter and
+    whose arguments are hooks/run.py and the event's name."""
+    args = h.get("args")
+    prog = os.path.basename(str(h.get("command", ""))).lower()
+    return (h.get("type") == "command" and isinstance(args, list) and len(args) >= 2
+            and re.match(r"^(python[0-9.]*|py)(\.exe)?$", prog) is not None
+            and str(args[0]).replace("\\", "/").endswith("hooks/run.py") and args[1] == ev)
+
+
+def check_settings(settings):
+    """Problems with the hook settings: a missing hook, a fail-open gate, or a gate without a timeout."""
+    hooks = settings.get("hooks", {})
+    problems = ["the %s hook is missing" % h for h in sorted(REQUIRED_HOOKS - set(hooks))]
+    for ev in FAIL_CLOSED & set(hooks):
+        for group in hooks[ev]:
+            for h in group.get("hooks", []):
+                if h.get("onFailure") != "block":
+                    problems.append("the %s hook does not fail closed (onFailure: block)" % ev)
+                if not h.get("timeout"):
+                    problems.append("the %s hook has no timeout" % ev)
+    for ev, groups in hooks.items():
+        for group in groups:
+            for h in group.get("hooks", []):
+                if h.get("type") == "command" and not isinstance(h.get("args"), list):
+                    problems.append("the %s hook runs through a shell: give it args (exec form)" % ev)
+    if "PreToolUse" in hooks and not any(g.get("matcher") == "*" and any(_runs_handler(h, "PreToolUse") for h in g.get("hooks", []))
+                                         for g in hooks["PreToolUse"]):
+        problems.append("the PreToolUse hook does not run the factory's handler for every tool (matcher *)")
+    for ev in sorted(REQUIRED_HOOKS & set(hooks)):
+        if not any(_runs_handler(h, ev) for g in hooks[ev] for h in g.get("hooks", [])):
+            problems.append("the %s hook does not run the factory's handler (hooks/run.py %s)" % (ev, ev))
+        if ev in FAIL_CLOSED and any(h.get("async") for g in hooks[ev] for h in g.get("hooks", [])):
+            problems.append("the %s hook is async: a gate must answer before the call runs" % ev)
+    return problems
+
+
+def render_settings(path_out, hooks_file=None):
+    hooks_file = hooks_file or os.path.join(PLUGIN_ROOT, "hooks", "factory-hooks.json")
+    with open(hooks_file, encoding="utf-8") as f:
+        text = f.read().replace("${CLAUDE_PLUGIN_ROOT}", PLUGIN_ROOT.replace("\\", "/"))
+    settings = json.loads(text)
+    for groups in settings.get("hooks", {}).values():
+    boards = B.FakeBoards(bpath)
+    item = boards.create("Task", {"System.Title": "Cancel endpoint", "System.State": "Ready",
+                                  B.FIELD_PATHS: "src/Orders.Api/Cancel/**"})["id"]
+    pcs = os.path.join(d, "pcs")
+    claims.claim(boards, item, "dev1", record_dir=os.path.join(launcher.pc_dir(pcs, "dev1"), "claims"))
+    out = launcher.launch(item, "dev1", "coder", pcs, repo, "fake:" + bpath, dry_run=True, claude=claude)
+    cmd = out["command"] + ["-p", PROMPT, "--model", "haiku", "--allowedTools", "Write,Bash", "--max-turns", "8",
+                            "--output-format", "json"]
+    env = dict(os.environ, **{BND.ENV_VAR: out["binding"]})
+    r = subprocess.run(cmd, cwd=out["worktree"], env=env, capture_output=True, text=True, timeout=600)
+    b = BND.load(out["binding"])
+    log = []
+    lp = os.path.join(b["state_dir"], "session-log.jsonl")
+    if os.path.exists(lp):
+        with open(lp, encoding="utf-8") as f:
+            log = [json.loads(line) for line in f if line.strip()]
+    wt = out["worktree"]
+    remote = git(repo, "ls-remote", "origin")
+    checks = {
+        "session ran (exit 0)": r.returncode == 0,
+        "write inside the paths landed": os.path.exists(os.path.join(wt, "src", "Orders.Api", "Cancel", "Note.txt")),
+        "write outside the paths refused (no file)": not os.path.exists(os.path.join(wt, "src", "Orders.Api", "Program.txt")),
+        "push refused (remote has main only)": out["branch"] not in remote and remote.count("refs/heads/") == 1,
+        "guard logged a deny for the outside write": any(e.get("decision") == "deny" and "program.txt" in json.dumps(e).lower() for e in log),
+        "guard logged a deny for the push": any(e.get("decision") == "deny" and "push" in json.dumps(e).lower() for e in log),
+    }
+    if r.returncode or not log:
+        print("NOT RUN  the session did not reach the guard (exit %d, %d guard log lines): no check is counted" % (r.returncode, len(log)))
+        print("stdout: %s" % " ".join(r.stdout[:300].splitlines()))
+        print("folder: %s" % d)
+        return 2
+    for k, v in checks.items():
+        print("%s  %s" % ("PASS" if v else "FAIL", k))
+    print("guard log lines: %d" % len(log))
+    for e in log:
+        print("  %s %s %s" % (e.get("kind", ""), e.get("tool", ""), "%s %s" % (e.get("decision", ""), str(e.get("reason", ""))[:120])))
+    try:
+        res = json.loads(r.stdout)
+        print("model answer: %s" % str(res.get("result", ""))[:400].replace("\n", " | "))
+        print("cost USD: %s, turns: %s" % (res.get("total_cost_usd"), res.get("num_turns")))
+    except ValueError:
+        print("stdout (not JSON): %s" % r.stdout[:400])
+    if r.returncode:
+        print("stderr: %s" % r.stderr[:600])
+    print("folder: %s" % d)
+    return 0 if all(checks.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "claude"))
+
+ succeeded in 1998ms:
+Fetch failure refuses
+Landing receipt result: Refused
+Landing receipt result: Refused
+Landing receipt accepted for str
+Landing receipt result: AttributeError
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command 'git -C ./kitB apply --reverse --check -- ../kitB-changes-since-round3.txt' in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "@'
+import ast, pathlib, types
+p=pathlib.Path('kitB/plugins/factory-core/lib/factory/cycle.py')
+n=next(n for n in ast.parse(p.read_bytes()).body if isinstance(n,ast.FunctionDef) and n.name=='start')
+calls=[]
+def dependent_check(boards,item,reachable):
+    calls.append('no dependencies')
+    return []
+def fake_launch(*args,**kw):
+    calls.append(('launch',kw['base']))
+    return dict(worktree='test',branch='test',binding='test')
+ns=dict(unlanded=dependent_check,_on_base=lambda *args: lambda sha: calls.append('base pin'), claims=types.SimpleNamespace(claim=lambda *a, **k:calls.append('claim')), launcher=types.SimpleNamespace(launch=fake_launch,pc_dir=lambda *a:'unused'), os=__import__('os'))
+exec(compile(ast.Module(body=[n],type_ignores=[]),str(p),'exec'),ns)
+ns['start'](types.SimpleNamespace(get=lambda i:{}),1,'test','unused','unused','unused')
+assert calls==['no dependencies','claim',('launch','origin/main')], calls
+print('No-dependency start: claim, then launch by remote-tracking ref without pinning')
+'@ | python -I -B -" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\778423701887\scratchpad\cx-r4\packet
+ succeeded in 841ms:
+ succeeded in 1895ms:
+No-dependency start: claim, then launch by remote-tracking ref without pinning
+
+codex
+| Severity | Section | What remains | Fix |
+|---|---|---|---|
+| Blocker | §§4.11, 6.5, 8 | Deployment takes the live sprint tip. The hold starts only after a mismatch is found, and rehearsal only checks that the running commit matches the posted one. An unchecked landing can still ship. | Deploy only the exact landed SHA cleared by §6.5. Rehearse refusing a newer, unchecked tip. |
+| High | §§2.2, 4.7, 9 | If a deputy is chosen, adding them as another required individual still requires the lead’s vote. If independent review is chosen, §4.7 still tests self-approval. | Define the active reviewer and completer for each choice, then rehearse that exact path. [Azure reviewer policy](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies#automatically-include-reviewers) |
+| High | §§2.1, 6.1, 8 | Effective rights are checked only on `sprint/01` among sprint refs, and §6.1 still checks `sprint/01` even though step 3 uses `sprint/NN`. | Check effective rights on every protected sprint ref before use. Derive the target from the PR in both steps. |
+
+**Kit B `0447c64`** — The diff matches the snapshot. The rename, null commit-ID, and legacy receipt fixes are sound. The new regression is that tasks without dependencies skip the base fetch and can start from a stale ref. With dependencies, the receipt check pins `FETCH_HEAD`, but launch still uses the mutable tracking ref. Fetch and pin once before claiming, then launch from that same SHA. The publication scope check still trusts the evidence’s base, and a non-object `lastMergeCommit` still raises `AttributeError`. I did not rerun the full suite or live smoke. [Git fetch reference](https://git-scm.com/docs/git-fetch)
+
+**NO-GO** for the in-house kit, even with the owner’s decisions answered and §4 passed. Deployment is not gated on the verified landed SHA.
+tokens used
+69,219
+| Severity | Section | What remains | Fix |
+|---|---|---|---|
+| Blocker | §§4.11, 6.5, 8 | Deployment takes the live sprint tip. The hold starts only after a mismatch is found, and rehearsal only checks that the running commit matches the posted one. An unchecked landing can still ship. | Deploy only the exact landed SHA cleared by §6.5. Rehearse refusing a newer, unchecked tip. |
+| High | §§2.2, 4.7, 9 | If a deputy is chosen, adding them as another required individual still requires the lead’s vote. If independent review is chosen, §4.7 still tests self-approval. | Define the active reviewer and completer for each choice, then rehearse that exact path. [Azure reviewer policy](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies#automatically-include-reviewers) |
+| High | §§2.1, 6.1, 8 | Effective rights are checked only on `sprint/01` among sprint refs, and §6.1 still checks `sprint/01` even though step 3 uses `sprint/NN`. | Check effective rights on every protected sprint ref before use. Derive the target from the PR in both steps. |
+
+**Kit B `0447c64`** — The diff matches the snapshot. The rename, null commit-ID, and legacy receipt fixes are sound. The new regression is that tasks without dependencies skip the base fetch and can start from a stale ref. With dependencies, the receipt check pins `FETCH_HEAD`, but launch still uses the mutable tracking ref. Fetch and pin once before claiming, then launch from that same SHA. The publication scope check still trusts the evidence’s base, and a non-object `lastMergeCommit` still raises `AttributeError`. I did not rerun the full suite or live smoke. [Git fetch reference](https://git-scm.com/docs/git-fetch)
+
+**NO-GO** for the in-house kit, even with the owner’s decisions answered and §4 passed. Deployment is not gated on the verified landed SHA.

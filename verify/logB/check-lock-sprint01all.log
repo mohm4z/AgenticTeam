@@ -1,0 +1,37 @@
+kit check lock (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:39:00Z
+PASS L1 take_lock on a free folder returns 0 and writes the owner file
+PASS L3 when the holding shell exits, the folder and the owner file are gone
+PASS L2 a second take_lock (1 try, 1 s) returns 1, prints «waiting for Lane 1» and leaves the holder's lock alone
+PASS L4 cut_worktree takes its two locks (45 tries each: lines 493, 497), snapshots (line 498), releases the merge lock (line 499) and only then adds the worktree (line 501); cut_lane.sh and make_gate.sh call it after their «already …» exit
+PASS L5 port_locked.sh takes a third argument as the base and passes it to port_lane.sh
+PASS L6 port_lane.sh writes its «theirs» tree to merged.tree after its call of merge_trees (line 30)
+PASS L7 port_locked.sh takes its lock through take_lock (180 tries), its own loop gone, the «not taken» line and exit=9 kept
+PASS L8 the atomic mkdir of a lock is written once, in common.sh
+PASS L9 a shell that took two locks holds both, and when it exits both folders and both owner files are gone
+PASS L10 release_lock removes the lock it names (folder and owner file) and returns 0; the other stays held until the shell exits
+PASS L11 release_lock of a lock another holder took returns 1 and leaves the folder and its owner file alone
+PASS L12 cut_worktree whose merge lock another holds tries it 45 times, 20 s apart, says who holds it and returns 9 — having given its cut lock back before it returns; the holder's lock is left alone and no worktree is made
+PASS L-checks-lock a second run (one try) while the lock is held exits 9, prints the owner, writes no check log and runs no check
+PASS L-checks-lock CHECKS_LOCK_HELD=1 is no proof of holding: with a lock held by another the run still exits 9
+PASS L-checks-lock a nested run carrying the holder's exact owner text proceeds at once and leaves the holder's lock held
+PASS L-checks-lock the lock released, the same command runs the check once, exits 0 and gives its own lock back
+PASS L-checks-lock-new-work a work folder that does not exist yet is made: the run takes its lock there, runs the check once, exits 0 and gives the lock back
+PASS L-checks-lock two runners under one work folder: the second, started after the first's check began, opened no log, ran nothing and was still waiting until the first ended, then ran its check once (both exit 0)
+PASS L13 a free admission lock is taken and its owner written: pid and start of the taking process
+PASS L13b its window over, a lock whose holder still runs is not taken over: exit 1, the holder's lock and owner left alone
+PASS L13c its window over, a lock whose holder is gone is taken over and its owner is the new holder
+PASS L13d (a) a free lock is published whole — its owner the taker's line — and another call's leftover staging folder is left as it was
+PASS L13d (b) an empty lock folder is kept as it is and the call's own staging folder is gone: exit 1
+PASS L13d (c) an owner line that cannot be made: no lock published, no staging folder left, exit 1
+PASS L13e the start of a stat line is field 22 after the name, whether the name holds a space or «) »
+PASS L13e a name holding a line break gives the one real start; a stat text cut short gives none
+PASS L13e a running holder recorded with a blank start, or whose start cannot be read, keeps its lock: exit 1, its owner unchanged
+PASS L13f a lock with no owner file, and one with an empty owner, are kept as they are: exit 1, no mark
+PASS L13f a gone holder recorded as «pid=<id>» alone is taken over: exit 0, the owner the taker's
+PASS L13g two takers of one gone holder's lock: one exit 0 and one exit 1, the owner the winner's, its claim mark kept
+PASS L13g a takeover whose owner line cannot be made: exit 1, the gone owner and the other entry as they were, no temporary owner, no mark; a retry takes it over
+PASS L13h the owner replaced by a live holder's (ADMISSION_AFTER_READ): exit 1, «was taken over by another process», the live owner and the other entry kept, no mark of the taker left, the lock never moved
+PASS L13h the owner replaced by a live holder's (ADMISSION_AFTER_MARK): exit 1, «was taken over by another process», the live owner and the other entry kept, no mark of the taker left, the lock never moved
+PASS L13h the owner read again is the same line but its process alive again: exit 1, «was taken over by another process», the owner untouched, no mark left
+PASS L13i a lock that already holds its gone owner's claim mark: exit 1, the mark, the owner and the lock unchanged
+exit=0

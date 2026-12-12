@@ -1,0 +1,57 @@
+{
+ "feature": 3278,
+ "iteration": "TestTeamWork\\Sprint 07",
+ "state": "Ready",
+ "assigned_to": "mzanaty-c@zatca.gov.sa",
+ "tasks": [
+  {
+   "key": "DB",
+   "title": "Store a cancelled order: the Cancelled state and its cancelled time",
+   "acceptance": "Covers the data of AC-1: OrderState gains Cancelled; Order gains a nullable CancelledAtUtc (UTC); one migration adds the column, expand only, recorded in the migration manifest; existing rows read unchanged (a Data test).",
+   "paths": [
+    "src/Orders.Domain/Model/**",
+    "src/Orders.Data/**",
+    "tests/Orders.Domain.Tests/**",
+    "tests/Orders.Data.Tests/**"
+   ],
+   "dependency_kind": "none"
+  },
+  {
+   "key": "API",
+   "title": "Cancel an order through the API, and never ship a cancelled one",
+   "acceptance": "Covers AC-1 to AC-7: POST /api/orders/{number}/cancel with the version read; CF00003 for a shipped order; the same success for a repeat; 409 CF00001 for a stale version; 401/403/404; orders.cancel and orders.cancel.staff with the trial's users; the audit line order.cancelled; OrderDto gains canCancel and cancelledAtUtc; ship refuses a version other than the stored one; the feed lists a cancelled order as Cancelled; CancelledNeverShipsTests (GRD-CANCEL-NO-SHIP) in Orders.Api.Tests; the contract file and the storefront's generated permission codes regenerated.",
+   "paths": [
+    "src/Orders.Domain/**",
+    "src/Orders.Data/Repositories/**",
+    "src/Orders.Api/**",
+    "contracts/orders.openapi.json",
+    "tests/Orders.Api.Tests/**",
+    "tests/Orders.TestSupport/**",
+    "storefront/src/shared/api/permissionCodes.generated.ts"
+   ],
+   "dependency_kind": "data",
+   "depends_on": [
+    "DB"
+   ]
+  },
+  {
+   "key": "UI",
+   "title": "Cancel an order from the store, after one confirmation",
+   "acceptance": "Covers AC-8: the Cancel button only on orders the server marks canCancel; the question 'Cancel order {number}? This cannot be undone.'; No changes nothing; Yes cancels and the order shows Cancelled; loading, error and success states, keyboard and screen reader; the new fields in contracts/consumers/storefront.json; vitest files prove each.",
+   "paths": [
+    "storefront/src/pages/**",
+    "storefront/src/shared/api/endpoints.ts",
+    "storefront/src/shared/api/hooks/**",
+    "storefront/src/shared/api/queryKeys.ts",
+    "storefront/src/shared/api/types/**",
+    "storefront/src/shared/i18n/**",
+    "storefront/src/shared/ui/**",
+    "contracts/consumers/storefront.json"
+   ],
+   "dependency_kind": "code",
+   "depends_on": [
+    "API"
+   ]
+  }
+ ]
+}

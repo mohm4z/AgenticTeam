@@ -1,0 +1,28 @@
+# Secrets: never published
+pilot/.secrets/
+**/.credentials*
+blocked-words.txt
+appsettings*.json
+*.lic
+.env
+.env.*
+postman.settings.json
+codex/team-2026-12-10/round2.log
+
+# Third-party downloads and build output
+pilot/agent/
+node_modules/
+**/bin/Debug/
+**/bin/Release/
+obj/
+__pycache__/
+.vs/
+
+# Nested git repositories: test fixtures and pilot clones, each its own repository
+pilot/factory/
+pilot/pcs/*/orders/
+pilot/pcs/*/wt/
+verify/s01/
+verify/pwA/checks-work/
+verify/pwB/checks-work/l199-cut-apply/
+verify/pwB/checks-work/gate-kit/lanes/

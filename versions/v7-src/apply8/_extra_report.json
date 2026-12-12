@@ -1,0 +1,24 @@
+{
+ "plan_reps": [
+  [
+   "extra-plan",
+   1,
+   "For a <code>feature/*</code> or <code>bugfix/*</code> source, that check fails the validation when the evidence report's tree hash differs from the tree of the PR's source commit, or when the PR author or the latest pusher is not the item's current Assigned To, or when the evidence report's Claim generation, which the launcher adds at the push, is not the item's current one, read from the item.</li>",
+   "That check fails the validation when the evidence report's tree hash differs from the tree of the PR's source commit and, for a <code>feature/*</code>, <code>bugfix/*</code>, <code>fix/*</code> or <code>forward-port/*</code> source, when the PR author or the latest pusher is not the item's current Assigned To, or when the evidence report's Claim generation, which the launcher adds at the push, is not the item's current one, read from the item.</li>"
+  ],
+  [
+   "extra-plan",
+   2,
+   "The trusted launcher, not this hook, verifies the current Boards claim and mounts only the claimed checkout as writable. With no verified claim, the session is read-only triage.</td>",
+   "The trusted launcher, not this hook, verifies the current Boards claim, binds the session to the item's Claim generation (kept outside the worktree and re-read with an uncached GET before every allowed write and before the push) and mounts only the claimed checkout as writable. With no verified claim, the session is read-only triage.</td>"
+  ],
+  [
+   "extra-plan",
+   3,
+   "No signed-in company browser profile.</td></tr>",
+   "No signed-in company browser profile.</td></tr>\n<tr><td>Figma MCP</td><td>business-analyst (read); the BA, the SA and the UI designer open the frames themselves</td><td>Read, frames by version and permission</td><td>The screen frames the stories cite, attached by version at step 3. No write.</td></tr>"
+  ]
+ ],
+ "failures": [],
+ "applied": []
+}

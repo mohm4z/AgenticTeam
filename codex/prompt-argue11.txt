@@ -1,0 +1,38 @@
+Re-argue version 3.9 (round 13) of the model, 3D map and written plan of an agentic software team. Read-only: change no file.
+
+Context. A small team builds a .NET (C#) services backend and a React frontend on Azure DevOps (Boards, Repos, Pipelines, Test Plans) with Claude Code (subagents, skills as SKILL.md files, hooks, MCP servers, managed settings) and OpenAI Codex as the second model family (the critic and the cross-family reviewer). The team: 4–5 developers, 1 team lead, 1 solution architect, 1 business analyst (there is no product owner; the business owner decides), QA, UAT users, a scrum master / PM, GRC from another team. Your round 12 (./codex/codex-argue10.md) reviewed version 3.8 and found it not ready: 14 round-11 rows not closed, 7 new findings (6 High), 7 rules-file rows, no gap. The author's rulings are in ./codex/round12-rulings.md: every point accepted, two with a smaller fix (round-11 new finding 1: verify.json is attached to the PR validation run, no separate evidence store; rules row 7: UnboundedWaitTests extended, no new guard). Version 3.9 applies them. Two of your points were misses in how v3.8 was applied (prvL landed in step 13; a plan paragraph kept the old claim-generation text); v3.9 bounds every step edit to its named step and checks where each landed.
+
+What version 3.9 changed, by your round 12 numbers.
+Round 11 rows not closed:
+- R9 #1 the plan paragraph and the organisation citation rule say verify.json's digest and the claim generation go only into the publication record; the protected completion path re-reads the PR description, claim and evidence immediately before completing; a fixture edits only the description of a green PR (steps 14, 16, §6, §9).
+- R11 #1 the record is frozen and journaled at the push; after the PR opens, the launcher's status-only publisher posts it as the required status (context and issuer named) bound to the PR and its iteration, and attaches verify.json to the validation run as a protected artifact; the PR stays pending until both verify (steps 13–14, qa-verifier).
+- R9 #3/#10 the §7 table is now three decisions: change class by exact globs (baseline, risk, small, ordinary), spec materiality, and quota as its own column; new fixtures.
+- R9 #4 deploy-gate holds one protected, fail-closed manifest check before a candidate's first deployment and at every promotion; the replay shows it for rc.1, rc.2 (SIT, UAT, pre-production), rc.3 and the hotfix (steps 23, 26–29, 31, 33).
+- R9 #7 1210's published acceptance names the guard id; PR 44's merge turn records its first protected PASS; 1210's close and the Feature's require it (steps 8, 19, 21, 32).
+- R9 #8 the research identifier check moves to the * row, matched by tool and method (the Learn MCP, WebSearch, WebFetch), with fixtures for all three (§9). R9 #11 step 13's PASS comes from the protected runner's direct invocation; ./verify is never admissible. R9 #17 every candidate's items and merges; each production receipt carries the build manifest and envelope ids; the incident records detection, the dated restoration signal and both receipt ids (steps 31, 33, digest).
+- R10 #5 step 5's hook, output and step 6's packet carry specs/<feature>/SPEC.md; step 7's output names it. R10 #6 the §6 GRC row and the GRC gate require the digest-bound record of unresolved findings with the officer's disposition. R10 #8 the local-work check applies on both paths (merge or disposition). R11 #5 the hunt finding is journaled before the push, posted as a blocking thread once the PR opens, and the merge gate reconciles the journal with the threads (steps 13, 14, 16). R11 #6 prvL and its edge in step 21 only. Rules row 1: stale-claim-report flags an assignee with two active claims and no recorded exception.
+New findings: #1 an immutable build manifest (source commit and Git tree as separate fields, digest, SBOM, items and merges, full-suite receipt) and, after authorization, an immutable deployment envelope (target, flags, config, window, change record), each field compared with its own source; #2 deploy-gate's protected rollback mode under the rollback authorization, rehearsed in pre-production (step 28); #3 PR 37's design attestation, claim-bound, docs/* included in the claimed-branch checks; #4 each guard's applicability predicate in the approved manifest, not-applicable derived from the diff; #5 PR 58 and PR 61 run their row-4 hunt, quota deferral only for ordinary items; #6 publish stops on a dropped child with a live claim, open PR or landed work; #7 the writer has no Learn MCP, web search or fetch; §12 records the writer as the one exception with a narrowed outbound leg.
+The rules files: organisation 43 lines, 30 rules (the sync commit carries the item id; the hunt journal; the verify.json citation exception); project template 43 lines, 26 rules (DES-8 adds a review holder for wrappers; DAT-4 splits literals from other environment values; RUN-6 matches ./verify by hash); 23 guards (ApiContractTests, UnboundedWaitTests, RulesFilesAgreeTests fixtures sharpened); the seven path rules unchanged.
+
+Files (read these; nothing else in the folder is part of the review):
+- ./src/data.js: the model (ROOMS, PEOPLE, AGENTS, INST, HATS, SKILLS, TOOLS, HOOKS, STEPS, WHATIF, PILOT).
+- ./src/app.js: only what reads AGENTS, INST, HATS or SKILLS, and what reads a step's act and e.
+- ./src/shell.html: the version label only.
+- ./Agentic-Factory-Plan.html: the written plan, regenerated from the model; read §6, §7, §9, §10, §11, §12 and §16 (the record's first two rows) closely, the rest for contradictions.
+- ./prev/data.js and ./prev/plan.html: version 3.8, to diff against.
+- ./codex/codex-argue10.md and ./codex/round12-rulings.md: your round 12 and the rulings, to check each against v3.9.
+
+Argue, and report only real problems:
+1. Round 12 closure: for each of your 14 round-11 rows, 7 new findings and 7 rules-file rows, is it closed in v3.9 as the ruling says? Are the two smaller fixes enough? Report only the ones not closed or closed wrongly.
+2. New defects the fixes made: a fix that contradicts another section, a new mechanism with no owner, a claim the operating sections do not deliver, a count that does not match (43/30, 43/26, 23 guards, 7 path rules, 36 instances, 10 agents). Check the build manifest and the deployment envelope against every step that writes or reads them, the three routing decisions against every step that routes, and §12's exception against the writer's actual tools.
+3. The rules files: does each holder actually hold its rule; does each stated failing observation make its guard fail; is anything in the organisation file still a sentence where a control is needed.
+4. Fidelity: contradictions between data.js, app.js and the plan; anything v3.9 broke that v3.8 got right (diff against ./prev).
+If v3.9 is ready for a pilot, say so plainly; do not invent findings to fill the tables.
+
+Output, in English, markdown:
+- one line: Ready / Not ready, and why;
+- "Round 12 not closed": a table of at most 15 rows: Round 12 item | What is still wrong | Fix;
+- "New findings": a table of at most 15 rows: # | Severity (High/Medium/Low) | Where (file and the key, section or function) | Problem | Fix (concrete);
+- "The rules files": a table of at most 8 rows: Rule or line | Move / drop / add / reword | To where | Why, or "none";
+- "Still missing": a numbered list, each one line, with where it goes, or "none".
+Severity means: High = wrong behaviour or a misleading claim a team would act on; Medium = a gap a reader would notice; Low = polish. Do not restate what is fine.

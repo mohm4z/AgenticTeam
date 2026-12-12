@@ -1,0 +1,44 @@
+Re-argue version 3.7 (round 11) of the model, 3D map and written plan of an agentic software team. Read-only: change no file.
+
+Context. A small team builds a .NET (C#) services backend and a React frontend on Azure DevOps (Boards, Repos, Pipelines, Test Plans) with Claude Code (subagents, skills as SKILL.md files, hooks, MCP servers, managed settings) and OpenAI Codex as the second model family (the critic and the cross-family reviewer). The team: 4–5 developers, 1 team lead, 1 solution architect, 1 business analyst (there is no product owner; the business owner decides), QA, UAT users, a scrum master / PM, GRC from another team. Your round 10 (./codex/codex-argue8.md) reviewed version 3.6 and found it not ready: 13 round-9 items not closed, 8 new findings (6 High), 8 rules-file rows, 1 gap. The author's rulings are in ./codex/round10-rulings.md: every point accepted, one with a smaller fix (new finding #7). Version 3.7 applies them.
+
+What version 3.7 changed, by your round 10 numbers.
+Round 9 items not closed:
+- #1/A5 the evidence report is frozen after the final runs and verify.json attests its digest; at the push the launcher writes a separate publication record (both digests and the claim generation), validated against the PR description again after an edit; the protected check reads the claim generation from it (AGENTS.qa-verifier, step 14, §2).
+- #2 step 13's text names the three outcomes; the lead's pr-reviewer gets its own packet (the diff, the spec and the acceptance; no hunt findings, no prior verdict) and records its verdict before it sees the dispositions (AGENTS.pr-reviewer).
+- #3 one decision table in the launcher routes the spec review, the argue, the hunt and a deferral by risk tag, small-path match and quota, published with fixtures; step 6 and WHATIF "Codex refuses" point to it.
+- #4 the protected full-suite check is required on the integration PR and every release promotion, with its run id and tree; an equal tree reuses an existing protected pass, never a local run (steps 22, 29, 33).
+- #5 publish reuses a child equal to its intended payload and recorded revision and stops on one that differs, for a reviewed amendment (step 8).
+- #7 the SA's guard list is in PR 37's sign-off (step 7); step 8 creates a writer task per pending guard; a guard is pending until its first protected pass (§12).
+- #8 PreToolUse checks each outbound MCP or web call's actual arguments against the identifier list; the prompt guard no longer checks identifiers (§9, factory-research).
+- #9 each supported client and runtime is qualified with a file replaced between scan and insertion, a timeout and a scanner failure; insertion stays on only where the client consumes the scanned snapshot (§9).
+- #10 the launcher resolves each stage's model policy for every invocation, direct starts included, and records the model id returned; step 11 separates the scout from the spec model.
+- #11 ./verify dispatches to the pinned factory release CI runs; the developer cards list claim, release and pr-prep; publish stays the lead's.
+- #13 one holder table covers all 26 rule ids (§10); RulesFilesAgreeTests checks catalogue membership only for guard-held ids; RUN-6 and SCR-2 added.
+- #14 §9's SubagentStop row follows HOOKS and names the artifact_type field; #15 webapp-testing is defined only in factory-react, migration-gate only in factory-release, the §11 tree and the §15 rollout list every pack; #16 the models of steps 21 and 30; #17 the digest follows deployments through their release manifests, links incidents to deployment receipts and restoration events, and counts by deployment id.
+New findings:
+- #1 the protected runner compares the guards it executed, and their outcomes, with an approved manifest (GuardManifestCheck); #2 every fixture states what the guard observes; #3 a RetirementCheck for CON-1; #4 RUN-2 and RUN-3 restore job idempotency (JobDuplicateDeliveryTests) and the explicit failure state; #5 the Feature baseline is specs/<feature>/SPEC.md and each lane's specs/<feature>/tasks/<item-id>/SPEC.md; #6 fp-check gains "unresolved"; #7 the BA's tools text names its drafting and domain-check profiles; #8 retention-cleanup removes a worktree only after a merge or a recorded salvage or discard.
+The rules files: the organisation file is 43 lines and 30 rules (one active item unless the lead's exception is recorded; staged paths, item ids in commits and PR title checked; the stages that need another model family named; small fixes in scope only; the fix-round count in the launcher's journal); the project template is 43 lines with 26 rules (CON-2 and CON-4 clauses held by review, DAT-2 by the generator check, DAT-4 scoped, DES-8 and RUN-5 fixtures); 24 guards; the seven path rules printed in §10 with patterns, owners, rule ids and a matching and a non-matching path.
+Still missing: the hunt pilot's second reader and its comparison (§15).
+
+Files (read these; nothing else in the folder is part of the review):
+- ./src/data.js: the model (ROOMS, PEOPLE, AGENTS, INST, HATS, SKILLS, TOOLS, HOOKS, STEPS, WHATIF, PILOT).
+- ./src/app.js: only what reads AGENTS, INST, HATS or SKILLS.
+- ./src/shell.html: the version label only.
+- ./Agentic-Factory-Plan.html: the written plan, regenerated from the model; read §2, §9, §10, §11, §12, §15 and §16 (the record's first two rows) closely, the rest for contradictions.
+- ./prev/data.js and ./prev/plan.html: version 3.6, to diff against.
+- ./codex/codex-argue8.md and ./codex/round10-rulings.md: your round 10 and the rulings, to check each against v3.7.
+
+Argue, and report only real problems:
+1. Round 10 closure: for each of your 13 round-9 rows, 8 new findings, 8 rules-file rows and the gap, is it closed in v3.7 as the ruling says? Is the smaller fix for #7 enough? Report only the ones not closed or closed wrongly.
+2. New defects the fixes made: a fix that contradicts another section, a new mechanism with no owner, a claim the operating sections do not deliver, a count that does not match (43/30, 43/26, 24 guards, 7 path rules, 36 instances, 10 agents).
+3. The rules files: does each holder in the holder table actually hold its rule; is the 24-guard catalogue complete for the template, and does each stated failing observation really make its guard fail; does each path rule's pattern match its matching path and not its non-matching one; is anything in the organisation file still a sentence where a control is needed.
+4. Fidelity: contradictions between data.js, app.js and the plan; anything v3.7 broke that v3.6 got right (diff against ./prev).
+
+Output, in English, markdown:
+- one line: Ready / Not ready, and why;
+- "Round 10 not closed": a table of at most 15 rows: Round 10 item | What is still wrong | Fix;
+- "New findings": a table of at most 15 rows: # | Severity (High/Medium/Low) | Where (file and the key, section or function) | Problem | Fix (concrete);
+- "The rules files": a table of at most 8 rows: Rule or line | Move / drop / add / reword | To where | Why, or "none";
+- "Still missing": a numbered list, each one line, with where it goes, or "none".
+Severity means: High = wrong behaviour or a misleading claim a team would act on; Medium = a gap a reader would notice; Low = polish. Do not restate what is fine.

@@ -1,0 +1,10 @@
+{
+  "violations": [],
+  "directives": [
+    {
+      "file": "src/A.tsx",
+      "directive": "eslint-disable-line react-hooks/exhaustive-deps",
+      "count": 1
+    }
+  ]
+}

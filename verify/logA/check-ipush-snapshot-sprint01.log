@@ -1,0 +1,20 @@
+kit check ipush-snapshot (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T22:16:31Z
+PASS P1 a snapshot asks the CR branch and its four helpers once each (status=all), and writes one object — at (UTC, to the second), the branch, and per target the newest pull request: main completed #121, development active #125 from its helper, testing abandoned #131 (the higher id on an equal time), qa none — exit 0, nothing else beside it, no credential anywhere
+PASS P1b the snapshot's line names each target's status and id, and the first lookup's timeout is the whole 30 seconds
+PASS P2 a lookup Azure DevOps refuses (HTTP 500) at the third of five lookups: exit 1, one stderr line «SNAPSHOT FAILED …», the previous PRS.json's bytes as they were and no temporary file, nothing on stdout, no credential
+PASS P3 a dead network (URLError) at the third of five lookups: exit 1, one stderr line «SNAPSHOT FAILED …», the previous PRS.json's bytes as they were and no temporary file, nothing on stdout, no credential
+PASS P4 lookups of 8 seconds each: the fifth is never asked (30 seconds passed after four), each lookup's timeout is what is left (30, 22, 14, 6), exit 1 naming the 30-second deadline, the previous PRS.json's bytes as they were
+PASS P4b a deadline that passes during the fifth lookup writes nothing either: exit 1, the previous bytes as they were
+PASS P4c with no previous file, a failed snapshot leaves none
+PASS P5 a branch that is not CRs/CR-<n> or sprint/NN is refused before any lookup, nothing written
+PASS P6 the ipush-to-main-branches skill calls the snapshot on two lines (the end of /ipush-to-main-branches and the next-branch step), each stopped at 30 seconds and followed by its own sentence when it fails
+PASS P6.1 the skill's line 1 with a helper that fails: it ends with exit 0 and says the snapshot failed, so its caller goes on (a hang only through the line's timeout); the previous PRS.json's bytes as they were
+PASS P6.2 the skill's line 2 with a helper that fails: it ends with exit 0 and says the snapshot failed, so its caller goes on (a hang only through the line's timeout); the previous PRS.json's bytes as they were
+PASS P6.1 the skill's line 1 with a helper that hangs: it ends with exit 0 and says the snapshot failed, so its caller goes on (a hang only through the line's timeout); the previous PRS.json's bytes as they were
+PASS P6.2 the skill's line 2 with a helper that hangs: it ends with exit 0 and says the snapshot failed, so its caller goes on (a hang only through the line's timeout); the previous PRS.json's bytes as they were
+PASS P7 the plain ipush skill pushes the current branch and names no pull-request helper, and the helper lives only beside the skill that uses it
+SNAPSHOT F:\ZatProj\ClaudeCode\AgenticTeam\verify\pwA\checks-work\ipush-snapshot\p8\PRS.json - main none, development none, testing none, qa none
+PASS P8 sprint branch: cmd_snapshot accepts sprint/01 and the file's branch is sprint/01
+PASS P8b 'sprint/01\n' is refused: the snapshot names the branch it must be, and no PRS.json is written
+PASS P8b 'CRs/CR-162\n' is refused: the snapshot names the branch it must be, and no PRS.json is written
+exit=0

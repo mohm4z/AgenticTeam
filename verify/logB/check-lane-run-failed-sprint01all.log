@@ -1,0 +1,32 @@
+kit check lane-run-failed (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:51:08Z
+PASS F3 the free hunt stopped on a missing input: no Sonnet hunt, the result's failed is [hunt], seats.hunt is the line, the refute and merge-in-gate are still asked
+PASS F4 both hunters answered: failed is []
+PASS F5 small: failed is [], skipped is [hunt, refute], no seat is read
+PASS F6 no SEAT line at all (the script died): failed is [], seats.hunt null, no Sonnet hunt — the log is Claude's to read — and the run goes on
+PASS S1 an agent of any stage — private-git, code, verify, hunt, refute, merge-in-gate — that comes back without its state line: the run ends there with { stoppedAt: that stage, round, why, answer }, asks no later stage and gives no report
+PASS S2 the same for a fix: { stoppedAt: fix, round 1 }, and no verify after it
+PASS S3 a merge command that fails — port_locked.sh printed exit=1, and run_wait.sh's «script-exit=0» is not read as its success: { stoppedAt: merge-in-gate } naming port_locked.sh, the log as the answer, no report
+PASS S4 a merge whose script ended exit=0 and whose state line was not written (verify_port.py not clean): { stoppedAt: merge-in-gate }, why says the merge is not proved; the job's second command runs export_hunt_patches.sh, verify_port.py on the gate into logs/verify-port-r0.log, then the state command — in that order
+PASS S5 a «standing» that is not the run's own: the refuter's true with nothing standing, a small run's verifier's true on a clean verdict, a full run's verifier that stores one at all — each ends the run at that stage, named, with no merge
+PASS S6 a log of a finished stage that is gone: { refused: missing log <its path> } and no other agent is asked; a state that was not read (no object, a stage that is none, a text) is refused the same way
+PASS S7 a small run started on a state that goes on at hunt is refused: a small run has no hunt
+PASS S8a an answer that is an empty text, holds no «lane-state=» line, or is a JSON object reaching the run as it is: refused «the lane's state was not read», no other agent
+PASS S8b a «lane-state=» line with nothing after it, and a whole line followed by a cut one (the earlier does not stand in), are refused; a whole line after another whole one is the one taken (a restart at verify asks no private-git job)
+PASS S8c a state lane_state.py could not print is refused «the lane's state was not read», no other agent: an extra key, a round above the ceiling or as text, a lost «last», a round that does not follow the stage, a bad or report-keyed entry, fix rounds before any code, a later entry round, a sentence in «missing», a private-git state with a line, a state with no private-git or code line, D4's state with private-git in round 1 (the same state with it in round 0 goes on at hunt), a code line at code
+PASS S8d a report with no merge behind it is refused with R4's sentence — lane 411's state, and the same after a merge of an earlier round — while one after the second fix (row 3238), with its verify and refute of that round, is accepted and asks no stage; without fix r2, or with fix r1, R4's sentence for round 2; a missing or empty verify of round 2 the verify refusal naming report, a missing, earlier or listless refute the refute refusal
+PASS S8d2 (row 3238) a report after the second fix with a blocking verify r2 and a refute r2 that left the verifier's item standing is accepted: it goes on at report, asks no stage; a refute r2 with an empty list judged no verifier item and is refused for its missing refute
+PASS S8d3 a state at merge-in-gate whose kept refute gives the verifier's item «refuted» as the text «false»: refused, no fix and no merge-in-gate agent
+PASS S8d4 a state at merge-in-gate whose verify r0 is the counts form (one note, one blocking item): a kept refute judging one whole index within the total merges once; one judging an index past the total, two indexes, an index of 1.5 or none is refused, no merge
+PASS S8d5 a state at merge-in-gate after a last-resort hunt of round 0 with a clean verify and a stale refute r0 that leaves an in-scope finding standing: not refused, merge-in-gate asked once, no finding taken from the stale refute
+PASS S8e the last «spec=» line counts, CRLF ends and all: an earlier exit=0 after which exit=1 was printed stops the run at check-status
+PASS S8f the last «main=» line counts: an earlier MAIN OK before MAIN BEHIND 2 stops the run, and an earlier spec=exit=1 before exit=0 does not
+PASS S8g an answer with no «main=» line, a blank one, or one that is none of MAIN OK, MAIN BEHIND n and MAIN UNKNOWN stops the run at check-status — on a fresh start that passed its spec and on a restart
+PASS S8h a spec line with a trailing space, or with a line separator the checker never prints before exit=0, admits nothing: the run stops at check-status
+PASS S8i a state at merge-in-gate with no verify of its round, one with no refute, one at hunt with no verify, and the state of lane 937 (a verify that does not match, a refute that left both verifier items standing): the first three refused with the verify and refute sentences, the last with «while something stands in round 1»; one agent each
+PASS S8j a verify of the round whose data is null or holds no verdict is no verify (the refusal for merge-in-gate in round 1); one with a verdict of the schema's enum lets the merge-in-gate agent be asked
+PASS S8k a refute of the round that is null, holds no list, or a list with an item that has no verdict is no refute: the refusal for merge-in-gate in round 1, one agent each; an empty list lets the merge-in-gate agent be asked
+PASS S8l a full run at merge-in-gate with a matching verify and no refute: a hunt whose «lastResort» is the text «false» is refused for the missing refute, one agent; one whose «lastResort» is true lets the merge-in-gate agent be asked
+PASS S8m a start at report after a merge of its round whose refute items are nulls (read --brief's placeholders): the run reports the merge — no throw, no refusal, nothing left for the register, one agent
+PASS S8n a report after the second fix with a merge-in-gate line of round 0 in its state: accepted, and its port says merge-in-gate was skipped after 2 fix rounds — never «merged by an earlier start»
+all checks passed
+exit=0

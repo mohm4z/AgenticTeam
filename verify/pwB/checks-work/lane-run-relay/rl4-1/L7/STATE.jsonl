@@ -1,0 +1,7 @@
+{"at": "2026-12-10T21:47:44Z", "stage": "private-git", "round": 0, "data": {"worktree": "X:/lanes/L7", "work": "X:/work/L7"}}
+{"at": "2026-12-10T21:47:53Z", "stage": "code", "round": 0, "data": null}
+{"at": "2026-12-10T21:48:03Z", "stage": "code", "round": 0, "data": null}
+{"at": "2026-12-10T21:48:11Z", "stage": "verify", "round": 0, "data": {"lane": 7, "claimsChecked": 1, "verdict": "matches", "missingFromReport": [], "discrepancies": []}}
+{"at": "2026-12-10T21:48:14Z", "stage": "hunt", "round": 0, "data": {"seat": "SEAT hunt answered=2 asked=2 :: glm=answered(120s) ; qwen=answered(200s)"}}
+{"at": "2026-12-10T21:48:24Z", "stage": "refute", "round": 0, "data": {"items": [], "standing": false}}
+{"at": "2026-12-10T21:48:29Z", "stage": "merge-in-gate", "round": 0, "data": {"gate": "GATE9"}}

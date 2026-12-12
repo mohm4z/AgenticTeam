@@ -1,0 +1,10 @@
+kit check l199-cut-apply (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:51:10Z
+PASS A1 an empty patch is skipped: apply_patch returns 0 and prints nothing
+PASS A2 a text that is no diff is still applied, and refused: 1 and «baseline patch did not apply»
+PASS A3 an absent patch file is an error, never an empty patch: 1 and «baseline patch is missing»
+PASS A4 the tree is unchanged (0 changed paths)
+PASS A5 a root .gitattributes that turns env/*.yaml to -text, with an LF file under it: the cut reproduces the source's tree
+PASS A6 a new env/.gitattributes that turns *.yaml to -text, with an LF file under it: the cut reproduces the source's tree
+PASS A7 a patch that changes only the .gitattributes: applied, the cut reproduces the source's tree
+PASS A8 a patch that touches no .gitattributes: applied, the cut reproduces the source's tree
+exit=0

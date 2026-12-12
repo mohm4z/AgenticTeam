@@ -1,0 +1,241 @@
+"""The launcher: it binds a session only to a claim this PC holds, refuses hook settings that miss a hook or fail open, keeps the
+binding outside the worktree, stops a session whose claim moved, and freezes the publication record at the person's push."""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import _util
+from factory import boards as B
+from factory import binding as BND
+from factory import claims, launcher, verify
+
+
+def git(cwd, *a):
+    return subprocess.run(["git"] + list(a), cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+class LauncherTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = _util.tempdir(self, "factory-launch-")
+        self.origin = os.path.join(self.dir, "origin.git")
+        git(self.dir, "init", "-q", "--bare", "-b", "main", self.origin)
+        self.repo = os.path.join(self.dir, "repo")
+        git(self.dir, "clone", "-q", self.origin, self.repo)
+        git(self.repo, "config", "user.email", "t@t"); git(self.repo, "config", "user.name", "t")
+        with open(os.path.join(self.repo, ".gitignore"), "w") as f:
+            f.write(".verify/\n")
+        with open(os.path.join(_util.FIXTURES, "factory.json")) as src, open(os.path.join(self.repo, "factory.json"), "w") as dst:
+            dst.write(src.read())
+        git(self.repo, "add", "-A"); git(self.repo, "commit", "-qm", "base"); git(self.repo, "push", "-q", "origin", "HEAD:main")
+        self.pcs = os.path.join(self.dir, "pcs")
+        self.bpath = os.path.join(self.dir, "boards.json")
+        self.boards = B.FakeBoards(self.bpath)
+        self.spec = "fake:" + self.bpath
+        self.item = self.boards.create("Task", {"System.Title": "Cancel endpoint", "System.State": "Ready",
+                                                B.FIELD_PATHS: "src/Orders.Api/Cancel/**\ntests/Orders.Api.Tests/Cancel/**"})["id"]
+
+    def claim(self, pc="dev1"):
+        return claims.claim(self.boards, self.item, pc, record_dir=os.path.join(launcher.pc_dir(self.pcs, pc), "claims"))
+
+    def launch(self, pc="dev1", **kw):
+        return launcher.launch(self.item, pc, "coder", self.pcs, self.repo, self.spec, dry_run=True, **kw)
+
+    def test_a_named_old_binary_is_probed_before_anything_is_prepared(self):
+        self.claim()
+        old = os.path.join(self.dir, "old-claude.cmd")
+        with open(old, "w") as f:
+            f.write("@echo 2.1.300 (Claude Code)" + os.linesep)
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            launcher.launch(self.item, "dev1", "coder", self.pcs, self.repo, self.spec, dry_run=False, claude=old)
+        self.assertIn("older than", str(cm.exception))
+        self.assertFalse(os.path.exists(os.path.join(launcher.pc_dir(self.pcs, "dev1"), "bindings")))
+
+    def test_no_claim_record_refused(self):
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            self.launch()
+        self.assertIn("no claim record", str(cm.exception))
+
+    def test_claim_held_elsewhere_refused(self):
+        self.claim("dev1")
+        claims.reassign(self.boards, self.item, "dev2")
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            self.launch("dev1")
+        self.assertIn("dev2", str(cm.exception))
+
+    def test_item_without_paths_refused(self):
+        it = self.boards.get(self.item)
+        self.boards.update(self.item, {B.FIELD_PATHS: ""}, it["rev"])
+        self.claim()
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            self.launch()
+        self.assertIn("lists no paths", str(cm.exception))
+
+    def test_settings_missing_a_hook_or_failing_open_refused(self):
+        self.claim()
+        with open(os.path.join(_util.ROOT, "tools", "hooks", "kit-hooks.json")) as f:
+            hooks = json.load(f)
+        bad1 = json.loads(json.dumps(hooks)); del bad1["hooks"]["Stop"]
+        bad2 = json.loads(json.dumps(hooks)); bad2["hooks"]["PreToolUse"][0]["hooks"][0].pop("onFailure")
+        bad3 = json.loads(json.dumps(hooks)); bad3["hooks"]["PreToolUse"][0]["matcher"] = "Edit|Bash"
+        for bad, words in ((bad1, "Stop hook is missing"), (bad2, "does not fail closed"), (bad3, "every tool")):
+            p = os.path.join(self.dir, "hooks-bad.json")
+            with open(p, "w") as f:
+                json.dump(bad, f)
+            with self.subTest(words=words):
+                with self.assertRaises(launcher.LaunchRefused) as cm:
+                    self.launch(hooks_file=p)
+                self.assertIn(words, str(cm.exception))
+
+    def test_a_base_that_is_not_a_remote_branch_refused(self):
+        self.claim()
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            self.launch(base="main")
+        self.assertIn("origin/<branch>", str(cm.exception))
+
+    def test_a_design_launch_works_on_the_items_docs_branch(self):
+        # Step 5: the SA's docs session is bound to its item and works on docs/<item>-<slug>, where the contract may be written.
+        self.claim()
+        out = launcher.launch(self.item, "dev1", "solution-architect", self.pcs, self.repo, self.spec, dry_run=True)
+        self.assertTrue(out["branch"].startswith("docs/%d-cancel-endpoint" % self.item))
+        self.assertEqual(BND.load(out["binding"])["branch"], out["branch"])
+
+    def test_launch_binds_outside_the_worktree(self):
+        self.claim()
+        out = self.launch()
+        self.assertTrue(out["branch"].startswith("feature/%d-cancel-endpoint" % self.item))
+        b = BND.load(out["binding"])
+        self.assertIsNone(_rel(out["binding"], b["worktree"]))
+        self.assertIsNone(_rel(b["state_dir"], b["worktree"]))
+        self.assertEqual(b["paths"], ["src/Orders.Api/Cancel/**", "tests/Orders.Api.Tests/Cancel/**"])
+        self.assertIn("--settings", out["command"])
+        self.assertIn("PowerShell", out["command"])
+        with open(os.path.join(b["state_dir"], "settings.json")) as f:
+            self.assertNotIn("${CLAUDE_PLUGIN_ROOT}", f.read())
+
+    def test_watch_stops_the_session_when_the_claim_moves(self):
+        self.claim()
+        out = self.launch()
+        b = BND.load(out["binding"])
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        with open(os.path.join(b["state_dir"], "pid"), "w") as f:
+            f.write(str(proc.pid))
+        self.assertIsNone(launcher.watch_once(out["binding"]))
+        self.claim()                                                  # a repeat claim moves the generation
+        self.assertIn("generation", launcher.watch_once(out["binding"]))
+        self.assertIsNotNone(proc.wait(timeout=20))
+        self.assertTrue(BND.revoked(b))
+
+    def test_push_refuses_a_change_outside_the_items_paths(self):
+        self.claim()
+        out = self.launch()
+        wt = out["worktree"]
+        git(wt, "config", "user.email", "t@t"); git(wt, "config", "user.name", "t")
+        os.makedirs(os.path.join(wt, "docs"))
+        with open(os.path.join(wt, "docs", "Outside.md"), "w") as f:
+            f.write("outside the item's paths")
+        git(wt, "add", "docs/Outside.md"); git(wt, "commit", "-qm", "a file outside")
+        b = BND.load(out["binding"])
+        verify.run(wt, b["base_sha"], runner=lambda argv, cwd: (0, "Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1"))
+        with open(os.path.join(wt, ".verify", "report.md"), "w", encoding="utf-8") as f:
+            f.write("RESULT: done\n")
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            launcher.push(out["binding"])
+        self.assertIn("leaves the item's paths", str(cm.exception))
+        self.assertIn("docs/Outside.md", str(cm.exception))
+        self.assertNotIn("refs/heads/" + out["branch"], git(self.origin, "show-ref"))
+
+    def test_the_worktree_starts_from_the_pinned_commit_not_the_moving_ref(self):
+        self.claim()
+        pinned = git(self.repo, "rev-parse", "origin/main")
+        git(self.repo, "update-ref", "refs/remotes/origin/main", git(self.repo, "commit-tree", "-p", pinned, "-m", "moved",
+                                                                     git(self.repo, "rev-parse", pinned + "^{tree}")))
+        out = self.launch(base_commit=pinned)
+        self.assertEqual(git(out["worktree"], "rev-parse", "HEAD"), pinned)
+        self.assertEqual(BND.load(out["binding"])["base_sha"], pinned)
+
+    def test_a_repeat_start_records_the_base_its_kept_worktree_contains(self):
+        self.claim()
+        first = self.launch()
+        old = BND.load(first["binding"])["base_sha"]
+        newer = git(self.repo, "commit-tree", "-p", old, "-m", "moved", git(self.repo, "rev-parse", old + "^{tree}"))
+        git(self.repo, "update-ref", "refs/remotes/origin/main", newer)
+        again = self.launch(base_commit=newer)
+        self.assertEqual(again["worktree"], first["worktree"])
+        self.assertEqual(BND.load(again["binding"])["base_sha"], old)
+
+    def test_push_refuses_evidence_whose_base_would_narrow_the_scope(self):
+        self.claim()
+        out = self.launch()
+        wt = out["worktree"]
+        os.makedirs(os.path.join(wt, "docs"))
+        with open(os.path.join(wt, "docs", "Outside.md"), "w") as f:
+            f.write("outside the item's paths")
+        git(wt, "config", "user.email", "t@t"); git(wt, "config", "user.name", "t")
+        git(wt, "add", "docs/Outside.md"); git(wt, "commit", "-qm", "a file outside")
+        forged = git(wt, "rev-parse", "HEAD")                    # a diff against HEAD itself would show nothing
+        verify.run(wt, forged, runner=lambda argv, cwd: (0, "Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1"))
+        with open(os.path.join(wt, ".verify", "report.md"), "w", encoding="utf-8") as f:
+            f.write("RESULT: done\n")
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            launcher.push(out["binding"])
+        self.assertIn("is not a commit of", str(cm.exception))
+        verify.run(wt, "origin/main", runner=lambda argv, cwd: (0, "Passed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1"))
+        with self.assertRaises(launcher.LaunchRefused) as named:     # a ref name would be resolved again later
+            launcher.push(out["binding"])
+        self.assertIn("names no commit id", str(named.exception))
+
+    def test_a_rename_counts_both_its_sides_as_changed(self):
+        from factory import gitutil
+        git(self.repo, "mv", "factory.json", "moved.json"); git(self.repo, "commit", "-qm", "rename")
+        changed = gitutil.changed_files(self.repo, "HEAD~1")
+        self.assertIn("factory.json", changed)
+        self.assertIn("moved.json", changed)
+
+    def test_push_freezes_the_record_and_refuses_stale_evidence(self):
+        self.claim()
+        out = self.launch()
+        wt = out["worktree"]
+        os.makedirs(os.path.join(wt, "src", "Orders.Api", "Cancel"))
+        with open(os.path.join(wt, "src", "Orders.Api", "Cancel", "A.cs"), "w") as f:
+            f.write("class A {}")
+        git(wt, "config", "user.email", "t@t"); git(wt, "config", "user.name", "t")
+        git(wt, "add", "-A"); git(wt, "commit", "-qm", "cancel endpoint")
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            launcher.push(out["binding"])
+        self.assertIn("no evidence", str(cm.exception))
+        b = BND.load(out["binding"])
+        verify.run(wt, b["base_sha"], runner=lambda argv, cwd: (0, "Passed!  - Failed: 0, Passed: 2, Skipped: 0, Total: 2"))
+        with open(os.path.join(wt, "src", "Orders.Api", "Cancel", "A.cs"), "a") as f:
+            f.write("// after verify")
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            launcher.push(out["binding"])
+        self.assertIn("verify again", str(cm.exception))
+        git(wt, "checkout", "--", ".")
+        with self.assertRaises(launcher.LaunchRefused) as cm:
+            launcher.push(out["binding"])
+        self.assertIn("no report", str(cm.exception))
+        with open(os.path.join(wt, ".verify", "report.md"), "w", encoding="utf-8") as f:
+            f.write("RESULT: done\n")
+        rec = launcher.push(out["binding"])
+        self.assertEqual(rec["head"], git(wt, "rev-parse", "HEAD"))
+        self.assertEqual(git(self.origin, "rev-parse", "refs/heads/" + rec["branch"]), rec["head"])
+        self.assertEqual(rec["verify_digest"], verify.digest(wt))
+        with open(os.path.join(wt, ".verify", "report.md"), "rb") as f:
+            self.assertEqual(rec["report_digest"], hashlib.sha256(f.read()).hexdigest())
+        self.assertEqual((rec["target"], b["repo_name"]), ("refs/heads/main", "origin"))
+        self.claim("dev1")                                            # the claim moves: no push on the old binding
+        with self.assertRaises(launcher.LaunchRefused):
+            launcher.push(out["binding"])
+
+
+def _rel(path, root):
+    from factory.paths import relative
+    return relative(path, root)
+
+
+if __name__ == "__main__":
+    unittest.main()

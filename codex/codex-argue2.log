@@ -1,0 +1,168 @@
+OpenAI Codex v0.167.0-alpha.3.2
+--------
+workdir: F:\ZatProj\ClaudeCode\AgenticTeam\codex
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a254cc-0500-7ff2-a8d7-871ceb4a22bf
+--------
+user
+Round 2 of a design argument. Do not use any tool, do not read or write any file; print your answer as your final message, in English, Markdown.
+
+Earlier you proposed a "federated agentic factory" for a 3-4 developer team (each dev on own PC with Claude Code + Codex CLI, Azure DevOps as the only control plane, .NET microservices + React). Your key positions: no 17-agent company; specialists are "hats on the same work item"; product owner, domain expert and lead/merger are HUMAN authorities with agents only drafting; Read/Build/Review/Draft tool profiles enforced by permissions; atomic revision-tested claim; branch work/AB-<id>-slug; human-controlled serial merge order with revalidation; at most 2 debate rounds, critic blind to proposer rationale; one primary session + at most one independent model review per item; team package in a dedicated factory repo, pinned.
+
+Research since then (sourced) found:
+R1. Claude Code subagents (.claude/agents/*.md, frontmatter: tools, model, permissionMode, skills, hooks) run with clean context; they can now nest up to 3 levels. "Agent teams" exist but are experimental/off by default; -p and SDK sessions never spawn them.
+R2. Claude Code plugins bundle agents+skills+hooks+MCP; a marketplace can be any git repo; pin by ref+sha or version; org managed settings enabledPlugins/extraKnownMarketplaces force-enable and users cannot disable; strictKnownMarketplaces restricts sources.
+R3. PreToolUse blocks only on exit 2 or JSON decision; a timed-out hook does NOT block unless onFailure:"block". Permission rules evaluate deny > ask > allow. Prompt/agent hooks are non-deterministic.
+R4. Claude Code reads AGENTS.md only when there is no CLAUDE.md; a CLAUDE.md that imports @AGENTS.md is the bridge.
+R5. Azure DevOps MCP: remote server (Entra auth, toolset header, read-only header) is recommended, but Claude Code needs a custom Entra app registration and Codex cannot auth to it; local stdio server works with PAT, domain filter -d, no read-only flag. Work-item PATCH supports a test op on /rev. WIP limits are soft. Azure Repos has no merge queue. Boards+Copilot coding agent works only with GitHub repos.
+R6. Anthropic: multi-agent ~15x chat tokens, most coding poorly parallelizable; Cognition 2026: works when ONE agent writes and others review in clean context. Cross-model review evidence mixed (one study recall 33.6%->57.1%, another no gain). Debate often no better than self-consistency at equal compute.
+R7. METR 2025: devs 19% slower while believing 20% faster. Package hallucination ~5% commercial models. Mutation score can be far below coverage (93% line, 59% mutation).
+
+The team lead STILL wants named role agents (architect, BA, PO, scrum master, React, .NET, integration, security, PR reviewer, debater, spec writer, domain expert, lead/merger, work-item splitter, researcher) because each developer must be able to call an expert on demand. My counter-proposal — accept, amend or reject EACH point with a reason, then give the final settled version:
+
+P1. Keep ALL named roles, but as two kinds of artefact: "writer" roles are skill packs loaded into the developer's ONE main session (react, dotnet, integration, data, spec); "judge" roles are clean-context subagents that never write source (architect-review, security-review, pr-review, critic, qa-verify, domain-check, splitter, researcher, scrum digest). PO, domain expert and lead stay human authorities; their agents only draft.
+P2. Spec-driven per Feature (Spec Kit style: constitution once per repo; spec.md, plan.md, tasks.md per Feature stored in the repo), tasks.md becomes Azure child work items via the splitter; Tasks themselves carry acceptance only, no separate spec.
+P3. The argue: Codex is the default critic (different model family) at two points only: the Feature plan, and the PR diff for risk-tagged items (contract, auth, migration, concurrency). Blind first pass, max 2 rounds, lead rules.
+P4. Distribution: a Claude Code plugin marketplace hosted as an Azure Repos git repo ("factory"), plugins per concern (core, dotnet, react, azure-devops, review), pinned by sha in the project's .claude/settings.json and enforced via managed settings on each PC; a matching Codex pack (AGENTS.md + skills) generated from the same source.
+P5. Azure DevOps access: local stdio MCP with a per-developer PAT scoped to Work Items R/W + Code R/W, domains limited to core,work-items,repositories; a PreToolUse hook denies every mutating ADO tool except via the claim/publish skills; az CLI wrapper as fallback; the lead's PC alone holds PR-complete rights.
+P6. A non-blocking AI review pipeline in Azure Pipelines (claude -p in a container, no secrets except the model key, comment-only identity, PR text treated as untrusted) posting findings; the human review stays the required vote.
+P7. Rollout: pilot one vertical slice across a service boundary with your four checks before adding more roles.
+
+Finish with a numbered list of anything you still think is wrong or missing in this plan.
+
+codex
+Keep every named expert on demand. Keep one writer per work item, one independent review when warranted, and humans in charge of product decisions, domain rules, and merges. The biggest change I’d make is to P5. A skill tells an agent how to publish. It cannot be the authority that lets the agent publish.
+
+### P1 — Amend. Keep the names, but separate the role from its authority
+
+Keep architect, BA, PO, scrum master, React, .NET, integration, security, PR reviewer, debater, spec writer, domain expert, lead/merger, work-item splitter, and researcher in the role catalog. Data and QA can be additional hats without adding more running agents.
+
+- **Writer hats** such as React, .NET, integration, data, and spec writer load into the developer’s main session. Switching hats does not change who owns the branch or writes the patch.
+- **Independent review hats** such as architect, security, PR reviewer, critic, QA, and domain check get clean context and no source-write capability. One review invocation can wear several hats. QA may run approved verification commands in an isolated environment without permission to change the proposed patch.
+- **Advisory hats** such as BA, PO, scrum digest, splitter, researcher, and lead/merger return drafts or recommendations. The splitter proposes child items but does not create them. The merger hat can prepare a merge brief but cannot complete a PR.
+
+Keep Read, Build, Review, and Draft as permission profiles. Calling a different role must not expand a session’s permissions. Clean context helps independence, but it is not a security boundary. Subagent nesting and agent teams stay off the operating path.
+
+### P2 — Accept, with one source of truth for each kind of information
+
+Keep a repo constitution and versioned `spec.md`, `plan.md`, and `tasks.md` per Feature. Approve the Feature baseline before implementation. The repo owns the agreed behavior, design, and task breakdown. Azure Boards owns assignment, state, and delivery evidence.
+
+Give each task a stable key. Its child work item carries acceptance criteria, the task key and approved spec revision, dependencies, and risk tags. It does not need a separate spec. Publishing the split must be safe to retry without creating duplicate children. When scope changes, update the Feature documents and explicitly reconcile affected open items. Don’t build a two-way sync.
+
+### P3 — Amend. Default to Codex when Claude wrote the proposal
+
+Use independent critique at Feature plan approval and on the PR diff for items tagged contract, auth, migration, or concurrency. If Codex wrote the proposal or patch, use Claude for the independent pass. Model diversity is a useful default, not evidence that the review is better.
+
+Give the critic the relevant acceptance criteria, constraints, and exact plan revision or diff. Withhold the proposer’s defense and any earlier review verdict. Cap it at an initial pass and one targeted follow-up. A materially changed plan or diff invalidates the old review. The lead decides technical disposition, while the PO and domain expert retain authority over scope and domain rules.
+
+### P4 — Amend. Pin a factory release, not five independently moving plugins
+
+Use the Azure Repos `factory` repo as the marketplace and shared release source. Keep `core`, `dotnet`, `react`, `azure-devops`, and `review` as useful packaging boundaries, but release them as one tested set. Pin the factory commit and generate the matching Codex pack from it. Use the explicit `CLAUDE.md` → `@AGENTS.md` bridge for shared repo instructions.
+
+Managed settings should enforce approved marketplace sources and plugin enablement. Don’t assume that force-enablement also proves the exact SHA loaded, or that Claude’s settings govern Codex. Verify the resolved release on a clean developer PC for both clients, including private-repo bootstrap and rollback. Keep permission controls outside repo files that a work-item branch can edit.
+
+### P5 — Reject as written. Keep the local MCP, remove broad agent write access
+
+I would not give an agent-facing MCP process a PAT with Work Items and Code write scopes and rely on a hook to make writes “skill-only.” Domain filters select tool groups, not access rights. A hook on MCP calls also cannot govern a shell or another client using the same credential.
+
+Use local stdio MCP with read-scoped credentials where needed. For the pilot, run claim and Boards publish through human-invoked commands with narrowly scoped credentials separate from the agent session. The claim command reads the item, checks that it’s claimable, and applies the assignment and state change in one PATCH with a `/rev` test. A conflict ends that claim attempt. It does not trigger an unconditional retry. Use the same narrow command path for an `az` fallback, not unrestricted CLI access. Hooks remain useful defense in depth and should fail closed where they enforce a restriction.
+
+Developers use their own Git and PR identities for `work/AB-<id>-slug`. Authorize completion through Azure Repos identities and protected-branch controls, not through possession of the lead’s PC. Give the designated merger no routine policy bypass, and document how a backup can take over without shared credentials. Test the effective permissions for an ordinary developer, the reviewer identity, and the merger.
+
+### P6 — Amend. Automate the existing review slot, not a second review
+
+Leave the AI comment pipeline out of the pilot. If it later saves reviewer time, let it fulfill the one independent PR-review slot. A `claude -p` job fits when Codex was the writer. Don’t silently add a same-family reviewer on top of the Codex pass.
+
+Run the reviewer from a protected pipeline definition. Feed it the pinned diff and necessary context as untrusted data. Don’t execute PR code or load its hooks, plugins, or MCP configuration. Separate inference from publishing so the model never receives the Azure posting credential. The publisher can comment but cannot vote or complete. Findings are advisory. Deterministic CI and the required human vote remain the gates.
+
+### P7 — Accept. Pilot the failure paths, not just the happy path
+
+Pick one vertical slice that crosses a .NET service contract and reaches React. It should exercise Feature planning, a risk-tagged PR, and merge revalidation. Use these four go/no-go checks before expanding the role catalog or automating review.
+
+1. **Ownership.** Two PCs try to claim the same item. Exactly one wins, the loser stops, and retrying publication does not duplicate child items.
+2. **Authority.** Review and draft sessions cannot modify source or Azure state. Ordinary developers and the AI publisher cannot complete a protected-branch PR.
+3. **Integration.** Advance the target branch after a PR turns green. The merger catches the stale result and validates the exact proposed merge against the new target before completing it.
+4. **Value and quality.** Record elapsed time, developer and reviewer time, and useful versus noisy AI findings against a comparable recent slice. Verify new dependencies against the approved registry, and test a broken contract or a targeted mutation to show that the tests catch a real regression. Treat one slice as a feasibility check, not proof of faster delivery.
+
+### Settled operating model
+
+Azure DevOps stays the only coordination plane. A human approves the versioned Feature baseline. The splitter drafts work and a human publishes it. A developer atomically claims one item, opens `work/AB-<id>-slug`, and uses named hats in one writing session. Independent critique is available at the Feature plan and reserved for risk-tagged diffs at the PR stage. The authorized merger serializes completion and revalidates each PR against the current target. The pinned factory release gives every PC the same role catalog without creating a standing team of agents.
+
+### Still wrong or missing
+
+1. **Abandoned-claim recovery.** Define who can release or reassign a stale claim and how they check for active work. Soft WIP limits don’t resolve ownership.
+2. **Cross-repo release order.** A serial merge process within one repo doesn’t make a provider, consumer, and migration deploy together. Put compatibility windows, deployment order, and rollback ownership in the Feature plan.
+3. **Risk-tag ownership.** Have the author propose tags and the human reviewer correct them. If the author alone controls the trigger, the changes most in need of review can miss it.
+4. **Merge handoff and backup.** Record who has the merge turn, what source and target revisions were validated, and who can take over when the lead is unavailable. Don’t rely on one person’s memory or a green badge.
+5. **Evidence for expanding.** Decide before the pilot what would justify another role or the comment pipeline. A role should cover a recurring gap, and automation should reduce review work without weakening a gate.
+tokens used
+25,739
+Keep every named expert on demand. Keep one writer per work item, one independent review when warranted, and humans in charge of product decisions, domain rules, and merges. The biggest change I’d make is to P5. A skill tells an agent how to publish. It cannot be the authority that lets the agent publish.
+
+### P1 — Amend. Keep the names, but separate the role from its authority
+
+Keep architect, BA, PO, scrum master, React, .NET, integration, security, PR reviewer, debater, spec writer, domain expert, lead/merger, work-item splitter, and researcher in the role catalog. Data and QA can be additional hats without adding more running agents.
+
+- **Writer hats** such as React, .NET, integration, data, and spec writer load into the developer’s main session. Switching hats does not change who owns the branch or writes the patch.
+- **Independent review hats** such as architect, security, PR reviewer, critic, QA, and domain check get clean context and no source-write capability. One review invocation can wear several hats. QA may run approved verification commands in an isolated environment without permission to change the proposed patch.
+- **Advisory hats** such as BA, PO, scrum digest, splitter, researcher, and lead/merger return drafts or recommendations. The splitter proposes child items but does not create them. The merger hat can prepare a merge brief but cannot complete a PR.
+
+Keep Read, Build, Review, and Draft as permission profiles. Calling a different role must not expand a session’s permissions. Clean context helps independence, but it is not a security boundary. Subagent nesting and agent teams stay off the operating path.
+
+### P2 — Accept, with one source of truth for each kind of information
+
+Keep a repo constitution and versioned `spec.md`, `plan.md`, and `tasks.md` per Feature. Approve the Feature baseline before implementation. The repo owns the agreed behavior, design, and task breakdown. Azure Boards owns assignment, state, and delivery evidence.
+
+Give each task a stable key. Its child work item carries acceptance criteria, the task key and approved spec revision, dependencies, and risk tags. It does not need a separate spec. Publishing the split must be safe to retry without creating duplicate children. When scope changes, update the Feature documents and explicitly reconcile affected open items. Don’t build a two-way sync.
+
+### P3 — Amend. Default to Codex when Claude wrote the proposal
+
+Use independent critique at Feature plan approval and on the PR diff for items tagged contract, auth, migration, or concurrency. If Codex wrote the proposal or patch, use Claude for the independent pass. Model diversity is a useful default, not evidence that the review is better.
+
+Give the critic the relevant acceptance criteria, constraints, and exact plan revision or diff. Withhold the proposer’s defense and any earlier review verdict. Cap it at an initial pass and one targeted follow-up. A materially changed plan or diff invalidates the old review. The lead decides technical disposition, while the PO and domain expert retain authority over scope and domain rules.
+
+### P4 — Amend. Pin a factory release, not five independently moving plugins
+
+Use the Azure Repos `factory` repo as the marketplace and shared release source. Keep `core`, `dotnet`, `react`, `azure-devops`, and `review` as useful packaging boundaries, but release them as one tested set. Pin the factory commit and generate the matching Codex pack from it. Use the explicit `CLAUDE.md` → `@AGENTS.md` bridge for shared repo instructions.
+
+Managed settings should enforce approved marketplace sources and plugin enablement. Don’t assume that force-enablement also proves the exact SHA loaded, or that Claude’s settings govern Codex. Verify the resolved release on a clean developer PC for both clients, including private-repo bootstrap and rollback. Keep permission controls outside repo files that a work-item branch can edit.
+
+### P5 — Reject as written. Keep the local MCP, remove broad agent write access
+
+I would not give an agent-facing MCP process a PAT with Work Items and Code write scopes and rely on a hook to make writes “skill-only.” Domain filters select tool groups, not access rights. A hook on MCP calls also cannot govern a shell or another client using the same credential.
+
+Use local stdio MCP with read-scoped credentials where needed. For the pilot, run claim and Boards publish through human-invoked commands with narrowly scoped credentials separate from the agent session. The claim command reads the item, checks that it’s claimable, and applies the assignment and state change in one PATCH with a `/rev` test. A conflict ends that claim attempt. It does not trigger an unconditional retry. Use the same narrow command path for an `az` fallback, not unrestricted CLI access. Hooks remain useful defense in depth and should fail closed where they enforce a restriction.
+
+Developers use their own Git and PR identities for `work/AB-<id>-slug`. Authorize completion through Azure Repos identities and protected-branch controls, not through possession of the lead’s PC. Give the designated merger no routine policy bypass, and document how a backup can take over without shared credentials. Test the effective permissions for an ordinary developer, the reviewer identity, and the merger.
+
+### P6 — Amend. Automate the existing review slot, not a second review
+
+Leave the AI comment pipeline out of the pilot. If it later saves reviewer time, let it fulfill the one independent PR-review slot. A `claude -p` job fits when Codex was the writer. Don’t silently add a same-family reviewer on top of the Codex pass.
+
+Run the reviewer from a protected pipeline definition. Feed it the pinned diff and necessary context as untrusted data. Don’t execute PR code or load its hooks, plugins, or MCP configuration. Separate inference from publishing so the model never receives the Azure posting credential. The publisher can comment but cannot vote or complete. Findings are advisory. Deterministic CI and the required human vote remain the gates.
+
+### P7 — Accept. Pilot the failure paths, not just the happy path
+
+Pick one vertical slice that crosses a .NET service contract and reaches React. It should exercise Feature planning, a risk-tagged PR, and merge revalidation. Use these four go/no-go checks before expanding the role catalog or automating review.
+
+1. **Ownership.** Two PCs try to claim the same item. Exactly one wins, the loser stops, and retrying publication does not duplicate child items.
+2. **Authority.** Review and draft sessions cannot modify source or Azure state. Ordinary developers and the AI publisher cannot complete a protected-branch PR.
+3. **Integration.** Advance the target branch after a PR turns green. The merger catches the stale result and validates the exact proposed merge against the new target before completing it.
+4. **Value and quality.** Record elapsed time, developer and reviewer time, and useful versus noisy AI findings against a comparable recent slice. Verify new dependencies against the approved registry, and test a broken contract or a targeted mutation to show that the tests catch a real regression. Treat one slice as a feasibility check, not proof of faster delivery.
+
+### Settled operating model
+
+Azure DevOps stays the only coordination plane. A human approves the versioned Feature baseline. The splitter drafts work and a human publishes it. A developer atomically claims one item, opens `work/AB-<id>-slug`, and uses named hats in one writing session. Independent critique is available at the Feature plan and reserved for risk-tagged diffs at the PR stage. The authorized merger serializes completion and revalidates each PR against the current target. The pinned factory release gives every PC the same role catalog without creating a standing team of agents.
+
+### Still wrong or missing
+
+1. **Abandoned-claim recovery.** Define who can release or reassign a stale claim and how they check for active work. Soft WIP limits don’t resolve ownership.
+2. **Cross-repo release order.** A serial merge process within one repo doesn’t make a provider, consumer, and migration deploy together. Put compatibility windows, deployment order, and rollback ownership in the Feature plan.
+3. **Risk-tag ownership.** Have the author propose tags and the human reviewer correct them. If the author alone controls the trigger, the changes most in need of review can miss it.
+4. **Merge handoff and backup.** Record who has the merge turn, what source and target revisions were validated, and who can take over when the lead is unavailable. Don’t rely on one person’s memory or a green badge.
+5. **Evidence for expanding.** Decide before the pilot what would justify another role or the comment pipeline. A role should cover a recurring gap, and automation should reduce review work without weakening a gate.

@@ -1,0 +1,47 @@
+kit check lane-run-rules (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T22:16:38Z
+PASS R1 the job definition: name, description, omitClaudeMd true, no model, tools or disallowedTools, body at most 1,500 characters, the five sentences verbatim in order
+PASS R1 mutant without sentence 1 fails
+PASS R1 mutant without sentence 2 fails
+PASS R1 mutant without sentence 3 fails
+PASS R1 mutant without sentence 4 fails
+PASS R1 mutant without sentence 5 fails
+PASS R1 mutant sentences 1 and 2 swapped fails
+PASS R1 mutant sentences 2 and 3 swapped fails
+PASS R1 mutant sentences 3 and 4 swapped fails
+PASS R1 mutant sentences 4 and 5 swapped fails
+PASS R1b the main session's command job: keys name, description, omitClaudeMd, tools in that order; name bayan-cmd; the description naming Azure 2120 and «Bash and Read only»; omitClaudeMd true; tools: Bash, Read; a body of at most 1,000 characters that is the six sentences in order and nothing more
+PASS R1b mutant without tools: fails
+PASS R1b mutant tools: Bash, Read, Edit fails
+PASS R1b mutant without omitClaudeMd: true fails
+PASS R1b mutant without the fourth sentence fails
+PASS R1b mutant a «: » in the description fails
+PASS R1b mutant a seventh line fails
+PASS R1b mutant the old first sentence restored fails
+PASS R1b mutant the old sixth sentence restored fails
+PASS R1c DEV-SETUP names every lane agent of the dev-pc manifest's laneAgents and says the script checks that many files
+PASS R1c mutant bayan-cmd unnamed fails
+PASS R1c mutant the count of two fails
+PASS R2/A7/A8 the worker definition: name, description, omitClaudeMd true, no model, tools or disallowedTools, an opening paragraph of at most 600 characters, every kept block byte-equal to CLAUDE.md's, kept headings in CLAUDE.md's order including the two of A7, no left-out heading
+PASS R2/A8 mutant a word changed in the copy fails
+PASS R2/A8 mutant a section deleted fails
+PASS R2/A8 mutant two sections swapped fails
+PASS R2/A8 mutant a left-out section added fails
+PASS R2/A8 mutant the register's section added fails
+PASS R2/A8 mutant a word changed in CLAUDE.md only fails
+PASS R3 the worker body is 55,000 to 78,000 characters
+PASS L1 absent and full: every call general-purpose, no preflight, prompts and options equal
+PASS L1 an unknown value is refused: exactly { refused }, no rules key, no agent asked
+PASS L2 lean: exactly one preflight, first, with the type that never exists; every other call is job for a Haiku call and worker for any other; prompts and every other option equal those of the full run
+PASS L2 lean with the free models postponed (the Sol job, the Sonnet agents): the same typing, the same other options
+PASS L3 both listed: the run goes on past the preflight
+PASS L3 one or both missing: { stopped: not loaded, rules: lean }, one call asked (the preflight), no state line
+PASS L3 a call that returns, or an unrelated message («ENOENT: file not found»): stopped could not be checked, with the message cut at 200 characters, no state line, no other agent
+PASS L3 full and absent make no preflight call
+PASS L4 absent and full give rules full; lean gives rules lean; a lean stop carries it too; an invalid value gives exactly the refusal
+PASS R8 README: the lane-run.js row names args.rules and Azure 2004, and the kit's checks name lane-run-rules.check.mjs
+PASS R8 mutant args.rules removed fails
+PASS R8 mutant Azure 2004 removed fails
+PASS R8 mutant the checks row removed fails
+PASS R8 run_checks.sh runs lane-run-rules: in its default list and in its node case
+all checks passed
+exit=0

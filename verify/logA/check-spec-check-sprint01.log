@@ -1,0 +1,179 @@
+kit check spec-check (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:58:57Z
+PASS SC1 the unfilled template fails S2 once for each of its eleven sections, no other code, and exits 1
+PASS SC2 good-v1.md, today's good.md with no marker, passes with LF, with CRLF and with CRLF and a byte-order mark: exit 0 and «spec-check: 0 failure(s)»
+PASS SC2 the committed fixtures good.md and good-min.md pass with LF, with CRLF and with a byte-order mark: exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 S1-missing (the REUSE heading renamed, so one of the eleven is missing): exit 1 with S1 alone
+PASS SC3 S1-twice (a second REUSE heading appended after RULES): exit 1 with S1 alone
+PASS SC3 S1-out-of-order (REUSE and DELETED swapped, all eleven still there once): exit 1 with S1 alone
+PASS SC3 S2-empty (the REUSE section emptied): exit 1 with S2 alone
+PASS SC3 S3-marker (an open marker in plain text inside GOAL): exit 1 with S3 alone
+PASS SC3 S3-preamble (an open marker in plain text above STORY, where no section reads it): exit 1 with S3 alone
+PASS SC3 S3-fence-in-comment (a «```» line inside an HTML comment at the end of the file, then the marker in plain text after it): exit 1 with S3 alone
+PASS SC3 S3-unclosed-comment (a «<!--» with no «-->» after it at the end of the file, then the marker in plain text after it): exit 1 with S3 alone
+PASS SC3 S3-short-fence-inside-a-longer-one (a «```» line inside a block opened with «````», which closes it in Markdown no more than it does here, then the marker in plain text after the real closer): exit 1 with S3 alone
+PASS SC3 S3-mismatched-backtick-runs (the marker between one opening backtick and a closing run of two, which closes no code span): exit 1 with S3 alone
+PASS SC3 S3-comment-opener-in-a-span (a «<!--» and a «-->» each inside an inline code span, with the marker in plain text between them): exit 1 with S3 alone
+PASS SC3 S3-tilde-fence-not-closed-by-backticks (a «~~~» block holding a «```» line, then the marker in plain text after the real closer): exit 1 with S3 alone
+PASS SC3 S4-gap (R6 and its COVERAGE row deleted, so the numbers no longer run R1…R6): exit 1 with S4 alone
+PASS SC3 S4-twice (R6 written a second time): exit 1 with S4 alone
+PASS SC3 S4-unnumbered (an unnumbered requirement at column 0): exit 1 with S4 alone
+PASS SC3 S5-vague (a requirement that says «properly» instead of a number): exit 1 with S5 alone
+PASS SC3 S5-plain (the same two words as plain prose that a code span and a quotation would have excused): exit 1 with S5 alone
+PASS SC3 S5-done-when (a DONE WHEN line that says «as needed» instead of a number): exit 1 with S5 alone
+PASS SC3 S6-no-date (the date taken out of STORY): exit 1 with S6 alone
+PASS SC3 S7-form (a CLARIFICATIONS line that is no «Q → A» line): exit 1 with S7 alone
+PASS SC3 S8-extra-row (a COVERAGE row for an R999 that REQUIREMENTS does not declare): exit 1 with S8 alone
+PASS SC3 S8-row-twice (a second COVERAGE row for R1): exit 1 with S8 alone
+PASS SC3 S8-no-row (R6 kept in REQUIREMENTS with its COVERAGE row deleted): exit 1 with S8 alone
+PASS SC3 S8-undeclared-ac (a Criterion cell naming an AC999 that STORY does not declare): exit 1 with S8 alone
+PASS SC3 S8-criterion-off-its-row (AC3 moved off R3 onto an extra R999 row, so every AC is still somewhere in the table): exit 1 with S8 alone
+PASS SC3 S8-header-twice (the COVERAGE header written a second time): exit 1 with S8 alone
+PASS SC3 S8-proof-not-a-test (a Proof cell holding a backticked name in neither of the two forms): exit 1 with S8 alone
+PASS SC3 S8-proof-unverified-short (a Proof cell «UNVERIFIED — not run», two parts instead of four): exit 1 with S8 alone
+PASS SC3 S8-proof-unverified-check-only (a Proof cell «UNVERIFIED — check», with nothing after it): exit 1 with S8 alone
+PASS SC3 S8-proof-blank-check (an UNVERIFIED Proof whose check is blank): exit 1 with S8 alone
+PASS SC3 S8-proof-blank-why (an UNVERIFIED Proof whose reason is blank): exit 1 with S8 alone
+PASS SC3 S8-proof-blank-substitute (an UNVERIFIED Proof whose substitute is blank): exit 1 with S8 alone
+PASS SC3 S8-proof-blank-part-behind-a-test (a Proof naming a test and then an UNVERIFIED entry whose reason is blank): exit 1 with S8 alone
+PASS SC3 S8-proof-second-unverified-entry (a Proof holding two UNVERIFIED entries, the second with a blank reason): exit 1 with S8 alone
+PASS SC3 S9-before-first-slice (R1 moved above the first slice heading): exit 1 with S9 alone
+PASS SC3 S9-no-checkpoint (the Checkpoint line of slice 2 deleted): exit 1 with S9 alone
+PASS SC3 S9-gap (the second slice numbered 3): exit 1 with S9 alone
+PASS SC3 S9-no-slices (the two slice headings and their Checkpoint lines deleted, leaving 7 requirement numbers ungrouped): exit 1 with S9 alone
+PASS SC3 S9-blank-checkpoint (the first slice's Checkpoint command made of spaces alone inside its backticks): exit 1 with S9 alone
+PASS SC3 S3-indented-fence (the marker between two «~~~» lines indented by four spaces, which Markdown does not read as a fence): exit 1 with S3 alone
+PASS SC3 S3-escaped-backticks (the marker between two backslash-escaped backticks, which are literal backticks and open no span): exit 1 with S3 alone
+PASS SC3 S3-backslash-ending-a-span (the marker after a code span whose content ends in a backslash, which escapes nothing inside a span): exit 1 with S3 alone
+PASS SC3 S8-entry-cut-at-the-dash (a Proof naming a test and then an UNVERIFIED entry cut after its dash, with no part at all): exit 1 with S8 alone
+PASS SC3 S9-slice-without-a-name (the first slice heading left as «### Slice 1», without the name R10 asks for): exit 1 with S9 alone
+PASS SC3 S10-subheading-missing (the «### Pattern» subheading and its line deleted): exit 1 with S10 alone
+PASS SC3 S10-subheadings-swapped («### Pattern» and «### Edge cases» swapped, all seven still there once): exit 1 with S10 alone
+PASS SC3 S10-locations-empty (the three location lines deleted, leaving «### Locations» with nothing under it): exit 1 with S10 alone
+PASS SC3 S10-none-without-why («### Do not» holding «none —» with nothing after the dash): exit 1 with S10 alone
+PASS SC3 S10-edge-table-without-header (the edge-case table's header line deleted, its rows left): exit 1 with S10 alone
+PASS SC3 S10-location-without-excerpt (one of the two locations that are not new left without its excerpt): exit 1 with S10 alone
+PASS SC3 S10-ranges-disagree (the first location's range changed to 2-4, its excerpt left at 2-3): exit 1 with S10 alone
+PASS SC3 S10-malformed-anchor (the last excerpt's anchor written without its range end, the first left valid): exit 1 with S10 alone
+PASS SC3 S10-empty-signature-block («### Signatures» holding only an empty fenced block, no signature in it): exit 1 with S10 alone
+PASS SC3 S10-blank-signature-block («### Signatures» holding only a fenced block of blank lines): exit 1 with S10 alone
+PASS SC3 S10-none-beside-a-block («### Do not» holding its «none — <why>» line and a fenced block of text after it): exit 1 with S10 alone
+PASS SC3 S10-none-beside-an-empty-block («### Do not» holding its «none — <why>» line and an empty fenced block after it): exit 1 with S10 alone
+PASS SC3 S11-one-character (one character of the first excerpt changed): exit 1 with S11 alone
+PASS SC3 S11-range-past-the-end (the last location and its excerpt both made 5-9, past the file's last line): exit 1 with S11 alone
+PASS SC3 S11-no-such-file (the last location and its excerpt both naming a file that does not exist): exit 1 with S11 alone
+PASS SC3 S3-span (the same marker above STORY, inside an inline code span): exit 0
+PASS SC3 S3-double-span (the same marker above STORY, inside a code span of two backticks): exit 0
+PASS SC3 S3-span-holding-a-shorter-run (the same marker inside a span of one backtick whose content holds a run of two, which closes nothing): exit 0
+PASS SC3 S3-span-opening-a-line (the same marker after a line that opens with an inline code span of three backticks, which is no fence): exit 0
+PASS SC3 S8-proof-test-named-after-unverified (a Proof naming a test whose case name holds the words of an UNVERIFIED entry): exit 0
+PASS SC3 S3-marker-in-a-comment-holding-a-fence (the same marker inside an HTML comment that also holds a «```» line): exit 0
+PASS SC3 S3-longer-fence-closing-a-shorter-one (the same marker inside a block opened with «```» and closed with «````», which Markdown allows): exit 0
+PASS SC3 S3-tilde-fence (the same marker above STORY, inside a «~~~» fenced block, which Markdown allows beside «```»): exit 0
+PASS SC3 S3-fence (the same marker above STORY, inside a fenced code block): exit 0
+PASS SC3 S3-comment (the same marker above STORY, inside an HTML comment): exit 0
+PASS SC3 S5-letter-outside-ascii (a vague word carrying a letter of another script before it, so it is part of a longer token and not a word): exit 0
+PASS SC3 S5-quote-across-a-line (a vague word inside a "…" quotation that is broken across a line, as a hard-wrapped paragraph breaks one): exit 0
+PASS SC3 S5-span-and-quote (the two words of S5-plain, one inside a code span and one inside a «…» quotation): exit 0
+PASS SC3 S4-unordered (the requirement numbers grouped out of ascending order across the two slices): exit 0
+PASS SC3 S8-other-tables (a fixture table and a paragraph of their own before the coverage table the header opens): exit 0
+PASS SC3 S8-proof-test-and-entry (a Proof naming a test and then a complete UNVERIFIED entry, its four parts filled): exit 0
+PASS SC3 S8-proof-escaped-pipe (a Proof naming a test whose case name holds an escaped pipe): exit 0
+PASS SC3 S8-proof-two-unverified-entries (a Proof holding two complete UNVERIFIED entries, each with its four parts): exit 0
+PASS SC3 S8-proof-forms (the three Proof forms side by side — Class.Method, <file> › <case> and a complete UNVERIFIED entry): exit 0
+PASS SC3 S9-slices-under-six (the short fixture's two requirements grouped in one slice, although six or fewer need none): exit 0
+PASS SC3 S12-header-missing (the Tests table's header written «Asserts», so the header is there no time): exit 1 with S12 alone
+PASS SC3 S12-header-twice (the Tests table's header written a second time inside COVERAGE): exit 1 with S12 alone
+PASS SC3 S12-row-cells (the last Tests row with three cells instead of four): exit 1 with S12 alone
+PASS SC3 S12-test-cell (the first Tests row's Test cell without its backticks): exit 1 with S12 alone
+PASS SC3 S12-no-row (the Tests row of Nothing.Seventh deleted, its Proof left): exit 1 with S12 alone
+PASS SC3 S12-two-rows (the Tests row of Nothing.Fourth written twice): exit 1 with S12 alone
+PASS SC3 S12-orphan-row (a Tests row for Nothing.Extra, which no Proof cell names): exit 1 with S12 alone
+PASS SC3 S12-empty-cell (the Arrange cell of the first Tests row made of a dash alone): exit 1 with S12 alone
+PASS SC3 S12-assert-without-code (the Assert cell of the first Tests row in plain text, with no inline code): exit 1 with S12 alone
+PASS SC3 S13-tag-missing (the row that begins with the tag [exists] deleted): exit 1 with S13 alone
+PASS SC3 S13-na-without-why (the Expected cell of the [blank] row made «n/a» alone): exit 1 with S13 alone
+PASS SC3 S13-blank-expected (the Expected cell of the [empty] row left blank): exit 1 with S13 alone
+PASS SC3 S13-na-with-a-test (the [empty] row answered «n/a — <why>» but with a test in its Test cell): exit 1 with S13 alone
+PASS SC3 S10-none-in-template-2 (the Edge cases table replaced by a «none — <why>» line, which only a spec before template 2 may hold): exit 1 with S10 alone
+PASS SC3 S12-no-test-named (every Proof cell an UNVERIFIED entry and the Tests table absent, so no test is named): exit 0
+PASS SC3 S12-test-named-twice (Nothing.First named by the Proof of R1 and of R4, with one Tests row for it and none for Nothing.Fourth): exit 0
+PASS SC3 S12-escaped-pipe (a test whose case name holds an escaped pipe, named in R4's Proof and in its Tests row): exit 0
+PASS SC3 S13-na-with-its-why (the [blank] row answered «n/a — <why>» with «—» in its Test cell (good.md's own form)): exit 0
+PASS SC3 S12-no-marker (good.md without its marker line and without its Tests table, so it is a spec before template 2): exit 0
+PASS SC3 V3-S14-version (good-v3.md with only its marker number changed from 3 to 4, «### Baseline» left in place): exit 1 with {'S14': 1} alone
+PASS SC3 V3-first-marker (good.md with a version-4 marker on the line before its version-2 marker): exit 1 with {'S14': 1} alone
+PASS SC3 V3-S13-five-tags (good-v3.md without its five rows tagged [concurrent] to [stale]): exit 1 with {'S13': 5} alone
+PASS SC3 V3-S17-missing-row (good-v3.md without the Baseline row of P2): exit 1 with {'S17': 1} alone
+PASS SC3 V3-S15-no-proof (good-v3.md without its «### Proof» subsection and table, its Gate checks and Baseline left): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S15-checkpoint (good-v3.md with only the pipe Checkpoint's last character changed): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S15-no-conditions (good-v3.md without its numbered DONE WHEN lines, both subsections left): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S15-unnamed (good-v3.md with one numbered DONE WHEN line naming no P id): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S16-no-gate (good-v3.md without its «### Gate checks» subsection): exit 1 with {'S16': 1} alone
+PASS SC3 V3-S18-untagged (good-v3.md with [code] removed from the FILES bullet of a path Locations names): exit 1 with {'S18': 1} alone
+PASS SC3 V3-S18-location (good-v3.md with the FILES bullet of a path Locations names removed): exit 1 with {'S18': 1} alone
+PASS SC3 V3-S19-vague (good-v3.md with the word «works» outside the inline code of one Assert cell): exit 1 with {'S19': 1} alone
+PASS SC3 V3-S20-ruling (good-v3.md with an AMENDMENTS section holding a ruling with no «weighed:» and no «checked:»): exit 1 with {'S20': 1} alone
+PASS SC3 V3-S20-not-a-ruling (good-v3.md with an AMENDMENTS line «- Aone …» that is no ruling's id): exit 1 with {'S20': 1} alone
+PASS SC3 V2-baseline (good.md with a «### Baseline» subheading after «### Do not», which a version-2 spec does not have): exit 1 with {'S10': 1} alone
+PASS SC3 V3-S14-long-version (good-v3.md with its marker naming a number of 21 digits, written whole in the failure): exit 1 with {'S14': 1} alone
+PASS SC3 V3-S15-header-after (good-v3.md with a wrong header opening the Proof table and the right one after it in the same table): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S15-blank-row (good-v3.md with an all-blank row added to the Proof table): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S15-continuation (good-v3.md whose second numbered DONE WHEN line names its P id on a continuation line only): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S15-after-subsection (good-v3.md with its numbered DONE WHEN lines moved under a «### Notes» after Gate checks): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S16-second-table (good-v3.md with a Gate checks table and a second table of another header under it): exit 1 with {'S16': 1} alone
+PASS SC3 V3-S16-none-fence (good-v3.md with a fenced block beside its Gate checks «none — <why>» line): exit 1 with {'S16': 1} alone
+PASS SC3 V3-S17-second-table (good-v3.md with a second table of another header under its Baseline table): exit 1 with {'S17': 1} alone
+PASS SC3 V3-S17-blank-row (good-v3.md with an all-blank row added to the Baseline table): exit 1 with {'S17': 1} alone
+PASS SC3 V3-S17-none-no-why (good-v3.md with its Baseline table replaced by «none —» with no why): exit 1 with {'S17': 1} alone
+PASS SC3 V3-S18-no-closing (good-v3.md without the closing hands-off line of FILES): exit 1 with {'S18': 1} alone
+PASS SC3 V3-S18-two-closing (good-v3.md with the closing hands-off line of FILES written twice): exit 1 with {'S18': 1} alone
+PASS SC3 V3-S18-fence (good-v3.md with a fenced block among the FILES bullets): exit 1 with {'S18': 1} alone
+PASS SC3 V3-S18-location-no-reason (good-v3.md with a Locations line naming a path without its why and that path's FILES bullet removed): exit 1 with {'S18': 1} alone
+PASS SC3 V3-S19-hyphen (good-v3.md with «expected-count» outside the inline code of one Assert cell): exit 1 with {'S19': 1} alone
+PASS SC3 V3-S20-empty-weighed (good-v3.md with a ruling whose «weighed:» holds no text): exit 1 with {'S20': 1} alone
+PASS SC3 V3-S20-unchecked (good-v3.md with a ruling that writes «unchecked:» in place of «checked:»): exit 1 with {'S20': 1} alone
+PASS SC3 V3-S20-checked-in-code (good-v3.md with a ruling whose only «checked:» stands inside an inline code span): exit 1 with {'S20': 1} alone
+PASS SC3 V3-S14-huge-version (good-v3.md with its marker naming a number of 5000 digits, past Python's limit for int()): exit 1 with {'S14': 1} alone
+PASS SC3 V3-S15-short-separator (good-v3.md with the Proof table's separator row of one cell under a header of four): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S16-short-separator (good-v3.md with a Gate checks table whose separator row has one cell under a header of two): exit 1 with {'S16': 1} alone
+PASS SC3 V3-S17-short-separator (good-v3.md with the Baseline table's separator row of one cell under a header of three): exit 1 with {'S17': 1} alone
+PASS SC3 V3-S16-prose-after-table (good-v3.md with a Gate checks table followed by a line of prose): exit 1 with {'S16': 1} alone
+PASS SC3 V3-S17-prose-after-table (good-v3.md with its Baseline table followed by a line of prose): exit 1 with {'S17': 1} alone
+PASS SC3 V3-S16-none-no-spaces (good-v3.md with its Gate checks line written «none—<why>», no space beside the dash): exit 1 with {'S16': 1} alone
+PASS SC3 V3-S17-duplicate-without-proof (good-v3.md without its Proof subsection and with its Baseline row of P1 written twice): exit 1 with {'S15': 1, 'S17': 1} alone
+PASS SC3 V3-S15-proof-suffix (good-v3.md with its «### Proof» heading written «### Proof draft»): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S16-gate-suffix (good-v3.md with its «### Gate checks» heading written «### Gate checks draft»): exit 1 with {'S16': 1} alone
+PASS SC3 V3-S15-range (good-v3.md with a numbered DONE WHEN line naming «P2-P99», P99 absent from the Proof table): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S20-stray-tick (good-v3.md with its ruling's checked span closed by two backticks after one opening): exit 1 with {'S20': 1} alone
+PASS SC3 V3-S20-bare-id (good-v3.md with a line «- A9» alone after its ruling A9): exit 1 with {'S20': 2} alone
+PASS SC3 V3-S10-baseline-suffix (good-v3.md with its «### Baseline» heading written «### Baseline draft»): exit 1 with {'S10': 2} alone
+PASS SC3 V3-S20-weighed-glued (good-v3.md with a ruling whose «weighed:» touches its inline code, no space between): exit 1 with {'S20': 1} alone
+PASS SC3 V3-S20-checked-glued (good-v3.md with a ruling whose «checked:» touches its inline code, no space between): exit 1 with {'S20': 1} alone
+PASS SC3 V1-escaped-backslash-marker (good-v1.md with two backslashes before a backticked clarification marker, read as the baseline reads it): exit 1 with {'S3': 1} alone
+PASS SC3 V2-escaped-backslash-marker (good.md with two backslashes before a backticked clarification marker, read as the baseline reads it): exit 1 with {'S3': 1} alone
+PASS SC3 V3-S20-tab-weighed (good-v3.md with a ruling whose «weighed:» holds a tab and spaces alone): exit 1 with {'S20': 1} alone
+PASS SC3 V3-S15-blank-command (good-v3.md with a P3 whose Command cell is one inline code span holding one space): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S19-comment-between-spans (good-v3.md with an Assert cell holding an escaped backslash, a span holding «<!--», the word «works» and a span holding «-->»): exit 1 with {'S19': 1} alone
+PASS SC3 V3-S20-weighed-twice (good-v3.md with a ruling whose first «weighed:» holds only the second «weighed:» label): exit 1 with {'S20': 1} alone
+PASS SC3 V3-S15-second-header (good-v3.md with a second Proof header and separator row after P2, in the same table): exit 1 with {'S15': 1} alone
+PASS SC3 V3-S15-indented-table (good-v3.md with its four Proof table lines indented by four spaces, a code block in Markdown): exit 1 with {'S15': 1} alone
+PASS SC3 V3-ok good-v3.md with LF and with CRLF: exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-double-backticks (good-v3.md with a P3 whose Command cell is one span of two backticks holding a backtick): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-checkpoint-example (good-v3.md with a «Checkpoint:» example line before its first slice): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-double-backtick-log (good-v3.md with P1's Log cell written as one span of two backticks): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-double-backtick-checkpoint (good-v3.md whose slice 2 Checkpoint and P2 Command are the same span of two backticks holding a backtick): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-double-backtick-citation (good-v3.md with its ruling's checked span written with two backticks on each side): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-symbolic-weighed (good-v3.md with a ruling whose «weighed:» names its other option as inline code alone): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-escaped-backslash (good-v3.md with an Assert cell whose «works» stands in a code span after an escaped backslash): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-escaped-tick-span (good-v3.md with an Assert cell whose «works» stands in the code span the second of two backticks opens, the first escaped): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-checked-in-prose (good-v3.md with a ruling that writes «checked:» in its prose before its «weighed:» and its «checked:» field): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V3-ok-level-one-heading (good-v3.md with a «# Appendix» heading and a «- Notes» bullet after its AMENDMENTS): exit 0 and «spec-check: 0 failure(s)»
+PASS SC3 V2-frames-done (good.md with its DONE WHEN holding only «### Proof» and «### Gate checks»): exit 0 with no failure, no S2
+PASS SC3 V2-frames-context (good.md with its CONTEXT holding only «### Baseline»): exit 1 with {'S10': 8}, no S2
+PASS SC3 V1-noncanonical-marker good-v1.md and two copies with a marker spelling its number «02» and «+2»: exit 0, the copies' output equal to the unmarked one's
+PASS SC3 V3-version-number (no marker, the markers 2 and 3, and one of 5000 digits): the numbers 1, 2, 3 and that number, each an int
+PASS SC3 S11-crlf-and-trailing-spaces (the excerpt file written with CRLF line ends and trailing spaces and tabs on every line): exit 0
+PASS SC-root a spec whose excerpt matches only the gate's file: exit 1 with an S11 mismatch without --root, exit 0 with --root <gate>
+PASS SC4 no argument, two arguments, --root with no value or a root that is not a folder, and a file that is not there: exit 2 each, with no «spec-check:» line and the exact reason on stderr
+spec-check check: PASS (0 failed)
+exit=0

@@ -1,0 +1,34 @@
+You are reviewing a finished plan. Round 3 of an argue between you (Codex) and Claude. Read-only: change no file.
+
+CONTEXT
+A team of 3-4 developers, each on their own PC with Claude Code (and Codex as a second model), will start a NEW project:
+.NET (C#) microservices backend + React frontend, Azure DevOps (Repos, Boards, Pipelines, PRs) as the only shared place.
+One lead reviews and merges. The plan designs the agentic AI setup: role agents, skills, hooks, rules, plugins, MCP,
+the per-task pipeline, multi-PC coordination, argue/critic, guardrails, cost, rollout. It must fit any project.
+
+In round 1 you critiqued the design (your answer: codex/codex-design.md). In round 2 you ruled on Claude's 7 proposals
+(codex/codex-argue2.md): accepted 2, amended 4, rejected 1 (P5: agents never hold an Azure write PAT; a human-typed
+`factory` CLI holds the write credential). Claude then wrote the plan: Agent-Factory-Plan file below.
+
+FILES (in the working directory)
+- Agentic-Factory-Plan.html  <- THE ARTIFACT UNDER REVIEW (data is in JS arrays ROSTER, PIPE, SKILLS etc.; read them)
+- codex/codex-design.md, codex/codex-argue2.md  <- what you said before
+- reports/Multi agent AI dev team.md  <- the sourced research behind it
+
+REVIEW TASK — be blunt, specific, and cite the section / array entry / line of the HTML for each point:
+1. FIDELITY: does the plan say what rounds 1-2 agreed? List every place it contradicts, weakens or omits an agreed point
+   (especially P5 read-only agents + human-typed factory CLI, one writer per item, blind critic of another model family,
+   max 2 rounds, lead rules, serial merge with revalidation, AI review pipeline deferred, pinned plugin release).
+2. INTERNAL CONSISTENCY: roster vs pipeline vs hooks vs skills vs guardrails vs rollout — a role, hook, skill, tool or
+   permission named in one place and missing, different or contradicted in another.
+3. CORRECTNESS of Claude Code / Codex / Azure DevOps facts: hook events and blocking semantics, subagent frontmatter,
+   SKILL.md, plugins/marketplaces/managed settings, AGENTS.md vs CLAUDE.md, Azure DevOps MCP auth, work-item rev test,
+   branch policies, no merge queue in Azure Repos. Flag anything wrong or overstated; say "UNVERIFIED" where you cannot check.
+4. GAPS that would make the pilot fail in the first two weeks (onboarding a PC, secrets, cost overrun, a stuck claim,
+   a broken plugin release, conflicting migrations between services, contract changes between services, the lead away).
+5. OVER-ENGINEERING: anything a 3-4 person team should drop or defer from Phase 0-1.
+
+OUTPUT (markdown):
+- Verdict in 2 lines: ready for the pilot / ready with fixes / not ready.
+- A table: # | Severity (High/Medium/Low) | Where (section + entry) | Problem | Exact fix (the text to write).
+- At most 25 rows, highest severity first. No praise, no restating the plan.

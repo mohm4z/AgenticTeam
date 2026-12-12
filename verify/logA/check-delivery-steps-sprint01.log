@@ -1,0 +1,71 @@
+kit check delivery-steps (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:47:52Z
+PASS D1
+PASS D1b
+PASS D21
+PASS D2
+PASS D3
+PASS D4
+PASS D4b
+PASS D5
+PASS D6
+PASS D7
+PASS D8
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D9a
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D9b
+warning: in the working copy of 'ignored.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D9c
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D9d
+warning: in the working copy of 'a.txt', LF will be replaced by CRLF the next time Git touches it
+PASS D10
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D10b
+warning: in the working copy of 'docs/DATA-DICTIONARY.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/Bayan.Data/Migrations/café.sql', LF will be replaced by CRLF the next time Git touches it
+PASS D11
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D12
+warning: in the working copy of 'ignored.txt', LF will be replaced by CRLF the next time Git touches it
+PASS D12b
+PASS D12c
+PASS D13
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D14
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D14-ancestor
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D14-tip
+PASS D14-parser
+PASS D15
+PASS D15b
+PASS D16a
+PASS D16b
+PASS D16c
+PASS D17
+PASS D18a
+PASS D18b
+PASS D18c
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D18d
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+PASS D19
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/later.md', LF will be replaced by CRLF the next time Git touches it
+PASS D20a
+warning: in the working copy of 'docs/new.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/later.md', LF will be replaced by CRLF the next time Git touches it
+PASS D20b
+PASS D21a
+PASS D21b
+PASS D21c
+PASS D21d
+PASS D21e
+PASS D21f
+PASS D21g
+PASS D21h
+PASS D21i
+48 PASS, 0 FAIL
+exit=0

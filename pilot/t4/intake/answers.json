@@ -1,0 +1,18 @@
+{
+  "_note": "The business owner's rulings on the story's open points, in order. Played by Claude in the trial (TRIAL-PLAN §3), logged as played.",
+  "role": "Business Owner (played)",
+  "date": "2026-12-10",
+  "priority": 2,
+  "answers": [
+    {"q": "Does cancelling an order also return the customer's money?", "a": "No. Refunds stay with support, by hand, as today; a refund is a non-goal of this Feature."},
+    {"q": "Is a partly shipped order in scope?", "a": "No. The product ships an order whole; partial shipment is out of scope."},
+    {"q": "May shop staff cancel an order for a customer?", "a": "Yes, staff holding a staff cancel permission may cancel any Placed order for a customer."},
+    {"q": "How does the product know an order is the signed-in customer's?", "a": "The order's customer name equals the signed-in user's name. Repeated names are a known limit, accepted for now."},
+    {"q": "What does a second cancel of a cancelled order answer?", "a": "The same success: a double click or a retry is harmless."},
+    {"q": "Is the customer asked to confirm before cancelling?", "a": "Yes, one confirmation step: \"Cancel order O-1001? This cannot be undone.\""},
+    {"q": "May a cancelled order be restored?", "a": "No. The customer places a new order."},
+    {"q": "Does the customer give a reason?", "a": "No reason is asked."},
+    {"q": "How does the warehouse learn of a cancel?", "a": "The order stays in the warehouse feed with the state Cancelled; the warehouse stops it on its next read."},
+    {"q": "What is today's baseline for the goal?", "a": "Measured from the release; the goal's numbers are set after one month."}
+  ]
+}

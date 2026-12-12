@@ -1,0 +1,6 @@
+⎯⎯ Unhandled Error ⎯⎯
+Error: [vitest-pool]: Failed to start forks worker for test files G:/gate8/frontend/bayan-web/src/f05.test.ts.
+
+ Test Files  5 passed (5)
+      Tests  5 passed (5)
+     Errors  1 error

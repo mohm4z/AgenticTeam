@@ -1,0 +1,12 @@
+Subject: let customers cancel orders
+
+Hi team,
+
+We get too many calls from customers who want to cancel an order they just placed. Please let them cancel it themselves from the store, as long as it was not dispatched yet. Once it is dispatched it is too late, they have to call us.
+
+Also our support people should be able to cancel an order for a customer who calls.
+
+Very important: the warehouse must never dispatch an order that was cancelled.
+
+Thanks,
+Operations

@@ -1,0 +1,1 @@
+REFUSED: GROQ_API_URL is not a local address

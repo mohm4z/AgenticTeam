@@ -1,0 +1,174 @@
+"""factory doctor: is this PC ready for the cycle? One line per check — ok, warn or FAIL — with what was found and the fix.
+
+Run it once on a new PC and again whenever something refuses. It never prints a token: the env file's keys are named, their
+values are not. It reaches Azure once (the pinned project, read-only) and runs the guard's own hook entry point twice with an
+unbound event, so a hook that cannot start on this PC shows here and not in the middle of a session.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+from . import launcher
+
+OK, WARN, FAIL = "ok", "warn", "FAIL"
+ENV_KEYS = ("AZDO_ORG", "AZDO_PROJECT", "AZDO_PAT")
+MIN_PYTHON = (3, 12)
+MIN_DOTNET = 10
+MIN_NODE = 20
+
+
+def _version(cmd, run):
+    try:
+        out = run(cmd, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    m = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", (out.stdout or "") + (out.stderr or ""))
+    return tuple(int(x or 0) for x in m.groups()) if m else None
+
+
+def check_python():
+    v = sys.version_info[:3]
+    ok = v >= MIN_PYTHON
+    return OK if ok else FAIL, "Python %s" % ".".join(map(str, v)), None if ok else "install Python %d.%d or later" % MIN_PYTHON
+
+
+def check_tool(name, cmd, minimum_major, fix, run=subprocess.run, required=True):
+    v = _version(cmd, run)
+    if v is None:
+        return FAIL if required else WARN, "%s not found" % name, fix
+    if v[0] < minimum_major:
+        return FAIL if required else WARN, "%s %s" % (name, ".".join(map(str, v))), fix
+    return OK, "%s %s" % (name, ".".join(map(str, v))), None
+
+
+def check_claude(run=subprocess.run, find=None):
+    try:
+        path, v = (find or launcher.find_claude)()
+    except launcher.LaunchRefused as e:
+        return FAIL, str(e), "install the native Claude Code (irm https://claude.ai/install.ps1 | iex), or set %s" % launcher.CLAUDE_ENV
+    try:
+        r = run([path, "auth", "status"], capture_output=True, text=True, timeout=60)
+        out = r.stdout or "{}"
+        signed_in = not getattr(r, "returncode", 0) and bool(json.loads(out[out.find("{"):] or "{}").get("loggedIn"))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        signed_in = False
+    found = "Claude Code %s at %s" % (".".join(map(str, v)), path)
+    return (OK, found + ", signed in", None) if signed_in else (FAIL, found + ", not signed in", "run claude once and sign in")
+
+
+def check_env_file():
+    path = os.environ.get("FACTORY_ENV")
+    if not path:
+        return FAIL, "FACTORY_ENV is not set", "set FACTORY_ENV to your token file (docs/dev-cycle.md §1)"
+    if not os.path.exists(path):
+        return FAIL, "FACTORY_ENV names a missing file", "create it with %s" % ", ".join(ENV_KEYS)
+    keys = set()
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if "=" in line and not line.lstrip().startswith("#") and line.split("=", 1)[1].strip():
+                keys.add(line.split("=", 1)[0].strip())
+    missing = [k for k in ENV_KEYS if k not in keys]
+    if missing:
+        return FAIL, "the token file lacks %s" % ", ".join(missing), "add the missing keys (values are never printed)"
+    return OK, "token file has %s" % ", ".join(ENV_KEYS), None
+
+
+def check_pcs():
+    root = os.environ.get("FACTORY_PCS")
+    if not root:
+        return FAIL, "FACTORY_PCS is not set", "set FACTORY_PCS to your work folder (docs/dev-cycle.md §1)"
+    if not os.path.isdir(root):
+        return FAIL, "FACTORY_PCS names a missing folder", "create it, then clone the product into <it>/<pc>/<repo>"
+    return OK, "work folder exists", None
+
+
+def check_azure(call=None):
+    try:
+        if call is None:
+            from . import azdo
+            call = azdo.call
+            project = azdo.PROJECT
+        else:
+            project = "p"
+        status, _ = call("GET", "projects/%s" % project, org_level=True)
+    except Exception as e:                 # a refusal names no token: the client never puts one in its messages
+        return FAIL, "Azure not reached (%s)" % str(e)[:80], "check the token's scopes and the org/project names"
+    if status == 200:
+        return OK, "Azure accepts the token for the pinned project", None
+    return FAIL, "Azure answered HTTP %s" % status, "a 401/203 is a refused token: make a new one with the three scopes"
+
+
+def check_git_config(run=subprocess.run):
+    def get(key):
+        try:
+            return (run(["git", "config", "--global", "--get", key], capture_output=True, text=True, timeout=30).stdout or "").strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    problems = []
+    if not get("credential.helper"):
+        problems.append("no credential helper (pushes will ask for a password)")
+    if os.name == "nt" and get("core.longpaths").lower() != "true":
+        problems.append("core.longpaths is off (deep worktree paths fail on Windows)")
+    if problems:
+        return WARN, "; ".join(problems), "git config --global credential.helper manager; git config --global core.longpaths true"
+    return OK, "git credential helper and long paths set", None
+
+
+def check_hooks(run=subprocess.run):
+    """Renders the hook settings and runs the guard's entry point as Claude Code would, unbound: a write must be refused and
+    a prompt carrying a token-shaped string blocked."""
+    try:
+        launcher.render_settings(os.path.join(tempfile.mkdtemp(prefix="factory-doctor-"), "settings.json"))
+    except launcher.LaunchRefused as e:
+        return FAIL, "hook settings refused: %s" % e, "reinstall the factory at its released commit"
+    run_py = os.path.join(launcher.PLUGIN_ROOT, "tools", "hooks", "run.py")
+    env = {k: v for k, v in os.environ.items() if k != "FACTORY_BINDING"}
+
+    def hook(event, payload):
+        r = run([sys.executable, run_py, event], input=json.dumps(payload).encode(), env=env, capture_output=True, timeout=60)
+        out = (r.stdout or b"").decode("utf-8", "replace").strip()
+        return r.returncode, json.loads(out) if out.startswith("{") else None
+
+    code, out = hook("PreToolUse", {"tool_name": "Write", "tool_input": {"file_path": os.path.join(os.getcwd(), "x.txt")}})
+    denied = code == 0 and (out or {}).get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
+    code2, out2 = hook("UserPromptSubmit", {"prompt": "token ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8", "cwd": os.getcwd()})
+    blocked = code2 == 0 and (out2 or {}).get("decision") == "block"
+    if denied and blocked:
+        return OK, "the guard runs here: an unbound write is refused, a token in a prompt is blocked", None
+    return FAIL, "the guard did not answer as expected (write denied: %s, token blocked: %s)" % (denied, blocked), \
+        "run the factory's tests on this PC: cd tests && python -m unittest discover -s ."
+
+
+def run_all(run=subprocess.run):
+    checks = [
+        ("python", check_python),
+        ("git", lambda: check_tool("git", ["git", "--version"], 2, "install Git for Windows (it brings Git Bash)", run)),
+        ("dotnet", lambda: check_tool(".NET SDK", ["dotnet", "--version"], MIN_DOTNET, "install the .NET %d SDK" % MIN_DOTNET, run)),
+        ("node", lambda: check_tool("Node", ["node", "--version"], MIN_NODE, "install Node %d LTS or later" % MIN_NODE, run)),
+        ("claude", lambda: check_claude(run)),
+        ("work folder", check_pcs),
+        ("token file", check_env_file),
+        ("azure", check_azure),
+        ("git config", lambda: check_git_config(run)),
+        ("guard", lambda: check_hooks(run)),
+    ]
+    rows = []
+    for name, fn in checks:
+        try:
+            status, found, fix = fn()
+        except Exception as e:
+            status, found, fix = FAIL, "the check itself failed: %s" % str(e)[:100], "report this line to the lead"
+        rows.append({"check": name, "status": status, "found": found, "fix": fix})
+    return rows
+
+
+def main():
+    rows = run_all()
+    for r in rows:
+        print("%-5s %-12s %s%s" % (r["status"], r["check"], r["found"], ("  →  " + r["fix"]) if r["fix"] else ""))
+    failed = [r for r in rows if r["status"] == FAIL]
+    print("%d checks, %d failed, %d warnings" % (len(rows), len(failed), sum(r["status"] == WARN for r in rows)))
+    return 1 if failed else 0

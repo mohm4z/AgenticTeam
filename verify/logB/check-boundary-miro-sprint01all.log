@@ -1,0 +1,26 @@
+kit check boundary-miro (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:42:53Z
+PASS 202610101530 (12 digits, Gregorian yyyyMMddHHmm): exit 0, expected 0
+PASS 20261010153045 (14 digits, Gregorian with seconds): exit 0, expected 0
+PASS 20261010153045123 (17 digits, Gregorian with milliseconds): exit 0, expected 0
+PASS 144804011200 (12 digits, Hijri 1448): exit 0, expected 0
+PASS 199912312359 (12 digits, 1999-12-31 23:59): exit 0, expected 0
+PASS 1098765432 (a documented test identity): exit 0, expected 0
+PASS 202613101530 (month 13): exit 2, expected 2
+PASS 202600101530 (month 0): exit 2, expected 2
+PASS 202610321530 (day 32): exit 2, expected 2
+PASS 202610001530 (day 0): exit 2, expected 2
+PASS 202610102430 (hour 24): exit 2, expected 2
+PASS 202610101560 (minute 60): exit 2, expected 2
+PASS 123456789012 (12 digits, not a stamp): exit 2, expected 2
+PASS 302610101530 (12 digits, year 30xx): exit 2, expected 2
+PASS 2026101015304 (13 digits): exit 2, expected 2
+PASS 2026101015 (10 digits): exit 2, expected 2
+PASS 20261010153045123456 (20 digits): exit 2, expected 2
+PASS 123456789 (9 digits): exit 2, expected 2
+PASS 3458764600000000001 (a Miro item id: 19 digits starting 3458764): exit 0, expected 0
+PASS 3458764600000000001 (Arabic-Indic) (the same Miro item id in Arabic-Indic digits): exit 0, expected 0
+PASS 34587646000000000012 (20 digits with the Miro prefix): exit 2, expected 2
+PASS 345876460000000001 (18 digits with the Miro prefix): exit 2, expected 2
+PASS 3458765600000000001 (19 digits with another prefix): exit 2, expected 2
+all cases passed
+exit=0

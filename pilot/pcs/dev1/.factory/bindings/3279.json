@@ -1,0 +1,26 @@
+{
+ "item": 3279,
+ "generation": 1,
+ "pc": "dev1",
+ "profile": "coder",
+ "class": "W",
+ "worktree": "F:\\ZatProj\\ClaudeCode\\AgenticTeam\\pilot\\pcs\\dev1\\wt\\3279",
+ "paths": [
+  "src/Orders.Domain/Model/**",
+  "src/Orders.Data/**",
+  "tests/Orders.Domain.Tests/**",
+  "tests/Orders.Data.Tests/**"
+ ],
+ "state_dir": "F:/ZatProj/ClaudeCode/AgenticTeam/pilot/pcs\\dev1\\.factory\\sessions\\3279-g1",
+ "boards": "azure",
+ "feature": "F",
+ "branch": "feature/3279-store-a-cancelled-order-the",
+ "base_sha": "fd1bf438034b973022819cf2262f0f02540200d1",
+ "factory_release": "0.1.0-pilot",
+ "identifiers": [],
+ "stage_models": {},
+ "auto_allow": false,
+ "run_id": "g1",
+ "target": "refs/heads/main",
+ "repo_name": "orders"
+}

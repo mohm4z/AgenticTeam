@@ -1,0 +1,19 @@
+#!/bin/bash
+[ "$1" = node_modules/eslint/bin/eslint.js ] || { echo "the fake node was called with: $*" >&2; exit 3; }
+echo "eslint | culture=${BAYAN_TEST_CULTURE-absent}" >> "$STUB_CALLS"
+out=; prev=; for a in "$@"; do [ "$prev" = --output-file ] && out="$a"; prev="$a"; done
+S="${STUB_SCENARIO:-/nonexistent}"
+if [ -f "$S/eslint.json" ]; then cp "$S/eslint.json" "$out"
+else python -c "
+import json, os, sys
+res = []
+for root, dirs, names in os.walk('src'):
+    dirs[:] = [d for d in dirs if d not in ('node_modules', 'dist', 'obj', 'public')]
+    for n in names:
+        if (n.endswith('.ts') or n.endswith('.tsx')) and '.generated.' not in n:
+            res.append({'filePath': os.path.abspath(os.path.join(root, n)), 'messages': []})
+json.dump(res, open(sys.argv[1], 'w', encoding='utf-8'))
+" "$out"
+fi
+[ "$STUB_FAIL" = eslint ] && exit 9
+exit "$(cat "$S/eslint.rc" 2>/dev/null || echo 0)"

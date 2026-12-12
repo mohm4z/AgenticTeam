@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010"><Times start="2026-11-05T10:00:01.0000000+03:00" finish="2026-11-05T10:00:09.0000000+03:00" /><Results><UnitTestResult testId="1" duration="00:00:02.0000000" /><UnitTestResult testId="2" duration="00:00:06.0000000" /></Results><TestDefinitions><UnitTest id="1"><TestMethod className="Namespace.A" /></UnitTest><UnitTest id="2"><TestMethod className="Namespace.B" /></UnitTest></TestDefinitions></TestRun>

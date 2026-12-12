@@ -1,0 +1,7 @@
+#!/bin/bash
+echo "dotnet $* | culture=${BAYAN_TEST_CULTURE-absent}" >> "$STUB_CALLS"
+[ "$1" = test ] || { [ "$STUB_FAIL" = build ] && exit 1; exit 0; }
+for a in "$@"; do case "$a" in trx\;LogFileName=*) trx="${a#*LogFileName=}";; esac; done
+[ "$STUB_TRX" = none ] || [ -z "$trx" ] || { [ "$STUB_TRX" = bad ] && echo "not xml" > "$trx" || cat "$STUB_TRX_FILE" > "$trx"; }
+[ "$STUB_FAIL" = suite ] && { echo "Failed!  - Failed:     1, Passed:     2"; exit 1; }
+echo "Passed!  - Failed:     0, Passed:     3"

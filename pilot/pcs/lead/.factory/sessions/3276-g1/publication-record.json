@@ -1,0 +1,14 @@
+{
+ "artifact_type": "publication-record",
+ "schema_version": 1,
+ "item": 3276,
+ "generation": 1,
+ "branch": "feature/3276-the-contract-guard-accepts-operations",
+ "head": "5342fcecccbf9e41d6c2d5a8fd9f17223f026b57",
+ "tree": "a3d4c95e8364eb8bb735781966df2fc03efb2f70",
+ "verify_digest": "e03e435e32d63b4a739b28b2fbb73dc47a1560218fad77acea128164dd198874",
+ "report_digest": "861f8e72fc43896609d2bcc868f67a4677cf5481b09202694772e75c832962db",
+ "target": "refs/heads/main",
+ "factory_release": "0.1.0-pilot",
+ "base": "0ac0e09a9eaa203aec2b6d9101b99b1fb7d1e837"
+}

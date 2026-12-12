@@ -1,0 +1,14 @@
+{
+ "artifact_type": "publication-record",
+ "schema_version": 1,
+ "item": 3281,
+ "generation": 1,
+ "branch": "feature/3281-cancel-an-order-from-the",
+ "head": "2ae1db4fab9aa142205dea78bce6bae6b8984694",
+ "tree": "f9688c08ce64a24816659ecf7aa68c34b9af5256",
+ "verify_digest": "46b9160a6a39f73b49a8818ab32e439602b24728274f0baff19f37575badeb59",
+ "report_digest": "eb075ae4fa6b7f2cd09357b199c4f3169b0e62d79a8349f4a08b48da65233064",
+ "target": "refs/heads/main",
+ "factory_release": "0.1.0-pilot",
+ "base": "1cae3fbd5433123f65f1639e201b518ee8a02358"
+}

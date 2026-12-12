@@ -1,0 +1,32 @@
+kit check rate-refusal (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:37:05Z
+PASS R1 Groq's rate refusal as read live (the word «billing» only inside its link): one wait of 17 s, asked again, answered
+PASS R2 code and type insufficient_quota: terminal — exit 1, one request, no wait, empty stdout, one stderr line
+PASS R3 code rate_limit_exceeded with the word «billing» in the message, outside any link: the code wins — one wait of 30 s, asked again
+PASS R4 type tokens beside code billing_hard_limit_reached: payment is read first — terminal, one request
+PASS R5 plain text, its only billing words inside two links, «try again in 5s»: one wait of 5 s, asked again
+PASS R6 plain text naming the balance: terminal, one request
+PASS R7 «try again in 1m26.4s»: one wait of 87 s
+PASS R8 «try again in 716ms»: one wait of 1 s (never under one)
+PASS R9 no phrase in the body, a Retry-After header of 17: one wait of 17 s
+PASS R10 no phrase and no header: one wait of 30 s, the fallback
+PASS R11 Groq's body (16.8375s) with a Retry-After header of 40: the body's phrase comes first — one wait of 17 s
+PASS R12 a wait that would end at the 600 s cap: ended at once, one request, the line says «asks 600s»; 599 s is waited and answered
+PASS R13 Groq's rate refusal twice, then an answer: three requests, waits of 17 s and 17 s
+PASS R14 twenty rate refusals of 1 s: exit 1 after exactly 20 requests and 19 waits, the line says «after 20 requests»
+PASS R15 a 500 whose body says rate_limit_exceeded: not a 429 — terminal, one request
+PASS R16 a 429 with an empty body: one wait of 30 s, asked again
+PASS R17 refusal_of itself, headers None, a dict, a dict with the header and an object with only .get: («rate», 17) each time; a payment code gives («payment», None)
+PASS R19 a 402 whose body carries a rate code: the status is payment's — terminal, one request
+PASS R-CLI1 the log's last line is an account refusal: exit 0 and that line
+PASS R-CLI2 a 5-line log with no refusal word: exit 1, nothing printed
+PASS R-CLI3 the refusal words only inside a link: exit 1, nothing printed
+PASS R-CLI4 a refusal line of 408 characters: exit 0, 160 characters, starting with the line's words
+PASS R-CLI5 a path that does not exist: exit 2, one line on stderr, nothing on stdout
+PASS R-CLI6 «quota exhausted» is a refusal; a load balancer and a rate limit are not
+PASS R-CLI7 a positive credit balance and a billing limit not reached are no refusal; a billing limit reached or exceeded is
+PASS R-CLI8 a generic quota phrase on a rate limit's line is no refusal; insufficient_quota is, whatever else the line says
+PASS R-CLI9 of a 25-line log only the last 20 lines are read, and the last matching line wins
+PASS R-CLI10 a line is what ends at a newline: a rate hint after a vertical tab still counts, a 20-line log with line separators inside its lines keeps its first line in the window, and a separator inside the refusal is printed as a space
+PASS R-CLI11 a carriage return inside a record splits nothing: a rate hint after it still counts, a 20-line log with one in each line keeps its first line in the window, one inside the refusal is printed as a space, and a «\r\n» line is read without it
+PASS R18 no output of any case holds the key's value, and every stderr text is at most one line
+exit=0

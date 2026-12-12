@@ -1,0 +1,710 @@
+{
+ "gl": {
+  "f3": {
+   "GL": true,
+   "objs": 74,
+   "steps": 34,
+   "noroot": []
+  },
+  "count": "Step 0 / 34",
+  "dupIds": [],
+  "nogl_shown": false,
+  "agents_list": 43,
+  "walk": [
+   {
+    "cap": "Step 1 \u00b7 The business sends a request \u2014 Business Owner \u2192 Business Anal",
+    "cards": 0,
+    "train": "",
+    "labels": 20,
+    "step": "Step 1 \u00b7 The business sends a request",
+    "repos": "",
+    "k": 1
+   },
+   {
+    "cap": "Step 2 \u00b7 The BA shapes the outcome with the business owner \u2014 BA + busi",
+    "cards": 1,
+    "train": "",
+    "labels": 20,
+    "step": "Step 2 \u00b7 The BA shapes the outcome with the business owner",
+    "repos": "",
+    "k": 2
+   },
+   {
+    "cap": "Step 3 \u00b7 Stories, acceptance criteria and the screens \u2014 BA + business-",
+    "cards": 2,
+    "train": "",
+    "labels": 20,
+    "step": "Step 3 \u00b7 Stories, acceptance criteria and the screens",
+    "repos": "",
+    "k": 3
+   },
+   {
+    "cap": "Step 4 \u00b7 Clarify with the business \u2014 BA \u2192 Business Owner",
+    "cards": 2,
+    "train": "",
+    "labels": 20,
+    "step": "Step 4 \u00b7 Clarify with the business",
+    "repos": "",
+    "k": 4
+   },
+   {
+    "cap": "Step 5 \u00b7 The SA designs the solution \u2014 Solution Architect + solution-a",
+    "cards": 3,
+    "train": "",
+    "labels": 22,
+    "step": "Step 5 \u00b7 The SA designs the solution",
+    "repos": "",
+    "k": 5
+   },
+   {
+    "cap": "Step 6 \u00b7 Argue the design: a blind critic of the other family \u2014 critic",
+    "cards": 3,
+    "train": "",
+    "labels": 22,
+    "step": "Step 6 \u00b7 Argue the design: a blind critic of the other famil",
+    "repos": "",
+    "k": 6
+   },
+   {
+    "cap": "Step 7 \u00b7 The design is baselined on main by a docs-only PR \u2014 Solution ",
+    "cards": 3,
+    "train": "",
+    "labels": 21,
+    "step": "Step 7 \u00b7 The design is baselined on main by a docs-only PR",
+    "repos": "Merge turn \u00b7 AB#1205 design (docs only) \u00b7 PR 37\n3f9a1c2 \u2192 main @ 5d0b7f1\nvalidat",
+    "k": 7
+   },
+   {
+    "cap": "Step 8 \u00b7 The lead splits the Feature into tasks \u2014 Team Lead + work-ite",
+    "cards": 6,
+    "train": "",
+    "labels": 21,
+    "step": "Step 8 \u00b7 The lead splits the Feature into tasks",
+    "repos": "",
+    "k": 8
+   },
+   {
+    "cap": "Step 9 \u00b7 Sprint planning: rank, assign, the sprint branch, the test pl",
+    "cards": 6,
+    "train": "",
+    "labels": 25,
+    "step": "Step 9 \u00b7 Sprint planning: rank, assign, the sprint branch, t",
+    "repos": "",
+    "k": 9
+   },
+   {
+    "cap": "Step 10 \u00b7 Developers 3 and 2 open the queue and claim \u2014 Developers 3 a",
+    "cards": 6,
+    "train": "",
+    "labels": 25,
+    "step": "Step 10 \u00b7 Developers 3 and 2 open the queue and claim",
+    "repos": "",
+    "k": 10
+   },
+   {
+    "cap": "Step 11 \u00b7 Spec and argue in the developer's session \u2014 Developer 3 + sp",
+    "cards": 6,
+    "train": "",
+    "labels": 23,
+    "step": "Step 11 \u00b7 Spec and argue in the developer's session",
+    "repos": "",
+    "k": 11
+   },
+   {
+    "cap": "Step 12 \u00b7 The coder writes the code and the tests \u2014 Developer 3 + code",
+    "cards": 6,
+    "train": "",
+    "labels": 24,
+    "step": "Step 12 \u00b7 The coder writes the code and the tests",
+    "repos": "",
+    "k": 12
+   },
+   {
+    "cap": "Step 13 \u00b7 Sync, verify and self-review \u2014 Developer 3 + pr-reviewer + q",
+    "cards": 6,
+    "train": "",
+    "labels": 26,
+    "step": "Step 13 \u00b7 Sync, verify and self-review",
+    "repos": "",
+    "k": 13
+   },
+   {
+    "cap": "Step 14 \u00b7 Push and open the PR into sprint/07 \u2014 Developer 3 \u2192 Azure Re",
+    "cards": 6,
+    "train": "",
+    "labels": 24,
+    "step": "Step 14 \u00b7 Push and open the PR into sprint/07",
+    "repos": "",
+    "k": 14
+   },
+   {
+    "cap": "Step 15 \u00b7 Review: the lead, with Codex in the independent slot \u2014 Team ",
+    "cards": 6,
+    "train": "",
+    "labels": 25,
+    "step": "Step 15 \u00b7 Review: the lead, with Codex in the independent sl",
+    "repos": "",
+    "k": 15
+   },
+   {
+    "cap": "Step 16 \u00b7 The lead merges; the pipeline deploys the sprint build to Te",
+    "cards": 6,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 25,
+    "step": "Step 16 \u00b7 The lead merges; the pipeline deploys the sprint b",
+    "repos": "Merge turn \u00b7 AB#1212 \u00b7 PR 41\n7b2e0d4 onto sprint/07 @ 5d0b7f1 \u2192 c2d81f5\nvalidati",
+    "k": 16
+   },
+   {
+    "cap": "Step 17 \u00b7 Internal verification on Test: the DB slice \u2014 Developer 3 + ",
+    "cards": 6,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 25,
+    "step": "Step 17 \u00b7 Internal verification on Test: the DB slice",
+    "repos": "",
+    "k": 17
+   },
+   {
+    "cap": "Step 18 \u00b7 Developers 1 and 2 build the API and the UI in parallel; Dev",
+    "cards": 6,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 25,
+    "step": "Step 18 \u00b7 Developers 1 and 2 build the API and the UI in par",
+    "repos": "",
+    "k": 18
+   },
+   {
+    "cap": "Step 19 \u00b7 Their PRs take their turns; each owner proves on Test \u2014 Team",
+    "cards": 6,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 32,
+    "step": "Step 19 \u00b7 Their PRs take their turns; each owner proves on T",
+    "repos": "Merge turn \u00b7 AB#1210 \u00b7 AB#1211 \u00b7 PR 44 \u00b7 PR 46\nPR 44 3d1c7e9 onto c2d81f5 \u2192 e5b7",
+    "k": 19
+   },
+   {
+    "cap": "Step 20 \u00b7 The integrated walkthrough on Test finds a Bug \u2014 Developers ",
+    "cards": 7,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 32,
+    "step": "Step 20 \u00b7 The integrated walkthrough on Test finds a Bug",
+    "repos": "",
+    "k": 20
+   },
+   {
+    "cap": "Step 21 \u00b7 Bugfix: the short loop back, then the walkthrough passes \u2014 D",
+    "cards": 7,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 32,
+    "step": "Step 21 \u00b7 Bugfix: the short loop back, then the walkthrough ",
+    "repos": "Merge turn \u00b7 AB#1220 bugfix \u00b7 PR 48\na91c0e7 onto 9a04be3 \u2192 e02f6b3\nrepair turn f",
+    "k": 21
+   },
+   {
+    "cap": "Step 22 \u00b7 Sprint end: one integration PR carries sprint/07 into main \u2014",
+    "cards": 8,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 32,
+    "step": "Step 22 \u00b7 Sprint end: one integration PR carries sprint/07 i",
+    "repos": "Merge turn \u00b7 sprint/07 \u2192 main \u00b7 PR 52\ne02f6b3 onto main @ 5d0b7f1 \u2192 1f6c2d8\nCHEC",
+    "k": 22
+   },
+   {
+    "cap": "Step 23 \u00b7 Freeze: release/1.8 and the first candidate; Sprint 08 start",
+    "cards": 4,
+    "train": "ok:Test passed (sprint build e02f6b3, same tree as 1f6c2d8) | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 19,
+    "step": "Step 23 \u00b7 Freeze: release/1.8 and the first candidate; Sprin",
+    "repos": "",
+    "k": 23
+   },
+   {
+    "cap": "Step 24 \u00b7 SIT: engineering tests the pinned candidate \u2014 Team Lead + De",
+    "cards": 4,
+    "train": "ok:Test passed (sprint build e02f6b3, same tree as 1f6c2d8) | ok:SIT passed \u00b7 baseline P95 1.7 s | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 19,
+    "step": "Step 24 \u00b7 SIT: engineering tests the pinned candidate",
+    "repos": "",
+    "k": 24
+   },
+   {
+    "cap": "Step 25 \u00b7 QA tests the candidate and blocks it \u2014 QA Engineer + test-ca",
+    "cards": 5,
+    "train": "ok:Test passed (sprint build e02f6b3, same tree as 1f6c2d8) | ok:SIT passed \u00b7 baseline P95 1.7 s | blk:QA blocked \u00b7 AB#1230 High | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 25,
+    "step": "Step 25 \u00b7 QA tests the candidate and blocks it",
+    "repos": "",
+    "k": 25
+   },
+   {
+    "cap": "Step 26 \u00b7 The prerelease fix on release/1.8 makes v1.8-rc.2 \u2014 Team Lea",
+    "cards": 5,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT rerun \u00b7 passed | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 25,
+    "step": "Step 26 \u00b7 The prerelease fix on release/1.8 makes v1.8-rc.2",
+    "repos": "Merge turn \u00b7 AB#1230 prerelease fix \u00b7 PR 55 \u00b7 PR 56 (forward-port) \u00b7 fix-only PR",
+    "k": 26
+   },
+   {
+    "cap": "Step 27 \u00b7 QA clears rc.2; UAT: the users record, the business owner si",
+    "cards": 5,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT rerun \u00b7 passed | ok:QA cleared \u00b7 run #121 | ok:UAT signed by the business owner \u00b7 flags r14 | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 27,
+    "step": "Step 27 \u00b7 QA clears rc.2; UAT: the users record, the busines",
+    "repos": "",
+    "k": 27
+   },
+   {
+    "cap": "Step 28 \u00b7 Pre-production: regression, the performance result, the rehe",
+    "cards": 5,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT rerun \u00b7 passed | ok:QA cleared \u00b7 run #121 | ok:UAT signed by the business owner \u00b7 flags r14 | ok:Pre-prod passed \u00b7 1,212 tests \u00b7 P95 1.6 s | pend:GRC pending | pend:Pro",
+    "labels": 27,
+    "step": "Step 28 \u00b7 Pre-production: regression, the performance result",
+    "repos": "",
+    "k": 28
+   },
+   {
+    "cap": "Step 29 \u00b7 GRC: the digest, the scans, a High finding, rc.3 and the re-",
+    "cards": 6,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT re-attested (no flow change) \u00b7 contract tests + cross-service suite rerun on sha256:5be2\u2026 \u00b7 passed | ok:QA rerun \u00b7 cleared #126 | ok:UAT re-attested by the business own",
+    "labels": 32,
+    "step": "Step 29 \u00b7 GRC: the digest, the scans, a High finding, rc.3 a",
+    "repos": "Merge turn \u00b7 AB#1255 CVE fix \u00b7 PR 58 \u00b7 PR 59 (forward-port) \u00b7 fix-only PR 60\nPR ",
+    "k": 29
+   },
+   {
+    "cap": "Step 30 \u00b7 Change authorization: the change record for this digest \u2014 Sc",
+    "cards": 6,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT re-attested (no flow change) \u00b7 contract tests + cross-service suite rerun on sha256:5be2\u2026 \u00b7 passed | ok:QA rerun \u00b7 cleared #126 | ok:UAT re-attested by the business own",
+    "labels": 19,
+    "step": "Step 30 \u00b7 Change authorization: the change record for this d",
+    "repos": "",
+    "k": 30
+   },
+   {
+    "cap": "Step 31 \u00b7 Production release \u2014 Team Lead \u2192 Pipelines \u2192 Production \u00b7 v1",
+    "cards": 6,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT re-attested (no flow change) \u00b7 contract tests + cross-service suite rerun on sha256:5be2\u2026 \u00b7 passed | ok:QA rerun \u00b7 cleared #126 | ok:UAT re-attested by the business own",
+    "labels": 19,
+    "step": "Step 31 \u00b7 Production release",
+    "repos": "",
+    "k": 31
+   },
+   {
+    "cap": "Step 32 \u00b7 Post-release health and the rollback decision; the Feature a",
+    "cards": 6,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT re-attested (no flow change) \u00b7 contract tests + cross-service suite rerun on sha256:5be2\u2026 \u00b7 passed | ok:QA rerun \u00b7 cleared #126 | ok:UAT re-attested by the business own",
+    "labels": 19,
+    "step": "Step 32 \u00b7 Post-release health and the rollback decision; the",
+    "repos": "",
+    "k": 32
+   },
+   {
+    "cap": "Step 33 \u00b7 If production breaks: the hotfix path from the tag \u2014 Team Le",
+    "cards": 7,
+    "train": "pend:Test not applicable (release line) | ok:SIT smoke \u00b7 passed | ok:QA selection \u00b7 cleared #129 | ok:UAT the fix only \u00b7 signed | ok:Pre-prod smoke \u00b7 migration gate: no change \u00b7 passed | ok:GRC re-scan \u00b7 attested | ok:Prod released \u00b7 CR-0413 \u00b7 health kept",
+    "labels": 23,
+    "step": "Step 33 \u00b7 If production breaks: the hotfix path from the tag",
+    "repos": "Merge turn \u00b7 AB#1260 hotfix \u00b7 PR 61 \u00b7 PR 62 (forward-port) \u00b7 fix-only PR 63\nPR 6",
+    "k": 33
+   },
+   {
+    "cap": "Step 34 \u00b7 Retro: the factory learns from telemetry \u2014 Scrum Master + sc",
+    "cards": 7,
+    "train": "pend:Test not applicable (release line) | ok:SIT smoke \u00b7 passed | ok:QA selection \u00b7 cleared #129 | ok:UAT the fix only \u00b7 signed | ok:Pre-prod smoke \u00b7 migration gate: no change \u00b7 passed | ok:GRC re-scan \u00b7 attested | ok:Prod released \u00b7 CR-0413 \u00b7 health kept",
+    "labels": 18,
+    "step": "Step 34 \u00b7 Retro: the factory learns from telemetry",
+    "repos": "",
+    "k": 34
+   }
+  ],
+  "pick": [
+   "o-ba -> Analysis \u00b7 Business Analyst \u00b7 no product owner Hum | selects=1",
+   "d3 -> Developer 3 \u00b7 data \u00b7 migrations Human | selects=1",
+   "d3code -> coder \u00b7 data-engineer Writer agent | selects=1",
+   "repos -> Azure Repos \u00b7 branches \u00b7 main \u00b7 sprint/NN \u00b7 releas | selects=1",
+   "tq -> qa-verifier (acceptance proof on Test) Judge agent | selects=1",
+   "grc -> GRC \u00b7 vulnerabilities \u00b7 compliance Enforcement | selects=1",
+   "boards -> Azure Boards \u00b7 the sprint board \u00b7 the lock Azure D | selects=1",
+   "ci -> Pipelines \u00b7 validate every PR \u00b7 one artifact per r | selects=1",
+   "fac -> Factory repo \u00b7 rules \u00b7 skills \u00b7 hooks, by PR Enfor | selects=1",
+   "qa -> SIT + QA \u00b7 the pinned candidate Environment | selects=1"
+  ],
+  "whatif": "jumped to: Step 16 / 34 focus=H3/pStep",
+  "enter": {
+   "before": 15,
+   "inFloor": 40,
+   "backShown": true,
+   "afterExit": 65
+  },
+  "low": "true",
+  "fps_hint": 3,
+  "agents_on": {
+   "pressed": "true",
+   "labels": 43,
+   "beacons": 43
+  },
+  "scroll_ok": true,
+  "errors": []
+ },
+ "nogl": {
+  "f3": {
+   "GL": false,
+   "objs": 74,
+   "steps": 34,
+   "noroot": [
+    "o-biz",
+    "o-ba",
+    "o-sa",
+    "o-lead",
+    "o-pm",
+    "devops",
+    "floor",
+    "test",
+    "qa",
+    "uat",
+    "pre",
+    "grc",
+    "prod",
+    "biz",
+    "ba",
+    "sa",
+    "lead",
+    "pm",
+    "d1",
+    "d2"
+   ]
+  },
+  "count": "Step 0 / 34",
+  "dupIds": [],
+  "nogl_shown": true,
+  "agents_list": 43,
+  "walk": [
+   {
+    "cap": "Step 1 \u00b7 The business sends a request \u2014 Business Owner \u2192 Business Anal",
+    "cards": 0,
+    "train": "",
+    "labels": 0,
+    "step": "Step 1 \u00b7 The business sends a request",
+    "repos": "",
+    "k": 1
+   },
+   {
+    "cap": "Step 2 \u00b7 The BA shapes the outcome with the business owner \u2014 BA + busi",
+    "cards": 1,
+    "train": "",
+    "labels": 0,
+    "step": "Step 2 \u00b7 The BA shapes the outcome with the business owner",
+    "repos": "",
+    "k": 2
+   },
+   {
+    "cap": "Step 3 \u00b7 Stories, acceptance criteria and the screens \u2014 BA + business-",
+    "cards": 2,
+    "train": "",
+    "labels": 0,
+    "step": "Step 3 \u00b7 Stories, acceptance criteria and the screens",
+    "repos": "",
+    "k": 3
+   },
+   {
+    "cap": "Step 4 \u00b7 Clarify with the business \u2014 BA \u2192 Business Owner",
+    "cards": 2,
+    "train": "",
+    "labels": 0,
+    "step": "Step 4 \u00b7 Clarify with the business",
+    "repos": "",
+    "k": 4
+   },
+   {
+    "cap": "Step 5 \u00b7 The SA designs the solution \u2014 Solution Architect + solution-a",
+    "cards": 3,
+    "train": "",
+    "labels": 0,
+    "step": "Step 5 \u00b7 The SA designs the solution",
+    "repos": "",
+    "k": 5
+   },
+   {
+    "cap": "Step 6 \u00b7 Argue the design: a blind critic of the other family \u2014 critic",
+    "cards": 3,
+    "train": "",
+    "labels": 0,
+    "step": "Step 6 \u00b7 Argue the design: a blind critic of the other famil",
+    "repos": "",
+    "k": 6
+   },
+   {
+    "cap": "Step 7 \u00b7 The design is baselined on main by a docs-only PR \u2014 Solution ",
+    "cards": 3,
+    "train": "",
+    "labels": 0,
+    "step": "Step 7 \u00b7 The design is baselined on main by a docs-only PR",
+    "repos": "Merge turn \u00b7 AB#1205 design (docs only) \u00b7 PR 37\n3f9a1c2 \u2192 main @ 5d0b7f1\nvalidat",
+    "k": 7
+   },
+   {
+    "cap": "Step 8 \u00b7 The lead splits the Feature into tasks \u2014 Team Lead + work-ite",
+    "cards": 6,
+    "train": "",
+    "labels": 0,
+    "step": "Step 8 \u00b7 The lead splits the Feature into tasks",
+    "repos": "",
+    "k": 8
+   },
+   {
+    "cap": "Step 9 \u00b7 Sprint planning: rank, assign, the sprint branch, the test pl",
+    "cards": 6,
+    "train": "",
+    "labels": 0,
+    "step": "Step 9 \u00b7 Sprint planning: rank, assign, the sprint branch, t",
+    "repos": "",
+    "k": 9
+   },
+   {
+    "cap": "Step 10 \u00b7 Developers 3 and 2 open the queue and claim \u2014 Developers 3 a",
+    "cards": 6,
+    "train": "",
+    "labels": 0,
+    "step": "Step 10 \u00b7 Developers 3 and 2 open the queue and claim",
+    "repos": "",
+    "k": 10
+   },
+   {
+    "cap": "Step 11 \u00b7 Spec and argue in the developer's session \u2014 Developer 3 + sp",
+    "cards": 6,
+    "train": "",
+    "labels": 0,
+    "step": "Step 11 \u00b7 Spec and argue in the developer's session",
+    "repos": "",
+    "k": 11
+   },
+   {
+    "cap": "Step 12 \u00b7 The coder writes the code and the tests \u2014 Developer 3 + code",
+    "cards": 6,
+    "train": "",
+    "labels": 0,
+    "step": "Step 12 \u00b7 The coder writes the code and the tests",
+    "repos": "",
+    "k": 12
+   },
+   {
+    "cap": "Step 13 \u00b7 Sync, verify and self-review \u2014 Developer 3 + pr-reviewer + q",
+    "cards": 6,
+    "train": "",
+    "labels": 0,
+    "step": "Step 13 \u00b7 Sync, verify and self-review",
+    "repos": "",
+    "k": 13
+   },
+   {
+    "cap": "Step 14 \u00b7 Push and open the PR into sprint/07 \u2014 Developer 3 \u2192 Azure Re",
+    "cards": 6,
+    "train": "",
+    "labels": 0,
+    "step": "Step 14 \u00b7 Push and open the PR into sprint/07",
+    "repos": "",
+    "k": 14
+   },
+   {
+    "cap": "Step 15 \u00b7 Review: the lead, with Codex in the independent slot \u2014 Team ",
+    "cards": 6,
+    "train": "",
+    "labels": 0,
+    "step": "Step 15 \u00b7 Review: the lead, with Codex in the independent sl",
+    "repos": "",
+    "k": 15
+   },
+   {
+    "cap": "Step 16 \u00b7 The lead merges; the pipeline deploys the sprint build to Te",
+    "cards": 6,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 16 \u00b7 The lead merges; the pipeline deploys the sprint b",
+    "repos": "Merge turn \u00b7 AB#1212 \u00b7 PR 41\n7b2e0d4 onto sprint/07 @ 5d0b7f1 \u2192 c2d81f5\nvalidati",
+    "k": 16
+   },
+   {
+    "cap": "Step 17 \u00b7 Internal verification on Test: the DB slice \u2014 Developer 3 + ",
+    "cards": 6,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 17 \u00b7 Internal verification on Test: the DB slice",
+    "repos": "",
+    "k": 17
+   },
+   {
+    "cap": "Step 18 \u00b7 Developers 1 and 2 build the API and the UI in parallel; Dev",
+    "cards": 6,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 18 \u00b7 Developers 1 and 2 build the API and the UI in par",
+    "repos": "",
+    "k": 18
+   },
+   {
+    "cap": "Step 19 \u00b7 Their PRs take their turns; each owner proves on Test \u2014 Team",
+    "cards": 6,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 19 \u00b7 Their PRs take their turns; each owner proves on T",
+    "repos": "Merge turn \u00b7 AB#1210 \u00b7 AB#1211 \u00b7 PR 44 \u00b7 PR 46\nPR 44 3d1c7e9 onto c2d81f5 \u2192 e5b7",
+    "k": 19
+   },
+   {
+    "cap": "Step 20 \u00b7 The integrated walkthrough on Test finds a Bug \u2014 Developers ",
+    "cards": 7,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 20 \u00b7 The integrated walkthrough on Test finds a Bug",
+    "repos": "",
+    "k": 20
+   },
+   {
+    "cap": "Step 21 \u00b7 Bugfix: the short loop back, then the walkthrough passes \u2014 D",
+    "cards": 7,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 21 \u00b7 Bugfix: the short loop back, then the walkthrough ",
+    "repos": "Merge turn \u00b7 AB#1220 bugfix \u00b7 PR 48\na91c0e7 onto 9a04be3 \u2192 e02f6b3\nrepair turn f",
+    "k": 21
+   },
+   {
+    "cap": "Step 22 \u00b7 Sprint end: one integration PR carries sprint/07 into main \u2014",
+    "cards": 8,
+    "train": "cur:Test sprint build | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 22 \u00b7 Sprint end: one integration PR carries sprint/07 i",
+    "repos": "Merge turn \u00b7 sprint/07 \u2192 main \u00b7 PR 52\ne02f6b3 onto main @ 5d0b7f1 \u2192 1f6c2d8\nCHEC",
+    "k": 22
+   },
+   {
+    "cap": "Step 23 \u00b7 Freeze: release/1.8 and the first candidate; Sprint 08 start",
+    "cards": 4,
+    "train": "ok:Test passed (sprint build e02f6b3, same tree as 1f6c2d8) | pend:SIT pending | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 23 \u00b7 Freeze: release/1.8 and the first candidate; Sprin",
+    "repos": "",
+    "k": 23
+   },
+   {
+    "cap": "Step 24 \u00b7 SIT: engineering tests the pinned candidate \u2014 Team Lead + De",
+    "cards": 4,
+    "train": "ok:Test passed (sprint build e02f6b3, same tree as 1f6c2d8) | ok:SIT passed \u00b7 baseline P95 1.7 s | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 24 \u00b7 SIT: engineering tests the pinned candidate",
+    "repos": "",
+    "k": 24
+   },
+   {
+    "cap": "Step 25 \u00b7 QA tests the candidate and blocks it \u2014 QA Engineer + test-ca",
+    "cards": 5,
+    "train": "ok:Test passed (sprint build e02f6b3, same tree as 1f6c2d8) | ok:SIT passed \u00b7 baseline P95 1.7 s | blk:QA blocked \u00b7 AB#1230 High | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 25 \u00b7 QA tests the candidate and blocks it",
+    "repos": "",
+    "k": 25
+   },
+   {
+    "cap": "Step 26 \u00b7 The prerelease fix on release/1.8 makes v1.8-rc.2 \u2014 Team Lea",
+    "cards": 5,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT rerun \u00b7 passed | pend:QA pending | pend:UAT pending | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 26 \u00b7 The prerelease fix on release/1.8 makes v1.8-rc.2",
+    "repos": "Merge turn \u00b7 AB#1230 prerelease fix \u00b7 PR 55 \u00b7 PR 56 (forward-port) \u00b7 fix-only PR",
+    "k": 26
+   },
+   {
+    "cap": "Step 27 \u00b7 QA clears rc.2; UAT: the users record, the business owner si",
+    "cards": 5,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT rerun \u00b7 passed | ok:QA cleared \u00b7 run #121 | ok:UAT signed by the business owner \u00b7 flags r14 | pend:Pre-prod pending | pend:GRC pending | pend:Prod pending",
+    "labels": 0,
+    "step": "Step 27 \u00b7 QA clears rc.2; UAT: the users record, the busines",
+    "repos": "",
+    "k": 27
+   },
+   {
+    "cap": "Step 28 \u00b7 Pre-production: regression, the performance result, the rehe",
+    "cards": 5,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT rerun \u00b7 passed | ok:QA cleared \u00b7 run #121 | ok:UAT signed by the business owner \u00b7 flags r14 | ok:Pre-prod passed \u00b7 1,212 tests \u00b7 P95 1.6 s | pend:GRC pending | pend:Pro",
+    "labels": 0,
+    "step": "Step 28 \u00b7 Pre-production: regression, the performance result",
+    "repos": "",
+    "k": 28
+   },
+   {
+    "cap": "Step 29 \u00b7 GRC: the digest, the scans, a High finding, rc.3 and the re-",
+    "cards": 6,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT re-attested (no flow change) \u00b7 contract tests + cross-service suite rerun on sha256:5be2\u2026 \u00b7 passed | ok:QA rerun \u00b7 cleared #126 | ok:UAT re-attested by the business own",
+    "labels": 0,
+    "step": "Step 29 \u00b7 GRC: the digest, the scans, a High finding, rc.3 a",
+    "repos": "Merge turn \u00b7 AB#1255 CVE fix \u00b7 PR 58 \u00b7 PR 59 (forward-port) \u00b7 fix-only PR 60\nPR ",
+    "k": 29
+   },
+   {
+    "cap": "Step 30 \u00b7 Change authorization: the change record for this digest \u2014 Sc",
+    "cards": 6,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT re-attested (no flow change) \u00b7 contract tests + cross-service suite rerun on sha256:5be2\u2026 \u00b7 passed | ok:QA rerun \u00b7 cleared #126 | ok:UAT re-attested by the business own",
+    "labels": 0,
+    "step": "Step 30 \u00b7 Change authorization: the change record for this d",
+    "repos": "",
+    "k": 30
+   },
+   {
+    "cap": "Step 31 \u00b7 Production release \u2014 Team Lead \u2192 Pipelines \u2192 Production \u00b7 v1",
+    "cards": 6,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT re-attested (no flow change) \u00b7 contract tests + cross-service suite rerun on sha256:5be2\u2026 \u00b7 passed | ok:QA rerun \u00b7 cleared #126 | ok:UAT re-attested by the business own",
+    "labels": 0,
+    "step": "Step 31 \u00b7 Production release",
+    "repos": "",
+    "k": 31
+   },
+   {
+    "cap": "Step 32 \u00b7 Post-release health and the rollback decision; the Feature a",
+    "cards": 6,
+    "train": "pend:Test not applicable (release-line fix; Sprint 07 proof e02f6b3 = rc.1's tree) | ok:SIT re-attested (no flow change) \u00b7 contract tests + cross-service suite rerun on sha256:5be2\u2026 \u00b7 passed | ok:QA rerun \u00b7 cleared #126 | ok:UAT re-attested by the business own",
+    "labels": 0,
+    "step": "Step 32 \u00b7 Post-release health and the rollback decision; the",
+    "repos": "",
+    "k": 32
+   },
+   {
+    "cap": "Step 33 \u00b7 If production breaks: the hotfix path from the tag \u2014 Team Le",
+    "cards": 7,
+    "train": "pend:Test not applicable (release line) | ok:SIT smoke \u00b7 passed | ok:QA selection \u00b7 cleared #129 | ok:UAT the fix only \u00b7 signed | ok:Pre-prod smoke \u00b7 migration gate: no change \u00b7 passed | ok:GRC re-scan \u00b7 attested | ok:Prod released \u00b7 CR-0413 \u00b7 health kept",
+    "labels": 0,
+    "step": "Step 33 \u00b7 If production breaks: the hotfix path from the tag",
+    "repos": "Merge turn \u00b7 AB#1260 hotfix \u00b7 PR 61 \u00b7 PR 62 (forward-port) \u00b7 fix-only PR 63\nPR 6",
+    "k": 33
+   },
+   {
+    "cap": "Step 34 \u00b7 Retro: the factory learns from telemetry \u2014 Scrum Master + sc",
+    "cards": 7,
+    "train": "pend:Test not applicable (release line) | ok:SIT smoke \u00b7 passed | ok:QA selection \u00b7 cleared #129 | ok:UAT the fix only \u00b7 signed | ok:Pre-prod smoke \u00b7 migration gate: no change \u00b7 passed | ok:GRC re-scan \u00b7 attested | ok:Prod released \u00b7 CR-0413 \u00b7 health kept",
+    "labels": 0,
+    "step": "Step 34 \u00b7 Retro: the factory learns from telemetry",
+    "repos": "",
+    "k": 34
+   }
+  ],
+  "pick": [
+   "o-ba -> Analysis \u00b7 Business Analyst \u00b7 no product owner Hum | selects=1",
+   "d3 -> Developer 3 \u00b7 data \u00b7 migrations Human | selects=1",
+   "d3code -> coder \u00b7 data-engineer Writer agent | selects=1",
+   "repos -> Azure Repos \u00b7 branches \u00b7 main \u00b7 sprint/NN \u00b7 releas | selects=1",
+   "tq -> qa-verifier (acceptance proof on Test) Judge agent | selects=1",
+   "grc -> GRC \u00b7 vulnerabilities \u00b7 compliance Enforcement | selects=1",
+   "boards -> Azure Boards \u00b7 the sprint board \u00b7 the lock Azure D | selects=1",
+   "ci -> Pipelines \u00b7 validate every PR \u00b7 one artifact per r | selects=1",
+   "fac -> Factory repo \u00b7 rules \u00b7 skills \u00b7 hooks, by PR Enfor | selects=1",
+   "qa -> SIT + QA \u00b7 the pinned candidate Environment | selects=1"
+  ],
+  "whatif": "jumped to: Step 16 / 34 focus=H3/pStep",
+  "scroll_ok": true,
+  "errors": [
+   "error: THREE.WebGLRenderer: A WebGL context could not be created. Reason:  disabled by enterprise policy or commandline switch",
+   "error: THREE.WebGLRenderer: A WebGL context could not be created. Reason:  disabled by enterprise policy or commandline switch",
+   "error: THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context."
+  ]
+ }
+}

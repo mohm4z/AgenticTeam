@@ -1,0 +1,458 @@
+kit check session-guard (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:36:44Z
+PASS G1 the main session's test suite behind a cd is refused
+PASS G2 a grep for the words «dotnet test» is allowed
+PASS G3 git status and git diff are allowed
+PASS G4 a kit check run is refused
+PASS G5 the stopped-job fallbacks (port_locked.sh, cut_lane.sh, argue.sh) are allowed
+PASS G6 reading a kit script with sed or cat is allowed
+PASS G7 a port check of the running app is refused
+PASS G8 a push is refused
+PASS G9 a heredoc's body is data, not a command
+PASS G10 PowerShell's dotnet test after Set-Location is refused
+PASS G11 the browser pane is refused to the main session
+PASS G12 Claude in Chrome is refused to the main session
+PASS G13 a worker's test suite is allowed
+PASS G14 a worker's browser call is allowed
+PASS G15 an Agent call with no model is refused
+PASS G16 an Agent call on sonnet or haiku is allowed
+PASS G17 a lane's Opus coder is allowed
+PASS G18 any other Opus worker is refused
+PASS G19 a worker's Agent call with no model is refused too
+PASS G20 Write, Edit and Read are the main session's
+PASS G21 the lane's run file and a read of its state are allowed
+PASS G22 writing a lane's state line is refused
+PASS G22b (Azure 1429, lane 362) the main-branch sync is the main session's own: main_sync.sh run is allowed, its check and its wait stay the lanes' jobs
+PASS G22c main_sync.sh check and wait from the main session are refused
+PASS G28 the register's own commands in Azure Boards (TSK-35) are allowed
+PASS G28b the register's commands with dotnet's own options before «--» are allowed (2026-11-13)
+PASS G28c a build dressed with the same options stays a worker's
+PASS G29 the board tool's setup stays a worker's
+PASS G23 starting a server with Start-Process is refused
+PASS G23b starting a server through WMI stays a worker's
+PASS G24 an unreadable call is refused
+PASS G25 the client's build and suites are refused
+PASS G26 writing the migration through its tool is allowed (it is code)
+PASS G27 recording a merge resolved by hand is the main session's (LL249)
+PASS T3 refused: Write is denied
+PASS T3 refused: Edit is denied
+PASS T3 refused: NotebookEdit is denied
+PASS T3 refused: Agent, even on sonnet is denied
+PASS T3 refused: the browser pane is denied
+PASS T3 refused: Claude in Chrome is denied
+PASS T3 refused: 'git push' is denied
+PASS T3 refused: 'git push -u origin CRs/CR-1' is denied
+PASS T3 refused: 'dotnet build backend/Host/Bayan.Api' is denied
+PASS T3 refused: 'rm x' is denied
+PASS T3 refused: 'git branch -D other-branch' is denied
+PASS T3 refused: 'git remote set-url origin https://example.com/repo' is denied
+PASS T3 refused: 'git status > x' is denied
+PASS T3 refused: 'git status && rm x' is denied
+PASS T3 refused: 'rm x && git status' is denied
+PASS T3 refused: 'git status; rm x' is denied
+PASS T3 refused: 'git status || rm x' is denied
+PASS T3 refused: 'git status | rm x' is denied
+PASS T3 refused: 'git status\nrm x' is denied
+PASS T3 refused: 'git status\n' is denied
+PASS T3 refused: 'git log --all' is denied
+PASS T3 refused: 'git diff HEAD' is denied
+PASS T3 refused: 'git show HEAD' is denied
+PASS T3 refused: 'ls -la' is denied
+PASS T3 refused: 'ls && ' is denied
+PASS T3 refused: '&& ls' is denied
+PASS T3 refused: 'git status && && ls' is denied
+PASS T3 refused: '$(rm x)' is denied
+PASS T3 refused: 'git status $(rm x)' is denied
+PASS T3 refused: '`rm x`' is denied
+PASS T3 refused: "'git status'" is denied
+PASS T3 refused: 'git  status' is denied
+PASS T3 refused: 'cd x && git status' is denied
+PASS T3 refused: 'A=1 git status' is denied
+PASS T3 refused: 'python tools/pipeline/token_probe.py --x' is denied
+PASS T3 refused: 'python tools/pipeline/other.py' is denied
+PASS T3 refused: 'python tools\\pipeline\\token_probe.py' is denied
+PASS T3 refused: 'git status <<EOF\nx\nEOF' is denied
+PASS T3 refused: '' is denied
+PASS T3 refused: 'git status' is allowed
+PASS T3 refused: 'git log' is allowed
+PASS T3 refused: 'git diff' is allowed
+PASS T3 refused: 'git show' is allowed
+PASS T3 refused: 'git branch' is allowed
+PASS T3 refused: 'git remote' is allowed
+PASS T3 refused: 'ls' is allowed
+PASS T3 refused: 'python tools/pipeline/token_probe.py' is allowed
+PASS T3 refused: 'git status && git diff' is allowed
+PASS T3 refused: '  git status  &&\tls  ' is allowed
+PASS T3 refused: PowerShell's git status is allowed
+PASS T3 refused: a worker is held the same: its test suite is denied
+PASS T3 refused: a worker's Write is denied
+PASS T3 refused: a worker's git status is allowed
+PASS T3 refused: the unreadable call stays refused
+PASS T3 the refusal names the scope
+PASS T3 the refusal names docs/DEV-SETUP.md
+PASS T3 the refusal names the command that asks again
+PASS T3 the refusal names Azure's refusal, in Arabic
+PASS T4 silent: a session's first call is warned and allowed
+PASS T4 silent: its second call is allowed with no word
+PASS T4 silent: a worker of that session has no second warning
+PASS T4 silent: another session's first call is warned
+PASS T4 the warning says in Arabic that the token could not be checked
+PASS T4 silent: an existing rule still refuses, the warning beside it in one answer
+PASS T4 silent: that session's warning is spent too
+PASS T4 ok: Write is allowed with nothing printed
+PASS T4 ok: git status is allowed with nothing printed
+PASS T4 ok: the existing rules still refuse a push
+PASS T4 ok: the existing rules still refuse an Agent with no model
+PASS T4 not-azure: Write is allowed with nothing printed
+PASS T4 not-azure: git status is allowed with nothing printed
+PASS T4 not-azure: the existing rules still refuse a push
+PASS T4 not-azure: the existing rules still refuse an Agent with no model
+PASS T4 asking again is the main session's own (a fallback of the kit-script rule)
+PASS T5 a token_probe.py that fails on import never blocks: warned and allowed
+PASS T5 a token_probe.py that does not compile never blocks
+PASS T5 an answer() that raises never blocks
+PASS T5 an answer that is no pair never blocks
+PASS T5 a first_warning() that raises never blocks: warned and allowed
+PASS T5 the existing rules still run: a push stays refused
+PASS R8 the hook leaves no __pycache__ in the kit
+PASS R6 the matcher holds the shells, the writers, Agent, Read and Grep (for the secret files), the web tools and Artifact; Glob stays out; the timeout stays 15 s
+PASS N1 a worker's force-push is refused
+PASS N1 a worker's force-push through git -C is refused
+PASS N1 a worker's plain push is allowed
+PASS N2 git add -A is refused to the main session
+PASS N2 git add . is refused
+PASS N2 git add of named files is allowed
+PASS N3 a commit that skips the hooks is refused
+PASS N3 a plain commit is the main session's
+PASS N4 a hard reset is refused
+PASS N4 a clean is refused
+PASS N5 a worker's taskkill by image name is refused
+PASS N5 a worker's taskkill by id is allowed
+PASS N5 a worker's Stop-Process by name is refused
+PASS N5 a worker's Stop-Process by id is allowed
+PASS N6 an Artifact is refused to the main session
+PASS N6 an Artifact is refused to a worker
+PASS N6 the documents connector's write is refused
+PASS N7 cat of a settings file is refused
+PASS N7 a worker's Get-Content of a settings file is refused
+PASS N7 git diff of a settings file is refused
+PASS N7 git diff --stat of a settings file is allowed
+PASS N7 git add of a settings file is allowed
+PASS N7 listing the settings files is allowed
+PASS N7 Read of a settings file is refused
+PASS N7 a worker's Read of the OCR licence is refused
+PASS N7 Grep in a settings file is refused
+PASS N7 Grep by a settings glob is refused
+PASS N7 Edit of a settings file is refused
+PASS N7 Read of an ordinary file is allowed
+PASS N7 Grep of an ordinary folder is allowed
+PASS N8 bash -c around a test suite is refused
+PASS N8 powershell -Command around a build is refused
+PASS N8 cmd /c start of a built app is refused
+PASS N8 git -C around a push is refused
+PASS N8 docker is Haiku's
+PASS N8 a worker's docker is allowed
+PASS N8 bash -c of the kit's work folder is allowed
+PASS N8 pwsh -c of git status is allowed
+PASS N9 a worker's commit is refused
+PASS N9 a worker's checkout is refused
+PASS N9 a worker's git merge-file is allowed
+PASS N9 a worker's git status, diff and worktree list are allowed
+PASS N9 a worker's merge-in-gate and private-git scripts are allowed
+PASS N13 a search whose pattern names Stop-Process and taskkill is a search
+PASS N13 a separator inside quotes does not cut the command
+PASS N13 a real taskkill after a quoted pipe is still refused
+PASS N13 bash -c with two commands in quotes checks both
+PASS N11 the main session's WebFetch is Sonnet's
+PASS N11 a worker's WebSearch is allowed
+PASS N14 a worker's dotnet nuget locals --clear asks
+PASS N14 the main session's dotnet nuget locals -c asks
+PASS N14 listing the NuGet folders is allowed
+PASS N14 a worker's restore --force asks
+PASS N14 a worker's restore behind a cd and a timeout with --force asks
+PASS N14 a worker's plain restore is allowed
+PASS N14 a worker's build with RestoreForce asks
+PASS N14 a worker's deletion of the NuGet packages folder asks
+PASS N14 a worker's rm -rf of ~/.nuget asks
+PASS N14 cmd /c around nuget locals --clear asks
+PASS N14 a worker's deletion of bin and obj is allowed
+PASS N14 a grep for the words «nuget locals --clear» is a search
+PASS N14 a forced restore that another rule refuses stays refused
+PASS N7 a refused token still lets an ordinary Read through
+PASS N7 a refused token still refuses a secret file's Read
+PASS T1 the main session's new file at the top of the primary checkout is refused
+PASS T2 a worker's new folder's file at the top of the primary checkout is refused
+PASS T3 a new file at the top of a lane's worktree is refused as the primary's is
+PASS T4 a write to backend/X.cs is allowed
+PASS T4 a write to CLAUDE.md is allowed
+PASS T4 a write to .claude/x.md is allowed
+PASS T4 a write to docs/a/b.md is allowed
+PASS T4 a write to tools/pipeline/x.sh is allowed
+PASS T4 an Edit of README.md is allowed
+PASS T5 «mkdir CR-161» at the primary checkout's top is refused
+PASS T5 «echo a > notes.md» at the primary checkout's top is refused
+PASS T5 «New-Item -ItemType Directory -Path CR-9» at the primary checkout's top is refused
+PASS T5 «cp a.txt CR-9/» at the primary checkout's top is refused
+PASS T5 «Out-File -FilePath x.log» at the primary checkout's top is refused
+PASS T5 «touch y.txt» at the primary checkout's top is refused
+PASS T5 «echo a | tee z.log» at the primary checkout's top is refused
+PASS T5 «echo a >>notes.md» at the primary checkout's top is refused
+PASS T5 «bash -c 'mkdir CR-9'» at the primary checkout's top is refused
+PASS T6 «git status 2>&1» is not a new entry at the top: allowed
+PASS T6 «echo x > /dev/null» is not a new entry at the top: allowed
+PASS T6 «echo x >$null» is not a new entry at the top: allowed
+PASS T6 «echo x > NUL» is not a new entry at the top: allowed
+PASS T6 «mkdir -p ../work/CR-9» is not a new entry at the top: allowed
+PASS T6 «mkdir -p docs/new» is not a new entry at the top: allowed
+PASS T6 «echo "a > b"» is not a new entry at the top: allowed
+PASS T6 «echo a > $LANE/x.log» is not a new entry at the top: allowed
+PASS T6 «git log 2>/dev/null» is not a new entry at the top: allowed
+PASS T6 «dotnet build 2>&1» by a worker is not a new entry at the top: allowed
+PASS T7 a cd to the checkout first: mkdir lands at its top and is refused
+PASS T8 a write to the work root beside the primary is allowed
+PASS T9 a 300-character path is refused with its first 120 characters quoted, and no more
+PASS T10 from a lane's copy of the hook, the primary's top is refused to the main session
+PASS T10 from a lane's copy of the hook, another lane's top (L497, a worktree of the primary too) is refused to a worker
+PASS T10 from a lane's copy of the hook, the work root is allowed
+PASS T11 two cds in a row: the second is relative to the first's folder
+PASS T12 from a lane's copy of the hook, a worker's write in the primary is still refused
+PASS T12 from a lane's copy of the hook, a worker's write in its own lane is allowed
+PASS T12 from a lane's copy of the hook, the main session's write in the primary is allowed
+PASS T13 cp into «.» at the primary's top is refused, the source's own name checked
+PASS T14 cp into the existing folder docs/ is allowed
+PASS T13 mv into «.» at the primary's top is refused, the source's own name checked
+PASS T14 mv into the existing folder docs/ is allowed
+PASS T13 Copy-Item into «.» at the primary's top is refused, the source's own name checked
+PASS T14 Copy-Item into the existing folder docs/ is allowed
+PASS T13 Move-Item into «.» at the primary's top is refused, the source's own name checked
+PASS T14 Move-Item into the existing folder docs/ is allowed
+PASS T15 cd, pushd, popd: the folder pushd left is the one popd comes back to
+PASS T16 cd - goes back to the folder before the last cd
+PASS T18 New-Item with -Path and -Name: the path joined with the name is the target, refused at the top
+PASS T18 New-Item -Path docs -Name notes.md is allowed
+PASS T19 mkdir -- -notes: an operand after -- is a folder, refused at the top
+PASS T19 mkdir -- docs/-notes is allowed
+PASS T20 Bash: a redirection to «docs\ notes.log» is the new top-level file «docs notes.log», refused
+PASS T20 Bash: a redirection to «docs/notes\ x.log» is inside docs, allowed
+PASS T21 «Set-Content -FilePath x.txt -Value a» at the top is refused
+PASS T21 «Add-Content -FilePath:y.txt -Value a» at the top is refused
+PASS T21 «Set-Content -Path:z.txt -Value a» at the top is refused
+PASS T21 Set-Content -FilePath docs/x.txt is allowed
+PASS T22 Set-Content to a list, docs/a.txt,notes.txt: each element is a target, notes.txt refused
+PASS T22 Set-Content to a list inside docs is allowed
+PASS T22 Copy-Item of a list into «.»: each source by its own name, notes.md refused though the last is docs
+PASS T22 Copy-Item of a list into docs is allowed
+PASS T22 Bash: a comma is part of a file's name, «cp a.md,b.md docs/» copies one file into docs: allowed
+PASS T23 cd docs>notes.md: the redirection is the cd's, made before it moves, at the top: refused
+PASS T23 cd docs && echo a>notes.md lands in docs: allowed
+PASS T24 a worker's Write in .claude/worktrees-not-allowed is not inside .claude/worktrees: refused
+PASS T25 .git not UTF-8: the hook's own top is refused
+PASS T25 .git not UTF-8: a lanes folder beside it is no root, its top allowed
+PASS T25 .git not UTF-8: a write one level down is allowed, silently — no failure, no warning
+PASS T25 .git another line: the hook's own top is refused
+PASS T25 .git another line: a lanes folder beside it is no root, its top allowed
+PASS T25 .git another line: a write one level down is allowed, silently — no failure, no warning
+PASS T26 a linked checkout nested in the primary: from its own hook, a new file at its top is refused
+PASS T26 a linked checkout nested in the primary: from its own hook, its docs/a.md is allowed
+PASS T26 a linked checkout nested in the primary: from its own hook, the primary's top is still refused
+PASS T27 lanes/L999 does not exist: a write under it is no checkout's top, allowed
+PASS T27 lanes/L999 does not exist: from a lane's hook too, allowed
+PASS T28 cd -- .. from docs moves to the primary's top: mkdir CR-161 refused
+PASS T28 cd -- docs from the primary: mkdir CR-161 lands in docs, allowed
+PASS T28 Bash: cd a\ b/../.. from docs is the folder «a b/../..», the primary's top: mkdir CR-161 refused
+PASS T28 Bash: cd "a b"/.. from docs stays in docs: mkdir CR-161 allowed
+PASS T28 Set-Location -Path .. from docs moves to the top: New-Item CR-9 refused
+PASS T29 Bash: echo a >docs/out.log>notes.log opens notes.log at the top: refused
+PASS T29 Bash: echo a >docs/out.log>docs/notes.log stays in docs: allowed
+PASS T29 PowerShell: echo a >docs/out.log>notes.log opens notes.log at the top: refused
+PASS T29 PowerShell: echo a >docs/out.log>docs/notes.log stays in docs: allowed
+PASS T29 Bash: echo a 2>docs/e.log>>notes.log appends to notes.log at the top: refused
+PASS T30 PowerShell: Set-Location "<primary>\"; New-Item CR-161 — the quote closes at the folder's last backslash: refused
+PASS T30 PowerShell: cd "<primary>\"; echo a > notes.md: refused
+PASS T30 PowerShell: Set-Location "<primary>\docs\"; New-Item CR-161 lands in docs: allowed
+PASS T30 PowerShell: echo "a`" > notes.md" — the backtick escapes the quote, no redirection: allowed
+PASS T30 Bash: echo "a\" > notes.md" — the backslash escapes the quote, no redirection: allowed
+PASS T31 Bash: echo ready & mkdir CR-954 — the mkdir after & is a command of its own, at the top: refused
+PASS T31 Bash: echo ready & mkdir docs/x lands in docs: allowed
+PASS T31 Bash: echo a &> notes.log opens notes.log at the top: refused
+PASS T31 Bash: a worker's dotnet build >docs/b.log 2>&1 & wait is no new entry: allowed
+PASS T32 Bash: echo 'syntax: <<EOF' then mkdir CR-161 on the next line — no heredoc: refused
+PASS T32 Bash: a real heredoc's body line «mkdir CR-161» is data: allowed
+PASS T33 PowerShell: New-Item -Path notes` file.md is the top-level file «notes file.md»: refused
+PASS T33 PowerShell: echo a > notes` file.md opens «notes file.md» at the top: refused
+PASS T33 PowerShell: New-Item -Path docs/notes` file.md is inside docs: allowed
+PASS T34 cp -s <notes> . makes ./notes.md at the top: refused, the source's own name checked
+PASS T34 cp -S .bak <notes> . — .bak is -S's value, not a source: refused for ./notes.md
+PASS T35 from docs: pushd .. && popd && cd - && touch notes.md lands at the top: refused
+PASS T35 from docs: pushd .. && popd && touch notes.md lands in docs: allowed
+PASS T36 Bash: cat <<< ready then mkdir CR-9 on the next line — no heredoc: refused
+PASS T36 Bash: cat <<< ready then mkdir docs/x on the next line lands in docs: allowed
+PASS T37 Bash: printf x |& tee notes.log opens notes.log at the top: refused
+PASS T37 Bash: printf x |& tee docs/notes.log stays in docs: allowed
+PASS T38 Bash: echo ready \& mkdir CR-9 is one echo, no second command: allowed
+PASS T38 Bash: echo x \> notes.log is one echo, no redirection: allowed
+PASS T38 Bash: echo x \\> notes.log — an escaped backslash, then a real redirection at the top: refused
+PASS T38 Bash: echo x \\& mkdir CR-9 — an escaped backslash, then a real &: refused
+PASS T38 PowerShell: a backslash is no escape there, so echo x \> notes.log opens notes.log: refused
+PASS T39 Bash: cd docs & mkdir CR-9 — the cd runs in the background, the mkdir at the top: refused
+PASS T39 Bash: cd docs && touch a.md & touch notes.md — the whole list before & is the background's: refused
+PASS T39 Bash: cd docs && mkdir CR-9 & — the mkdir in the background list lands in docs: allowed
+PASS T39 Bash: cd docs; mkdir x & mkdir CR-9 — the cd before ; is the foreground's: allowed
+PASS T39 cmd: cd docs & mkdir CR-9 — cmd's & runs one after the other, in docs: allowed
+PASS T40 .git naming a primary with a NUL: the hook's own top is refused
+PASS T40 .git naming a primary with a NUL: a lanes folder beside it is no root, a sibling's top allowed
+PASS T40 .git naming a primary with a NUL: a write one level down is allowed, silently
+PASS N10 a worker's Write inside the primary checkout is refused
+PASS N10 a worker's Edit inside the primary checkout is refused
+PASS N10 a lane coder's Write in its own worktree is allowed
+PASS N10 a worker's Write under .claude/worktrees is allowed
+PASS N10 a worker's report in a scratch folder is allowed
+PASS N10 the main session's Write inside the checkout is allowed
+PASS N12 without the new keys: git status runs, no crash
+PASS N12 without the new keys: the old push rule still refuses
+PASS N12 without top_level: a new file at the top of the hook's own checkout is no refusal
+PASS N12 without the new keys: a worker's Write runs
+PASS T1 developer push of sprint refused: the main session's and a worker's
+PASS T2 own task branch allowed: the main session's and a worker's
+PASS T3 CR branch unchanged with BAYAN_ROLE unset: a worker's push allowed, the main session's refused (every push is Haiku's)
+PASS T3 CR branch unchanged with BAYAN_ROLE lead: a worker's push allowed, the main session's refused (every push is Haiku's)
+PASS T4 unowned task branch refused: feature/12-x-y whose recorded task is 9999 (the main session)
+PASS T4 unowned task branch refused: feature/12-x-y whose recorded task is 9999 (a worker)
+PASS T5 effective developer push refs: the explicit form refs/heads/b:refs/heads/b is allowed (the main session)
+PASS T5 effective developer push refs: the explicit form refs/heads/b:refs/heads/b is allowed (a worker)
+PASS T5b the upstream option and porcelain are allowed (the main session)
+PASS T5b the upstream option and porcelain are allowed (a worker)
+PASS T6 effective developer push refs: «git push» refused (the main session)
+PASS T6 effective developer push refs: «git push» refused (a worker)
+PASS T6 effective developer push refs: «git push origin HEAD» refused (the main session)
+PASS T6 effective developer push refs: «git push origin HEAD» refused (a worker)
+PASS T6 effective developer push refs: «git push origin feature/9999-test-run sprint/01» refused (the main session)
+PASS T6 effective developer push refs: «git push origin feature/9999-test-run sprint/01» refused (a worker)
+PASS T6 effective developer push refs: «git push origin feature/9999-test-run:sprint/01» refused (the main session)
+PASS T6 effective developer push refs: «git push origin feature/9999-test-run:sprint/01» refused (a worker)
+PASS T6 effective developer push refs: «git push --follow-tags origin feature/9999-test-run» refused (the main session)
+PASS T6 effective developer push refs: «git push --follow-tags origin feature/9999-test-run» refused (a worker)
+PASS T6 effective developer push refs: «git push origin --delete feature/9999-test-run» refused (the main session)
+PASS T6 effective developer push refs: «git push origin --delete feature/9999-test-run» refused (a worker)
+PASS T6 effective developer push refs: «git push origin :feature/9999-test-run» refused (the main session)
+PASS T6 effective developer push refs: «git push origin :feature/9999-test-run» refused (a worker)
+PASS T6 effective developer push refs: «git push --all origin» refused (the main session)
+PASS T6 effective developer push refs: «git push --all origin» refused (a worker)
+PASS T6 effective developer push refs: «git push --mirror origin» refused (the main session)
+PASS T6 effective developer push refs: «git push --mirror origin» refused (a worker)
+PASS T6 effective developer push refs: «git push --tags origin» refused (the main session)
+PASS T6 effective developer push refs: «git push --tags origin» refused (a worker)
+PASS T6 effective developer push refs: «git push --force origin feature/9999-test-run» refused (the main session)
+PASS T6 effective developer push refs: «git push --force origin feature/9999-test-run» refused (a worker)
+PASS T6 effective developer push refs: «git push origin feature/9999-test-run v1» refused (the main session)
+PASS T6 effective developer push refs: «git push origin feature/9999-test-run v1» refused (a worker)
+PASS T6 effective developer push refs: «git push upstream feature/9999-test-run» refused (the main session)
+PASS T6 effective developer push refs: «git push upstream feature/9999-test-run» refused (a worker)
+PASS T6 effective developer push refs: «git -c push.followTags=true push origin feature/9999-test-run» refused (the main session)
+PASS T6 effective developer push refs: «git -c push.followTags=true push origin feature/9999-test-run» refused (a worker)
+PASS T7 the allowed form with push.followTags set is refused (the main session)
+PASS T7 the allowed form with push.followTags set is refused (a worker)
+PASS T8 the lead's step refused on a developer's PC: next_branch.sh (the main session)
+PASS T8 the lead's step refused on a developer's PC: next_branch.sh (a worker)
+PASS T8b branch_cut.sh refused (the main session)
+PASS T8b branch_cut.sh refused (a worker)
+PASS T8c merge_main_in.sh refused (the main session)
+PASS T8c merge_main_in.sh refused (a worker)
+PASS T8d ipush-pr.py create refused (the main session)
+PASS T8d ipush-pr.py create refused (a worker)
+PASS T8e ipush-pr.py task is the developer's own (the main session)
+PASS T8e ipush-pr.py task is the developer's own (a worker)
+PASS T8f ipush-pr.py snapshot refused (the main session)
+PASS T8f ipush-pr.py snapshot refused (a worker)
+PASS T7b the allowed form with push.followTags=yes is refused (the main session)
+PASS T7b the allowed form with push.followTags=yes is refused (a worker)
+PASS T7b the allowed form with push.followTags=on is refused (the main session)
+PASS T7b the allowed form with push.followTags=on is refused (a worker)
+PASS T7b the allowed form with push.followTags=1 is refused (the main session)
+PASS T7b the allowed form with push.followTags=1 is refused (a worker)
+PASS T7b the allowed form with push.followTags=TRUE is refused (the main session)
+PASS T7b the allowed form with push.followTags=TRUE is refused (a worker)
+PASS T7c the allowed form with a valueless push.followTags entry is refused (the main session)
+PASS T7c the allowed form with a valueless push.followTags entry is refused (a worker)
+PASS T7d the allowed form once that entry is removed is allowed again (the main session)
+PASS T7d the allowed form once that entry is removed is allowed again (a worker)
+PASS T9 the call's own checkout records the task: allowed while the hook process runs elsewhere (the main session)
+PASS T9 the call's own checkout records the task: allowed while the hook process runs elsewhere (a worker)
+PASS T9b the call's own checkout records no task: refused while the hook process runs in one that does (the main session)
+PASS T9b the call's own checkout records no task: refused while the hook process runs in one that does (a worker)
+PASS T9c a push into another checkout (git -C) is refused (the main session)
+PASS T9c a push into another checkout (git -C) is refused (a worker)
+PASS T9d a push after a folder change is refused (the main session)
+PASS T9d a push after a folder change is refused (a worker)
+PASS T9e a push with --git-dir is refused (the main session)
+PASS T9e a push with --git-dir is refused (a worker)
+PASS T10 a global option before push: «git -c user.name=kit push origin sprint/01» refused (the main session)
+PASS T10 a global option before push: «git -c user.name=kit push origin sprint/01» refused (a worker)
+PASS T10 a global option before push: «git --namespace kit push origin sprint/01» refused (the main session)
+PASS T10 a global option before push: «git --namespace kit push origin sprint/01» refused (a worker)
+PASS T10 a global option before push: «git --no-pager push origin sprint/01» refused (the main session)
+PASS T10 a global option before push: «git --no-pager push origin sprint/01» refused (a worker)
+PASS T10 a global option before push: «git -c user.name=kit push -u origin feature/9999-test-run» refused (the main session)
+PASS T10 a global option before push: «git -c user.name=kit push -u origin feature/9999-test-run» refused (a worker)
+PASS T11 a padded bayanTask is not the branch's id: refused (the main session)
+PASS T11 a padded bayanTask is not the branch's id: refused (a worker)
+PASS T12 a tag named as a task branch, no branch of that name: refused (the main session)
+PASS T12 a tag named as a task branch, no branch of that name: refused (a worker)
+PASS T12b a task branch a tag shares its name with: refused (the main session)
+PASS T12b a task branch a tag shares its name with: refused (a worker)
+PASS T12c the same branch once the tag is gone: allowed (the main session)
+PASS T12c the same branch once the tag is gone: allowed (a worker)
+PASS T13 «git.exe push origin sprint/01» refused (the main session)
+PASS T13 «git.exe push origin sprint/01» refused (a worker)
+PASS T13 «C:/Git/cmd/git.exe push origin sprint/01» refused (the main session)
+PASS T13 «C:/Git/cmd/git.exe push origin sprint/01» refused (a worker)
+PASS T13 «GIT.EXE push origin HEAD» refused (the main session)
+PASS T13 «GIT.EXE push origin HEAD» refused (a worker)
+PASS T13b «git.exe push -u origin feature/9999-test-run» allowed (the main session)
+PASS T13b «git.exe push -u origin feature/9999-test-run» allowed (a worker)
+PASS T15 a one-word slug: refused (the main session)
+PASS T15 a one-word slug: refused (a worker)
+PASS T13c «& "C:/Program Files/Git/cmd/git.exe" push origin sprint/01» refused (the main session)
+PASS T13c «& "C:/Program Files/Git/cmd/git.exe" push origin sprint/01» refused (a worker)
+PASS T13c «& "C:/Program Files/Git/cmd/git.exe" push -u origin feature/9999-test-run» refused (the main session)
+PASS T13c «& "C:/Program Files/Git/cmd/git.exe" push -u origin feature/9999-test-run» refused (a worker)
+PASS T16 a push whose checkout git cannot read: refused (the main session)
+PASS T16 a push whose checkout git cannot read: refused (a worker)
+PASS T14 a recorded task with no local branch: refused (the main session)
+PASS T14 a recorded task with no local branch: refused (a worker)
+PASS T17 «set-location <other>; git push -u origin feature/9999-test-run» refused (the main session)
+PASS T17 «set-location <other>; git push -u origin feature/9999-test-run» refused (a worker)
+PASS T17 «SET-LOCATION <other>; git push -u origin feature/9999-test-run» refused (the main session)
+PASS T17 «SET-LOCATION <other>; git push -u origin feature/9999-test-run» refused (a worker)
+PASS T17 «push-location <other>; git push -u origin feature/9999-test-run» refused (the main session)
+PASS T17 «push-location <other>; git push -u origin feature/9999-test-run» refused (a worker)
+PASS T17 «CD <other>; git push -u origin feature/9999-test-run» refused (the main session)
+PASS T17 «CD <other>; git push -u origin feature/9999-test-run» refused (a worker)
+PASS T17b «'git status\nset-location <other>\ngit push -u origin feature/9999-test-run'» refused (the main session)
+PASS T17b «'git status\nset-location <other>\ngit push -u origin feature/9999-test-run'» refused (a worker)
+PASS T17b «'git status\r\ncd <other>\r\ngit push -u origin feature/9999-test-run'» refused (the main session)
+PASS T17b «'git status\r\ncd <other>\r\ngit push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18 «'Pop-Location; git push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18 «'Pop-Location; git push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18 «'pop-location\ngit push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18 «'pop-location\ngit push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18 «'cd <other>; GIT push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18 «'cd <other>; GIT push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18 «'cd <other>; Git.exe push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18 «'cd <other>; Git.exe push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18 «'cd; git push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18 «'cd; git push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18 «'popd&& git push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18 «'popd&& git push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18b «'Microsoft.PowerShell.Management\\Pop-Location; git push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18b «'Microsoft.PowerShell.Management\\Pop-Location; git push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18b «'Microsoft.PowerShell.Management\\Set-Location <other>; git push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18b «'Microsoft.PowerShell.Management\\Set-Location <other>; git push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18b «'Microsoft.PowerShell.Management\\Push-Location <other>; git push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18b «'Microsoft.PowerShell.Management\\Push-Location <other>; git push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18b «'git status\nMicrosoft.PowerShell.Management\\set-location <other>\ngit push -u origin feature/9999-test-run'» refused (the main session)
+PASS T18b «'git status\nMicrosoft.PowerShell.Management\\set-location <other>\ngit push -u origin feature/9999-test-run'» refused (a worker)
+PASS T18b the push alone, with no folder verb before it, stays allowed (the main session)
+PASS T18b the push alone, with no folder verb before it, stays allowed (a worker)
+PASS T18c LEAD strips «<verb> x » before «git status», and CHANGE_FOLDER reads the bare verb, each bare and with its module
+PASS T18c the folder tracker follows a qualified Set-Location -Path .. from docs: New-Item CR-9 at the top refused
+exit=0

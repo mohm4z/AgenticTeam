@@ -1,0 +1,21 @@
+kit check branch-cut (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T22:07:30Z
+PASS B1 the first run writes one newline-ended ISO line (UTC, now) to <scratch primary>/../work/CR-7/branch-cut.running, prints its path and «exit=0», no temporary file left
+PASS B2 (A4, B9) a second run while the marker is 100 s old writes nothing — its line and its time as they were — and prints the path and «exit=0»
+PASS B3 (B9) a marker whose line is ten minutes old is replaced with now's line
+PASS B4 (B9) a marker whose line does not parse is aged by its file time: a minute old, it is left as it is
+PASS B5 (B9) and ten minutes old by its file time, it is replaced
+PASS B6 at the edge, on a frozen clock: a line 179 s old is kept, one 180 s old replaced with the frozen moment, and one 600 s old by the real clock but 100 s by the frozen one kept (the line decides, its file time aside)
+PASS B7 any argument (x, --help) is refused with exit 2 and its usage on stderr, and nothing is written
+PASS B8 (A3, C5 a) a work folder whose path is a file: the reason on stderr, «exit=1» last, exit 1, no temporary file
+PASS B9 (A3, C5 b) an earlier marker, due to be replaced, and branch-cut.running.tmp a folder: exit 1 with the reason, the marker's line and time as they were, no temporary file
+PASS B10 (C6) the script's three minutes are 180 seconds and the reader's BranchCutFor three minutes, each naming the other
+PASS B12 (TSK-35 part 2) a run asks Bayan.Boards «branch» once, in the primary checkout, after the marker is written; the output is the path and «exit=0» as before
+PASS B13 (requirement 6) with the stand-in failing, the marker is still written and the run still ends 0: the tool's reason and «Bayan.Boards branch: exit 1; the step goes on» on stderr
+PASS B14 a repeat within three minutes leaves the marker and still asks for the branch's item once, its failure leaving the exit 0
+PASS B15 (A5) a run that fails for its own reason still ends 1, the branch's item asked for all the same, its failure changing nothing
+PASS B17 (Azure 1386) with Azure refusing the token the marker is written and the run stops with exit 3, «exit=3» last
+PASS B18 (Azure 1386) a repeat within three minutes stops the same way, the marker as it was
+PASS B19 (Azure 1386) a run that fails for its own reason with the token refused too ends 3, the refusal outranking
+PASS B16 Bayan.Boards gets the TMP the script was given, after the marker is written
+PASS B11 (B2) the ipush-to-main-branches skill's next branch runs branch_cut.sh after «verify» exits 0, and not after a failed push or verify
+exit=0

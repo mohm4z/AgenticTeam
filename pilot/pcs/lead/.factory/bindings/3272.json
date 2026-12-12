@@ -1,0 +1,23 @@
+{
+ "item": 3272,
+ "generation": 1,
+ "pc": "lead",
+ "profile": "coder",
+ "class": "W",
+ "worktree": "F:\\ZatProj\\ClaudeCode\\AgenticTeam\\pilot\\pcs\\lead\\wt\\3272",
+ "paths": [
+  "pipelines/ci.yml"
+ ],
+ "state_dir": "F:/ZatProj/ClaudeCode/AgenticTeam/pilot/pcs\\lead\\.factory\\sessions\\3272-g1",
+ "boards": "azure",
+ "feature": "F",
+ "branch": "feature/3272-move-the-orders-ci-into",
+ "base_sha": "1e7f88cb5920cb553cdf68c547837e606744aa7e",
+ "factory_release": "0.1.0-pilot",
+ "identifiers": [],
+ "stage_models": {},
+ "auto_allow": false,
+ "run_id": "g1",
+ "target": "refs/heads/main",
+ "repo_name": "orders"
+}

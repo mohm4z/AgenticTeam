@@ -1,0 +1,18 @@
+# The orders CI: its jobs live in the factory's protected template (factory@refs/heads/main, pipelines/templates/ci-orders.yml),
+# so a pull request here cannot change the checks that judge it, and the pool's Required template check refuses a run that does
+# not extend that template. A PR runs it through the build-validation policy; main runs it on each merge.
+trigger:
+  branches:
+    include: [main]
+
+resources:
+  repositories:
+    - repository: factory
+      type: git
+      name: TestTeamWork/factory
+      ref: refs/heads/main
+
+extends:
+  template: pipelines/templates/protected.yml@factory
+  parameters:
+    kind: ci

@@ -1,0 +1,130 @@
+{
+ "approved_by": "lead",
+ "guards": [
+  {
+   "name": "DependencyGraphTests",
+   "rules": "DES-1, DES-8",
+   "applies_when": "always"
+  },
+  {
+   "name": "OneTypePerFileTests",
+   "rules": "DES-2",
+   "applies_when": "always"
+  },
+  {
+   "name": "DataAccessOwnershipTests",
+   "rules": "DES-3",
+   "applies_when": "always"
+  },
+  {
+   "name": "ClientTreeGuard",
+   "rules": "DES-4, SCR-1",
+   "applies_when": "always"
+  },
+  {
+   "name": "HardCodedCodesTests",
+   "rules": "DES-5",
+   "applies_when": "always"
+  },
+  {
+   "name": "ForbiddenCallsTests",
+   "rules": "DES-7, DAT-4",
+   "applies_when": "always"
+  },
+  {
+   "name": "SchemaConventionTests",
+   "rules": "DES-9, DAT-1, RUN-2",
+   "applies_when": "always"
+  },
+  {
+   "name": "MigrationGeneratorCheck",
+   "rules": "DAT-2",
+   "applies_when": [
+    "src/**/Migrations/**",
+    "src/**/Domain/**",
+    "src/**/*DbContext.cs",
+    "src/**/Configurations/**"
+   ]
+  },
+  {
+   "name": "ContractCollectionTests",
+   "rules": "CON-1",
+   "applies_when": "always"
+  },
+  {
+   "name": "RetirementCheck",
+   "rules": "CON-1",
+   "applies_when": "always"
+  },
+  {
+   "name": "ErrorCatalogTests",
+   "rules": "CON-2",
+   "applies_when": "always"
+  },
+  {
+   "name": "ApiContractTests",
+   "rules": "CON-3, CON-4, RUN-2",
+   "applies_when": "always"
+  },
+  {
+   "name": "PermissionCodesTests",
+   "rules": "CON-4",
+   "applies_when": "always"
+  },
+  {
+   "name": "PagingTests",
+   "rules": "CON-5",
+   "applies_when": "always"
+  },
+  {
+   "name": "SeedIdempotencyTests",
+   "rules": "DAT-3",
+   "applies_when": "always"
+  },
+  {
+   "name": "StartupRefusalTests",
+   "rules": "DAT-4",
+   "applies_when": "always"
+  },
+  {
+   "name": "JobDuplicateDeliveryTests",
+   "rules": "RUN-2",
+   "applies_when": "always"
+  },
+  {
+   "name": "ServiceGraphTests",
+   "rules": "RUN-3",
+   "applies_when": "always"
+  },
+  {
+   "name": "AuditTests",
+   "rules": "RUN-5",
+   "applies_when": "always"
+  },
+  {
+   "name": "UnboundedWaitTests",
+   "rules": "Organisation: tests",
+   "applies_when": "always"
+  },
+  {
+   "name": "AccessibilityRender",
+   "rules": "SCR-1",
+   "applies_when": "always"
+  },
+  {
+   "name": "GlossaryTests",
+   "rules": "SCR-2",
+   "applies_when": "always"
+  },
+  {
+   "name": "RulesFilesAgreeTests",
+   "rules": "every id",
+   "applies_when": "always"
+  },
+  {
+   "name": "GuardManifestAgreement",
+   "rules": "the manifest check",
+   "applies_when": "always"
+  }
+ ]
+}

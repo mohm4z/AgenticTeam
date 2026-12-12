@@ -1,0 +1,26 @@
+#!/bin/bash
+while [ "$1" = --no-install ] || [ "$1" = --no ]; do shift; done
+if [ "$1" = vitest ]; then
+  echo "$*" >> "$STUB_VITEST"; out=; files=; skip=; excludes=()
+  for a in "${@:3}"; do
+    if [ -n "$skip" ]; then [ "$skip" = exclude ] && excludes+=("$a"); skip=; continue; fi
+    case "$a" in --config) skip=1;; --exclude) skip=exclude;; --json=*) out="${a#--json=}";; --outputFile=*) out="${a#--outputFile=}";; -*) ;; *) files="$files $a";; esac
+  done
+  S="${STUB_SCENARIO:-/nonexistent}"
+  # Lane 793: the list leaves out every file an --exclude glob matches, its path taken from the client's folder, as vitest does;
+  # a list that is no JSON is copied as it is, so the gate's own judgement of it is what a case sees.
+  if [ "$2" = list ]; then [ ! -f "$S/list.json" ] || python -c "
+import fnmatch, json, shutil, sys
+try: files = json.load(open(sys.argv[1], encoding='utf-8'))
+except ValueError: shutil.copyfile(sys.argv[1], sys.argv[2]); sys.exit(0)
+kept = [f for f in files if not any(fnmatch.fnmatch(f['file'].split('frontend/bayan-web/', 1)[-1], g) for g in sys.argv[3:])]
+json.dump(kept, open(sys.argv[2], 'w', encoding='utf-8'))
+" "$S/list.json" "$out" "${excludes[@]}"; exit "$(cat "$S/list.rc" 2>/dev/null || echo 0)"; fi
+  echo "vitest | culture=${BAYAN_TEST_CULTURE-absent}" >> "$STUB_CALLS"; echo "files:$files" >> "$STUB_VITEST_FILES"
+  n=$(grep -c '^vitest run ' "$STUB_VITEST")
+  [ ! -f "$S/run$n.json" ] || cp "$S/run$n.json" "$out"; [ ! -f "$S/run$n.log" ] || cat "$S/run$n.log"
+  [ ! -f "$S/run$n.rc" ] || exit "$(cat "$S/run$n.rc")"
+  [ "$STUB_FAIL" = vitest ] && exit 1; exit 0
+fi
+echo "$1 | culture=${BAYAN_TEST_CULTURE-absent}" >> "$STUB_CALLS"
+[ "$STUB_FAIL" = "$1" ] && exit 1; exit 0

@@ -1,0 +1,10 @@
+{
+  "violations": [
+    {
+      "file": "src/A.tsx",
+      "rule": "react-hooks/exhaustive-deps",
+      "count": 3
+    }
+  ],
+  "directives": []
+}

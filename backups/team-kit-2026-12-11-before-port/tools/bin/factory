@@ -1,0 +1,4 @@
+#!/bin/sh
+# The factory CLI on PATH (the launcher adds this folder). Standard library Python only.
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PYTHONPATH="$HERE/../tools" exec python -m factory "$@"

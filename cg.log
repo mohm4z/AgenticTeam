@@ -1,0 +1,122 @@
+PASS G1 the main session's test suite behind a cd is refused
+PASS G2 a grep for the words «dotnet test» is allowed
+PASS G3 git status and git diff are allowed
+PASS G4 a kit check run is refused
+PASS G5 the stopped-job fallbacks (port_locked.sh, cut_lane.sh, argue.sh) are allowed
+PASS G6 reading a kit script with sed or cat is allowed
+PASS G7 a port check of the running app is refused
+PASS G8 a push is refused
+PASS G9 a heredoc's body is data, not a command
+PASS G10 PowerShell's dotnet test after Set-Location is refused
+PASS G11 the browser pane is refused to the main session
+PASS G12 Claude in Chrome is refused to the main session
+PASS G13 a worker's test suite is allowed
+PASS G14 a worker's browser call is allowed
+PASS G15 an Agent call with no model is refused
+PASS G16 an Agent call on sonnet or haiku is allowed
+PASS G17 a lane's Opus coder is allowed
+PASS G18 any other Opus worker is refused
+PASS G19 a worker's Agent call with no model is refused too
+PASS G20 Write, Edit and Read are the main session's
+PASS G21 the lane's run file and a read of its state are allowed
+PASS G22 writing a lane's state line is refused
+PASS G22b the main-branch sync is the main session's own: main_sync.sh run is allowed, its check and its wait stay the lanes' jobs
+PASS G22c main_sync.sh check and wait from the main session are refused
+FAIL G28 the register's own commands in Azure Boards are allowed — expected allowed, got refused
+FAIL G28b the register's commands with dotnet's own options before «--» are allowed (2026-11-13) — expected allowed, got refused
+PASS G28c a build dressed with the same options stays a worker's
+PASS G29 the board tool's setup stays a worker's
+PASS G23 starting a server with Start-Process is refused
+PASS G23b starting a server through WMI stays a worker's
+PASS G24 an unreadable call is refused
+PASS G25 the client's build and suites are refused
+PASS G26 writing the migration through its tool is allowed (it is code)
+PASS G27 recording a merge resolved by hand is the main session's
+PASS T3 refused: Write is denied
+PASS T3 refused: Edit is denied
+PASS T3 refused: NotebookEdit is denied
+PASS T3 refused: Agent, even on sonnet is denied
+PASS T3 refused: the browser pane is denied
+PASS T3 refused: Claude in Chrome is denied
+PASS T3 refused: 'git push' is denied
+PASS T3 refused: 'git push -u origin CRs/the change request' is denied
+PASS T3 refused: 'dotnet build backend/Host/Project.Api' is denied
+PASS T3 refused: 'rm x' is denied
+PASS T3 refused: 'git branch -D other-branch' is denied
+PASS T3 refused: 'git remote set-url origin https://example.com/repo' is denied
+PASS T3 refused: 'git status > x' is denied
+PASS T3 refused: 'git status && rm x' is denied
+PASS T3 refused: 'rm x && git status' is denied
+PASS T3 refused: 'git status; rm x' is denied
+PASS T3 refused: 'git status || rm x' is denied
+PASS T3 refused: 'git status | rm x' is denied
+PASS T3 refused: 'git status\nrm x' is denied
+PASS T3 refused: 'git status\n' is denied
+PASS T3 refused: 'git log --all' is denied
+PASS T3 refused: 'git diff HEAD' is denied
+PASS T3 refused: 'git show HEAD' is denied
+PASS T3 refused: 'ls -la' is denied
+PASS T3 refused: 'ls && ' is denied
+PASS T3 refused: '&& ls' is denied
+PASS T3 refused: 'git status && && ls' is denied
+PASS T3 refused: '$(rm x)' is denied
+PASS T3 refused: 'git status $(rm x)' is denied
+PASS T3 refused: '`rm x`' is denied
+PASS T3 refused: "'git status'" is denied
+PASS T3 refused: 'git  status' is denied
+PASS T3 refused: 'cd x && git status' is denied
+PASS T3 refused: 'A=1 git status' is denied
+PASS T3 refused: 'python tools/pipeline/token_probe.py --x' is denied
+PASS T3 refused: 'python tools/pipeline/other.py' is denied
+PASS T3 refused: 'python tools\\pipeline\\token_probe.py' is denied
+PASS T3 refused: 'git status <<EOF\nx\nEOF' is denied
+PASS T3 refused: '' is denied
+PASS T3 refused: 'git status' is allowed
+PASS T3 refused: 'git log' is allowed
+PASS T3 refused: 'git diff' is allowed
+PASS T3 refused: 'git show' is allowed
+PASS T3 refused: 'git branch' is allowed
+PASS T3 refused: 'git remote' is allowed
+PASS T3 refused: 'ls' is allowed
+PASS T3 refused: 'python tools/pipeline/token_probe.py' is allowed
+PASS T3 refused: 'git status && git diff' is allowed
+PASS T3 refused: '  git status  &&\tls  ' is allowed
+PASS T3 refused: PowerShell's git status is allowed
+PASS T3 refused: a worker is held the same: its test suite is denied
+PASS T3 refused: a worker's Write is denied
+PASS T3 refused: a worker's git status is allowed
+PASS T3 refused: the unreadable call stays refused
+PASS T3 the refusal names the scope
+PASS T3 the refusal names docs/DEV-SETUP.md
+PASS T3 the refusal names the command that asks again
+PASS T3 the refusal names Azure's refusal, in Arabic
+PASS T4 silent: a session's first call is warned and allowed
+PASS T4 silent: its second call is allowed with no word
+PASS T4 silent: a worker of that session has no second warning
+PASS T4 silent: another session's first call is warned
+PASS T4 the warning says in Arabic that the token could not be checked
+PASS T4 silent: an existing rule still refuses, the warning beside it in one answer
+PASS T4 silent: that session's warning is spent too
+PASS T4 ok: Write is allowed with nothing printed
+PASS T4 ok: git status is allowed with nothing printed
+PASS T4 ok: the existing rules still refuse a push
+PASS T4 ok: the existing rules still refuse an Agent with no model
+PASS T4 not-azure: Write is allowed with nothing printed
+PASS T4 not-azure: git status is allowed with nothing printed
+PASS T4 not-azure: the existing rules still refuse a push
+PASS T4 not-azure: the existing rules still refuse an Agent with no model
+PASS T4 asking again is the main session's own (a fallback of the kit-script rule)
+Traceback (most recent call last):
+  File "F:\ZatProj\ClaudeCode\AgenticTeam\team-kit\tests\hooks\command-guard.check.py", line 145, in <module>
+    case("T5 a token_probe.py that fails on import never blocks: warned and allowed", WRITE, "warned", NO_STAND_IN, guard_with_probe('raise RuntimeError("defect")'))
+                                                                                                                    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\ZatProj\ClaudeCode\AgenticTeam\team-kit\tests\hooks\command-guard.check.py", line 137, in guard_with_probe
+    for name in ("command_guard.py", "command_guard.json", "git_pointer.py"): shutil.copy(os.path.join(P, name), folder)
+                                                                              ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python315\Lib\shutil.py", line 489, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python315\Lib\shutil.py", line 313, in copyfile
+    with open(src, 'rb') as fsrc:
+         ~~~~^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'tools/hooks\\command_guard.json'

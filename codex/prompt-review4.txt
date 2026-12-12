@@ -1,0 +1,17 @@
+You are reviewing one new section of a plan. Read-only: change no file.
+
+File: ./Agentic-Factory-Plan.html (v1.2). The new part is section 2, "Live map: one change, end to end" (the <section id="live"> block, its CSS under "/* live map */", and the second <script> at the end of the file). The rest of the file is the plan the map must agree with (sections 1, 3 to 17). Earlier reviews: ./codex/codex-review3.md.
+
+Context: a team of 3 to 4 developers, each on their own PC with Claude Code and Codex, one lead who merges, Azure DevOps only (Boards, Repos, Pipelines). The team will run its daily work from this map, so it must be correct, complete and usable. The user asked to see where a request comes from, who takes it first, who divides it, how it becomes Azure work items, how each PC's agents "listen" to Azure by the developer's name, how a developer works an item, who merges inside each PC, and which agents and skills run at each step.
+
+Check, and report only real problems:
+1. Fidelity: does any step (STEPS), node detail (INFO) or what-if (WHATIF) contradict the plan's own sections: the roster (ROSTER), pipeline (PIPE), skills (SKILLS), the hooks table, claiming, branch policies, merging, guardrails, cost? Name both places.
+2. The cycle itself: wrong order, a missing hand-off, a gate in the wrong place, a step a real team would trip on (e.g. the planning claim, the docs PR, publish, pre-assignment versus claim, "factory queue" which is new here, syncing main inside each PC, build expiry, the serial merge, closing). Is "agents never poll Boards; each PC reads its own queue by the developer's name; a human claims" the right answer, or is there a better safe design?
+3. Missing what-ifs that would actually happen in the first sprint.
+4. The animation/UX code: bugs you can see by reading (state replay, token paths, card positions, step jumps, keyboard, reduced motion, accessibility, both themes, overflow at narrow widths), and any text that would overflow its SVG box at the coordinates given.
+5. Over-engineering or wording that would confuse a developer.
+
+Output, in English, markdown:
+- One line verdict.
+- A table of at most 20 rows: # | Severity (High/Medium/Low) | Where (step n / INFO key / WHATIF / code line or function) | Problem | Fix (concrete wording or code).
+- Nothing else.

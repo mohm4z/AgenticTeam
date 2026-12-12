@@ -1,0 +1,10 @@
+[
+ {"key": "guard", "title": "The contract guard accepts operations the consumer matrix marks unreleased",
+  "description": "The design step puts a new operation on main before any code provides it (unreleased). CON-1 compares the committed contract with the live one and fails any operation or field the live API lacks, so the design PR would fail. CON-1 now accepts exactly the operations and fields contracts/consumer-matrix.json marks unreleased, approved by the lead; every other missing one still fails.",
+  "acceptance": "<ul><li>An operation or field in the committed contract and absent from the live one passes only when contracts/consumer-matrix.json lists it as unreleased with the lead's approval.</li><li>The same entry without the approval, or any other missing operation or field, fails as before (a fixture per case).</li><li>contracts/consumer-matrix.json exists, with no unreleased entry yet.</li></ul>",
+  "paths": ["tests/Orders.Guards/Checks/ContractCollectionTests.cs", "tests/Orders.Guards/Fixtures/ContractCollectionTests/**", "tests/Orders.Guards/Support/**", "guards/CATALOGUE.md", "contracts/consumer-matrix.json"]},
+ {"key": "design", "title": "Design the order cancel",
+  "description": "Step 5: the SA's design of the Feature, on the item's docs branch: the ADR, the design, the Feature's baseline SPEC.md, the expand-only contract change with the consumer matrix, the workload and budget, the NFR checklist, the threat model and the guard list.",
+  "acceptance": "<ul><li>The design argued by Codex (run 1): every finding ruled, nothing Critical open.</li><li>The design PR merged into main with its design evidence; the baseline SHA on the Feature.</li></ul>",
+  "paths": ["docs/adr/**", "specs/cancel-order/**", "contracts/**"]}
+]

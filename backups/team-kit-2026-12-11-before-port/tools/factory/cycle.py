@@ -1,0 +1,265 @@
+"""The lead-only cycle in four commands, each chaining the factory's existing steps.
+
+  request  the lead files a hand-written request as it came (not reviewed), then again with the clarified SPEC.md: the parent
+           item the split is published under
+  start    a developer claims a task and prepares its worktree and binding; refused while a task it depends on (code, data, order)
+           has not landed. `factory open` then runs the bound Claude session in the developer's own terminal
+  finish   the developer's verify, push and PR, in one go; refused without the report the developer wrote
+  merge    the lead approves, the completer merges, and every work item of the PR is marked landed
+"""
+import html
+import json
+import os
+import re
+import subprocess
+import time
+
+from . import binding as BND
+from . import boards as B
+from . import claims, gatekeeper, launcher, secrets_scan, spec_check, verify
+
+FIELD_LANDED = "Custom.FactoryLanded"
+LANDING_KINDS = {"code", "data", "order"}            # contract: the task builds from the contract and may start at once
+DEPENDENCY = re.compile(r"Dependency:\s*(\w+)(?:\s+on\s+([^<\n]+))?")
+REQUEST_TAG = "request"
+
+
+class Refused(Exception):
+    pass
+
+
+def _render(text):
+    return "<pre>%s</pre>" % html.escape(text)
+
+
+def _plain(value):
+    s = re.sub(r"<br\s*/?>|</(?:div|p|li|pre)>", "\n", str(value or ""))
+    return html.unescape(re.sub(r"<[^>]+>", "", s)).strip()
+
+
+def same_text(stored, intended):
+    """Boards rewrites rich text (tags, spaces at line ends): compare the words."""
+    return " ".join(_plain(stored).split()) == " ".join(_plain(intended).split())
+
+
+def _title_of(text):
+    line = next((l.strip() for l in text.splitlines() if l.strip()), "")
+    line = re.sub(r"^(subject|re|fw)\s*:\s*", "", line, flags=re.I)
+    return line[:120] or "Request"
+
+
+def file_request(boards, path, title=None, spec_path=None, item_type="User Story", iteration=None, area=None):
+    """Files the request as received; with spec_path, puts the clarified spec in its acceptance (after spec-check passes).
+    Running it again finds the item by its title and changes only what differs."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    spec = None
+    if spec_path:
+        with open(spec_path, encoding="utf-8") as f:
+            spec = f.read()
+        problems = spec_check.check(spec)
+        if problems:
+            raise Refused("the spec does not pass spec-check: " + "; ".join(problems))
+    for label, body in (("the request", text), ("the spec", spec or "")):
+        found = secrets_scan.find_secret(body)
+        if found:
+            raise Refused("%s holds what looks like a secret (%s): remove it first" % (label, found))
+    title = title or _title_of(text)
+    wanted = {"System.Description": "<p>The request as received, not reviewed:</p>" + _render(text)}
+    if spec is not None:
+        wanted["Microsoft.VSTS.Common.AcceptanceCriteria"] = _render(spec)
+    found = boards.find(item_type, title)
+    if not found:
+        fields = dict(wanted, **{"System.Title": title, "System.Tags": REQUEST_TAG})
+        if iteration:
+            fields["System.IterationPath"] = iteration
+        if area:
+            fields["System.AreaPath"] = area
+        item = boards.create(item_type, fields)
+        return {"request": item["id"], "action": "created", "spec": spec is not None}
+    item = boards.get(found[0])
+    changed = {k: v for k, v in wanted.items() if not same_text(item["fields"].get(k), v)}
+    if changed:
+        boards.update(item["id"], changed, item["rev"])
+    return {"request": item["id"], "action": "updated" if changed else "unchanged", "spec": spec is not None}
+
+
+def parent_of(item):
+    if item.get("parent"):
+        return int(item["parent"])
+    for r in item.get("relations") or []:
+        if r.get("rel") == "System.LinkTypes.Hierarchy-Reverse":
+            return int(r["url"].rsplit("/", 1)[-1])
+    return None
+
+
+def dependencies(item):
+    """(kind, [keys]) from the line publish writes into the description."""
+    m = DEPENDENCY.search(_plain(item["fields"].get("System.Description")))
+    if not m:
+        return "none", []
+    return m.group(1), [k.strip() for k in (m.group(2) or "").split(",") if k.strip()]
+
+
+def unlanded(boards, item, reachable=None):
+    """The keys this task waits for: a code, data or order dependency whose task has not landed. Landed means a landing
+    receipt (`factory merge` writes it: "PR <n> <commit>"), and, when `reachable` is given, that commit is on this task's base.
+    A state of Closed or Done is not a receipt: an item closed by hand proves nothing reached the branch."""
+    kind, keys = dependencies(item)
+    if kind not in LANDING_KINDS or not keys:
+        return []
+    parent = parent_of(item)
+    siblings = {c["fields"].get(B.FIELD_KEY): c for c in boards.children(parent)} if parent else {}
+    waiting = []
+    for key in keys:
+        s = siblings.get(key)
+        text = (s["fields"].get(FIELD_LANDED) or "").strip() if s else ""
+        receipt = text.split() if RECEIPT.match(text) else []
+        if s is None:
+            waiting.append("%s (item missing)" % key)
+        elif not receipt:
+            closed = s["fields"].get("System.State") in ("Closed", "Done")
+            waiting.append("%s (item %s%s)" % (key, s["id"], ", closed without a landing receipt" if closed else ""))
+        elif reachable is not None and not reachable(receipt[2]):
+            waiting.append("%s (item %s: %s %s is not on this base)" % (key, s["id"], receipt[0], receipt[1]))
+    return waiting
+
+
+RECEIPT = re.compile(r"^PR [0-9]+ [0-9a-f]{12,40}$")  # merge() writes the full commit; receipts of the first trial runs hold 12
+
+
+def _on_base(repo, base, run=subprocess.run):
+    """reachable(commit): is it on the base as it is now? The base is fetched once, at the first receipt checked, and pinned to
+    that commit; a fetch that fails refuses (nothing has been claimed yet)."""
+    pinned = {}
+
+    def pin():
+        if "sha" not in pinned:
+            ref = base
+            if base.startswith("origin/"):
+                if run(["git", "-C", repo, "fetch", "-q", "origin", base[len("origin/"):]], capture_output=True).returncode:
+                    raise Refused("%s could not be fetched: nothing was claimed" % base)
+                ref = "FETCH_HEAD"
+            r = run(["git", "-C", repo, "rev-parse", ref], capture_output=True, text=True)
+            sha = (r.stdout or "").strip()
+            if r.returncode or not re.match(r"^[0-9a-f]{40}$", sha):
+                raise Refused("%s could not be read: nothing was claimed" % base)
+            pinned["sha"] = sha
+        return pinned["sha"]
+
+    def reachable(commit):
+        return run(["git", "-C", repo, "merge-base", "--is-ancestor", commit, pin()], capture_output=True).returncode == 0
+    reachable.pin = pin                                # start() launches from this same commit
+    return reachable
+
+
+def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", base="origin/main", feature="F"):
+    item = boards.get(item_id)
+    reachable = _on_base(repo, base)
+    waiting = unlanded(boards, item, reachable=reachable)
+    if waiting:
+        raise Refused("item %s waits for %s to land first" % (item_id, ", ".join(waiting)))
+    commit = reachable.pin()                          # fetched and pinned before the claim, with or without dependencies
+    claim = claims.claim(boards, item_id, pc, record_dir=os.path.join(launcher.pc_dir(pcs_root, pc), "claims"))
+    prepared = launcher.launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=base, base_commit=commit,
+                               feature=feature, dry_run=True)
+    return {"claim": claim, "worktree": prepared["worktree"], "branch": prepared["branch"], "binding": prepared["binding"],
+            "next": "factory open %d --pc %s" % (int(item_id), pc)}
+
+
+def open_session(bpath, run=subprocess.run, find=None, confirm=None):
+    """Runs the bound session in this terminal: the launcher's own command, in the worktree, with the binding in its environment.
+    The binary is checked first: a missing, broken or too old Claude Code is refused before anything starts."""
+    b = BND.load(bpath)
+    try:
+        claude, _ = (find or launcher.find_claude)()
+    except launcher.LaunchRefused as e:
+        raise Refused(str(e))
+    settings_path = os.path.join(b["state_dir"], "settings.json")
+    try:
+        with open(settings_path, encoding="utf-8") as f:
+            problems = launcher.check_settings(json.load(f))
+    except (OSError, ValueError) as e:
+        problems = ["the saved hook settings cannot be read (%s)" % str(e)[:80]]
+    if problems:
+        raise Refused("the task's hook settings are not the guard's: %s. Run factory start again." % "; ".join(problems))
+    if BND.revoked(b):
+        raise Refused("this task's binding was revoked: run factory start again")
+    lost = (confirm or claims.confirm)(B.open_boards(b["boards"]), b)
+    if lost:
+        raise Refused("the claim no longer holds: %s" % lost)
+    cmd = [claude, "--settings", settings_path, "--disallowedTools", "PowerShell"]
+    return run(cmd, cwd=b["worktree"], env=dict(os.environ, **{BND.ENV_VAR: bpath})).returncode
+
+
+def target_tip(b, run=subprocess.run):
+    """The task's target as it is now, fetched: the branch must already contain it, so the evidence is about what will merge."""
+    wt, branch = b["worktree"], b.get("target", "refs/heads/main").split("refs/heads/", 1)[-1]
+    if run(["git", "-C", wt, "fetch", "-q", "origin", branch], capture_output=True).returncode:
+        raise Refused("origin/%s could not be fetched: nothing was pushed" % branch)
+    tip = run(["git", "-C", wt, "rev-parse", "FETCH_HEAD"], capture_output=True, text=True).stdout.strip()
+    if run(["git", "-C", wt, "merge-base", "--is-ancestor", tip, "HEAD"], capture_output=True).returncode:
+        raise Refused("origin/%s moved since this task started (now %s): merge it into the task branch, rerun the tests, "
+                      "then finish again" % (branch, tip[:12]))
+    return tip
+
+
+def finish(bpath, api, boards, run_verify=verify.run, push=launcher.push, base_now=target_tip):
+    b = BND.load(bpath)
+    wt = b["worktree"]
+    if not os.path.exists(os.path.join(wt, ".verify", "report.md")):
+        raise Refused("no .verify/report.md: write the report first (the evidence-report skill)")
+    ev = run_verify(os.path.abspath(wt), base_now(b))
+    if not ev["ok"]:
+        raise Refused("verify failed: " + " | ".join(verify.tests_section(ev).splitlines()))
+    record = push(bpath)
+    opened = gatekeeper.open_pr(api, b, record, boards)
+    return {"verify": "passed", "head": record["head"][:12], **opened}
+
+
+def wait_run(api, run_id, seconds=1500, poll=15, sleep=time.sleep):
+    deadline = time.monotonic() + seconds
+    while True:
+        b = api.build(run_id)
+        if b["status"] == "completed" or time.monotonic() > deadline:
+            return b
+        sleep(poll)
+
+
+def merge(api, boards, pr_id, wait=True, wait_fn=wait_run):
+    """The lead's vote, then the completer; once the PR is completed, its work items are marked landed. Running it again on a
+    completed PR only marks what is not marked yet, so a Boards failure after the merge is retried, never left half done."""
+    pr = api.pr(pr_id)
+    repo = pr["repository"]["id"]
+    result = {"pr": pr_id}
+    if pr["status"] != "completed":
+        api.vote(repo, pr_id, 10)
+        run = gatekeeper.request_completion(api, pr_id)
+        result.update({"vote": 10, **run})
+        if not wait:
+            return result
+        build = wait_fn(api, run["completer_run"])
+        result["completer"] = "%s %s" % (build["status"], build.get("result"))
+        pr = api.pr(pr_id)
+    result["status"] = pr["status"]
+    if pr["status"] != "completed":
+        raise Refused("PR %d is %s after the completer (%s): read its factory/completion status" % (pr_id, pr["status"], result.get("completer")))
+    landed = pr.get("lastMergeCommit")
+    merged = landed.get("commitId") if isinstance(landed, dict) else None
+    if not isinstance(merged, str) or not re.match(r"^[0-9a-f]{40}$", merged):
+        raise Refused("PR %d is completed but Azure gave no landed commit: nothing is marked" % pr_id)
+    receipt = "PR %d %s" % (pr_id, merged)
+    landed, failed = [], []
+    for item_id in api.pr_work_items(repo, pr_id):
+        try:
+            item = boards.get(item_id)
+            if item["fields"].get(FIELD_LANDED) != receipt:
+                boards.update(item["id"], {FIELD_LANDED: receipt}, item["rev"])
+            landed.append(item["id"])
+        except Exception as e:             # one item's failure does not stop the others; the rerun finishes the rest
+            failed.append("%s (%s)" % (item_id, str(e)[:80]))
+    result["landed"] = landed
+    if failed:
+        raise Refused("PR %d is merged, but these items are not marked landed: %s. Run factory merge %d again."
+                      % (pr_id, ", ".join(failed), pr_id))
+    return result

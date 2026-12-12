@@ -1,0 +1,2 @@
+the admission lock /f/ZatProj/ClaudeCode/AgenticTeam/verify/pwB/checks-work/lock/adm-two.lock was taken over by another process (its claim /f/ZatProj/ClaudeCode/AgenticTeam/verify/pwB/checks-work/lock/adm-two.lock/taken-58314-1 is there; a lock left so is removed by hand once no kit process runs)
+rc=1 self=58322

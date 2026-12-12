@@ -1,0 +1,29 @@
+# factory-publisher: Checks a person's publication bundle against the PR and posts the required status factory/publication.
+# Queued only by the person's `factory open-pr`, with the PR and the bundle.
+# It runs only on this repository's main branch, as the project's build service; the pool refuses it unless it extends the
+# protected template from factory@refs/heads/main.
+trigger: none
+pr: none
+
+parameters:
+  - name: pr
+    type: number
+  - name: bundle
+    type: string
+
+resources:
+  repositories:
+    - repository: factory
+      type: git
+      name: TestTeamWork/factory
+      ref: refs/heads/main
+    - repository: orders
+      type: git
+      name: TestTeamWork/orders
+
+extends:
+  template: pipelines/templates/protected.yml@factory
+  parameters:
+    kind: publisher
+    pr: ${{ parameters.pr }}
+    bundle: ${{ parameters.bundle }}

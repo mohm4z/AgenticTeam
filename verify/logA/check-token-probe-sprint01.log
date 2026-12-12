@@ -1,0 +1,85 @@
+kit check token-probe (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:45:19Z
+PASS P-root a checkout with a .git folder and no BAYAN_WORK: <checkout>/../work
+PASS P-linked a lane worktree whose .git file names the primary: the primary's <checkout>/../work
+PASS P-override an absolute BAYAN_WORK wins
+PASS P-blank a BAYAN_WORK of '  ' is unset: <checkout>/../work
+PASS P-relative a BAYAN_WORK of 'rel/root' is unset: <checkout>/../work
+PASS P-unc a BAYAN_WORK of '\\\\server\\share\\w' is unset: <checkout>/../work
+PASS P-unc-slashes a BAYAN_WORK of '//server/share/w' is unset: <checkout>/../work
+PASS P-windows-posix Git Bash's /f/… spelling is not absolute on Windows (and is on POSIX)
+PASS P-none no checkout and no BAYAN_WORK: a path under the module's own file, never a folder
+PASS P-corrupt a .git file that is not UTF-8 is no pointer: no checkout, the path under the module's own file, and no failure
+PASS P-nul a .git file whose gitdir line holds a NUL names no primary: the path under the module's own file, and no failure
+PASS T7 the hook's primary and the probe's work root agree over the same .git of every shape: a folder, an absolute and a relative pointer, one differing only in case (.GIT/WORKTREES), a submodule's, a NUL, not UTF-8, none
+PASS T8 git_pointer.primary_of: a .git folder names its folder, an absolute or relative worktree pointer its primary (as built, never case-folded); .GIT/WORKTREES, a submodule's gitdir, a NUL, not UTF-8 and no .git name none, with no failure
+PASS T1 200+200 is ok
+PASS T1 request (a) is the GET of the type, (b) the validateOnly POST of one title
+PASS T1 401 on (a) is refused, (b) not asked, the reason naming (a) and the scope
+PASS T1 200+401 is refused, the reason naming (b) and the scope
+PASS T1 403 on (a) is refused, (b) not asked, the reason naming (a) and the scope
+PASS T1 200+403 is refused, the reason naming (b) and the scope
+PASS T1 203 on (a) is refused, (b) not asked, the reason naming (a) and the scope
+PASS T1 200+203 is refused, the reason naming (b) and the scope
+PASS T1 302 on (a) is refused, (b) not asked, the reason naming (a) and the scope
+PASS T1 200+302 is refused, the reason naming (b) and the scope
+PASS T1 (A3) 500+403 is refused with both asked, the reason naming (b)
+PASS T1 200+500 is silent, with both asked
+PASS T1 500+200 is silent, with both asked
+PASS T1 429+200 is silent, with both asked
+PASS T1 200+429 is silent, with both asked
+PASS T1 200+503 is silent, with both asked
+PASS T1 a refused connection then 200 is silent, with both asked
+PASS T1 200 then no answer in time is silent, with both asked
+PASS T1 a refused connection twice is silent, with both asked
+PASS T1 an answer no rule names is silent, with both asked
+PASS T1 404 on (a) is silent, the reason naming Bayan.Boards setup
+PASS T1 400 on (b) is silent, the reason naming Bayan.Boards setup
+PASS T1 404 on (a) and 400 on (b) is silent, the reason naming Bayan.Boards setup
+PASS T1 (A3) refused overrides the project's lacking the type: 404+403 is refused
+PASS T1 no credential at all is refused with no request, the reason naming the scope
+PASS T1 a GitHub remote is not-azure, with no credential read and no request
+PASS T1 an absent origin is not-azure, with no credential read and no request
+PASS T1 an ssh remote is not-azure, with no credential read and no request
+PASS T1 a dev.azure.com remote of a form the kit cannot read is silent, never not-azure, its reason naming no URL user
+PASS R5 BAYAN_TOKEN_STATE=ok answers it with no credential read and no request
+PASS R5 BAYAN_TOKEN_STATE=refused answers it with no credential read and no request
+PASS R5 BAYAN_TOKEN_STATE=silent answers it with no credential read and no request
+PASS R5 BAYAN_TOKEN_STATE=not-azure answers it with no credential read and no request
+PASS R5 a value that names no state is no stand-in
+PASS T2 the cache is one JSON object: state, reason, UTC time and the first 16 hex digits of the token's SHA-256, never the token
+PASS T2 an ok at 23 h 59 min is used, nothing asked
+PASS T2 an ok at 24 h 1 min is asked again
+PASS T2 another token's digits are asked again at once
+PASS T2 another remote is asked again at once
+PASS T2 a refused at 59 s is used
+PASS T2 a refused at 61 s is asked again
+PASS T2 a silent at 599 s is used
+PASS T2 a silent at 601 s is asked again
+PASS T2 asked afresh ignores a standing ok and rewrites the cache
+PASS T2 an answer dated in the future counts for nothing
+PASS T2 a cache that cannot be read is no cache, and no failure
+PASS T2 a cache that cannot be written is no cache, and no failure
+PASS T2 a write leaves no temporary file
+PASS T5 an exception reading the credential is silent, its message never in the reason
+PASS T5 an exception reading the remote is silent
+PASS T5 an exception in the cache's own code is silent
+PASS R2 a request past its time is silent, its thread left behind
+PASS R8 the whole probe past its time is silent, so the hook's own timeout never blocks a session
+PASS R8 a warned folder that cannot be listed still warns the session's first call
+PASS R2 send answers 203 as it came, a 203 being no error
+PASS R2 the token travels only in its Basic header
+PASS R2 the POST's content type is application/json-patch+json
+PASS R3 no redirect is followed, so the token never travels to where a Location points
+PASS R3 a 302 is answered as its status
+PASS R1 the credential is read from git credential fill
+PASS R1 it never opens a prompt: GIT_TERMINAL_PROMPT=0 and GCM_INTERACTIVE=never, 5 s
+PASS R1 it asks for the remote's user at dev.azure.com
+PASS R3 git holding no credential is no credential
+PASS R5 the command line prints ok and its reason, and exits 0
+PASS R5 the command line prints not-azure and its reason, and exits 0
+PASS R5 the command line prints refused and its reason, and exits 3
+PASS R5 the command line prints silent and its reason, and exits 4
+PASS T6 boards_tool over a tool ending 3 returns 3, «Azure refused the token» on stderr
+PASS T6 boards_tool over a tool ending 1 returns 0 and the step goes on, as a build failing while another session merges
+PASS T6 boards_tool over a tool ending 0 returns 0
+exit=0

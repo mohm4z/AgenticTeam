@@ -1,0 +1,68 @@
+# The project's checks on a pull request — an example to fill in: the server (the build with warnings as errors, every .NET test
+# with the guards) and the client (its type check, its tests, its build), two independent jobs so a failure in one still reports the
+# other. No step is given the job's token. Replace <Solution>.slnx and the client's folder with the project's own (CLAUDE.md
+# «Project values»: Check commands).
+parameters:
+  - name: pool
+    type: string
+    default: Default
+
+jobs:
+  - job: server
+    displayName: Server — build and tests with the guards
+    pool: ${{ parameters.pool }}
+    # A fresh source folder each run: a reused one keeps a previous checkout's bytes. The package caches stay.
+    workspace:
+      clean: resources
+    variables:
+      NUGET_PACKAGES: $(Pipeline.Workspace)/.nuget/packages
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      - checkout: self
+        persistCredentials: false
+
+      - script: dotnet restore <Solution>.slnx
+        displayName: Restore
+
+      - script: dotnet build <Solution>.slnx -c Release --no-restore
+        displayName: Build
+
+      - script: dotnet test <Solution>.slnx -c Release --no-build --logger trx --results-directory "$(Agent.TempDirectory)/results"
+        displayName: Test (with the guards)
+
+      - task: PublishTestResults@2
+        displayName: Publish test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: VSTest
+          testResultsFiles: '**/*.trx'
+          searchFolder: $(Agent.TempDirectory)/results
+
+  - job: client
+    displayName: Client — type check, tests, build
+    dependsOn: []
+    pool: ${{ parameters.pool }}
+    workspace:
+      clean: resources
+    variables:
+      npm_config_cache: $(Pipeline.Workspace)/.npm
+    steps:
+      - checkout: self
+        persistCredentials: false
+
+      - script: npm ci --no-audit --no-fund
+        displayName: Install
+        workingDirectory: <client folder>
+
+      - script: npx tsc --noEmit
+        displayName: Type check
+        workingDirectory: <client folder>
+
+      - script: npm test
+        displayName: Tests
+        workingDirectory: <client folder>
+
+      - script: npm run build
+        displayName: Build
+        workingDirectory: <client folder>

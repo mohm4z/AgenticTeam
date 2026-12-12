@@ -1,0 +1,11 @@
+# One word or phrase per line that must never leave this PC in a prompt. Copy to blocked-words.txt and fill it.
+# Lines starting with # are comments. Placeholders only below.
+example-secret-codename
+example-internal-system
+الممنوع
+نظام داخلي
+ملف سري ومحضر داخلي
+# An exception: the blocked word inside it is allowed in this one phrase only.
+!example-internal-system manual
+# An Arabic exception: allowed only as written — with its shadda, and with ة, not ه.
+!الممنوع في الخطّة

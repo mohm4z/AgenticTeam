@@ -1,0 +1,9 @@
+| Severity | Section | What remains | Fix |
+|---|---|---|---|
+| Blocker | §§4.11, 6.5, 8 | Deployment takes the live sprint tip. The hold starts only after a mismatch is found, and rehearsal only checks that the running commit matches the posted one. An unchecked landing can still ship. | Deploy only the exact landed SHA cleared by §6.5. Rehearse refusing a newer, unchecked tip. |
+| High | §§2.2, 4.7, 9 | If a deputy is chosen, adding them as another required individual still requires the lead’s vote. If independent review is chosen, §4.7 still tests self-approval. | Define the active reviewer and completer for each choice, then rehearse that exact path. [Azure reviewer policy](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies#automatically-include-reviewers) |
+| High | §§2.1, 6.1, 8 | Effective rights are checked only on `sprint/01` among sprint refs, and §6.1 still checks `sprint/01` even though step 3 uses `sprint/NN`. | Check effective rights on every protected sprint ref before use. Derive the target from the PR in both steps. |
+
+**Kit B `0447c64`** — The diff matches the snapshot. The rename, null commit-ID, and legacy receipt fixes are sound. The new regression is that tasks without dependencies skip the base fetch and can start from a stale ref. With dependencies, the receipt check pins `FETCH_HEAD`, but launch still uses the mutable tracking ref. Fetch and pin once before claiming, then launch from that same SHA. The publication scope check still trusts the evidence’s base, and a non-object `lastMergeCommit` still raises `AttributeError`. I did not rerun the full suite or live smoke. [Git fetch reference](https://git-scm.com/docs/git-fetch)
+
+**NO-GO** for the in-house kit, even with the owner’s decisions answered and §4 passed. Deployment is not gated on the verified landed SHA.

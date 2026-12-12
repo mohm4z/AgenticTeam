@@ -1,0 +1,40 @@
+{
+  "_about": [
+    "What a developer's PC needs, so a clone of the kit can rebuild it. Read by `factory doctor` (one row per entry, with the install command); nothing installs by itself.",
+    "Nothing here holds a key, a password or a token: every sign-in is the developer's own step.",
+    "A project adds its own tools to `tools` and its own values to `userSettings`; the doctor reads this file, never a copy."
+  ],
+  "tools": [
+    {"cmd": "git", "winget": "Git.Git", "required": true, "for": "the repository, the worktrees and Git Bash"},
+    {"cmd": "python", "winget": "Python.Python.3.14", "required": true, "for": "the factory CLI and the hooks"},
+    {"cmd": "dotnet", "winget": "Microsoft.DotNet.SDK.10", "required": true, "for": "the API, the mock server, the server suite"},
+    {"cmd": "node", "winget": "OpenJS.NodeJS.LTS", "required": true, "for": "the client; brings npm"},
+    {"cmd": "codex", "winget": "OpenAI.Codex", "required": false, "for": "the second-family reviewer (argue and hunt)"},
+    {"cmd": "jq", "winget": "jqlang.jq", "required": false, "for": "JSON on the command line"},
+    {"cmd": "gitleaks", "winget": "Gitleaks.Gitleaks", "required": false, "for": "an offline secret scan"},
+    {"cmd": "osv-scanner", "winget": "Google.OSVScanner", "required": false, "for": "a second advisory database beside the vulnerable-package step"},
+    {"cmd": "pwsh", "winget": "Microsoft.PowerShell", "required": false, "for": "PowerShell 7 (the kit's scripts also run on Windows PowerShell 5.1)"},
+    {"cmd": "rg", "winget": "BurntSushi.ripgrep.MSVC", "required": false, "for": "a fallback when Claude Code's built-in ripgrep fails (USE_BUILTIN_RIPGREP=0)"}
+  ],
+  "dotnetTools": [
+    {"id": "dotnet-ef", "required": true, "for": "the migration tool (Project values: Migration policy)"},
+    {"id": "csharp-ls", "required": false, "for": "the project-lsp plugin's C# server"}
+  ],
+  "npmGlobals": [
+    {"id": "typescript-language-server", "required": false, "for": "the project-lsp plugin's TypeScript server"},
+    {"id": "typescript", "required": false, "for": "the tsserver the TypeScript server needs"}
+  ],
+  "userSettings": [
+    {"key": "subagentPromptCacheTtl", "value": "1h", "for": "a sub-agent's prompt cache lives an hour (cost)"},
+    {"key": "autoCompactWindow", "value": 500000, "for": "a main session compacts late, not at every long gate (cost)"},
+    {"key": "bashOutputMaxChars", "value": 12000, "for": "a long command output goes to a file, not into the context (cost)"}
+  ],
+  "conflictingPlugins": ["csharp-lsp", "typescript-lsp"],
+  "skillDescriptionTokenBudget": 6000,
+  "manualSteps": [
+    "Windows: long paths on (git config --global core.longpaths true).",
+    "The tracker's personal access token, with the scopes .factory/docs/dev-cycle.md names, in the token file FACTORY_ENV points at.",
+    "The sign-ins: Claude Code and the second-family reviewer, each the developer's own.",
+    "The database engines and their passwords: ask the lead."
+  ]
+}

@@ -1,0 +1,99 @@
+#0 [high P1 developer] DEV-SETUP A6 tells the developer to edit the tracked appsettings.Local.json, which makes task_branch.sh and task_pr.sh refuse with «commit first»
+   FIX: In DEV-SETUP A6 and Playbook §3 step 7, add one sentence: do not edit the committed appsettings.Local.json. Set `Database__Oracle` as a Windows user environment variable (Program.cs reads `config`, which the default host builder fills from environment variables), or run `git update-index --skip-worktree backend/Host/Bayan.Api/appsettings.Local.json` once after cloning. Before day 1 the lead should confirm that the committed Database:Oracle value, and the BAYAN password it expects, match what `deploy/oracle/000_create_schema_user.sql` creates in each developer's container.
+#1 [high K1 developer] session_guard reads the tool call with the Windows locale code page, so a call containing Arabic can be refused
+   FIX: In session_guard.py line 637, read bytes and decode as UTF-8 inside the same try: `call = json.loads(sys.stdin.buffer.read().decode("utf-8"))`. Add a check case in session-guard.check.py that pipes raw UTF-8 bytes (json.dumps(..., ensure_ascii=False).encode("utf-8")) containing ف, run with PYTHONUTF8 unset and PYTHONIOENCODING=cp1252, and expects it to be allowed. Optionally start the hook as `python -X utf8 -I`.
+#2 [medium P1 both] §4 step 2 passes a slug with a space, so task_branch.sh answers usage, exit 2
+   FIX: Playbook line 138: write `bash tools/pipeline/task_branch.sh <rehearsal id> rehearsal-check`. Playbook line 163: change the placeholder to `<two-to-five-words-joined-by-dashes>`. No kit change is needed. The playbook's own «from origin/sprint/01» wording is already right, and :128 already says task_pr.sh works only on the real branch.
+#5 [medium P3 lead] §6 step 2 and §7 say «run test_select.py's selection» but give no command, and the real tool takes NUL-separated files and runs nothing
+   FIX: Replace the sentence in §6 step 2 with the real recipe and with the fact that the selector only decides. From the review worktree W, with T = lastMergeTargetCommit: `git -C W -c core.quotePath=false diff --name-status --no-renames -z T HEAD > $TMP/change.z`. Then make the readers list. Do not copy the regex into the playbook. Use the kit's own `client_readers W/frontend/bayan-web $TMP/readers.z` after sourcing tools/pipeline/common.sh (check that it sources standalone), or fall back to the full CHECK. Then `python -I tools/pipeline/test_select.py W $TMP/change.z $TMP/readers.z $TMP/out`. Then run `dotnet test` fo
+#7 [medium P4 lead] §8, §6 and §2.1 say the skill sets each target's merge type; it sets none
+   FIX: Replace the three sentences (playbook :53, :201, :241) with a stated rule, for example: "the skill sets no merge type; the lead completes each of the four carry PRs with Merge (no fast-forward)". Optionally add a merge-strategy policy to §2.1 for main, development, testing and qa: `--allow-no-fast-forward true --allow-squash false --allow-rebase false --allow-rebase-merge false`. The lead should confirm which type he wants first.
+#8 [medium P4 both] §6 step 6 and §9 say Bayan.Boards queues writes when Azure is down; column, note, close and activate are never queued
+   FIX: Rewrite §6 step 6 and §9 Outages. Step 6: "If it exits 1 (Azure unreachable), nothing was written or queued: repeat the `column` command and check with `show <id>`." Outages: "Azure down → `column`, `note`, `close` and `activate` fail with exit 1 and write nothing, so repeat them. Only the kit's `branch`, `gate` and `lane` writes are queued, and `flush` (or any other Bayan.Boards command) sends them."
+#9 [medium P4 both] The backup developer is told to post the lane's final SPEC.md, which exists only on the original developer's PC
+   FIX: Replace the playbook sentence at lines 235-237 with: "the developer posts the lane's final `SPEC.md` (amendments included) on the item as a note (`… -- note <id> <file>`) before `task_pr.sh`; the lead checks that note exists in §6 before completing; the backup developer on the LAN checks the running tag against the posted commit, verifies each item against its acceptance criteria and closes it with how it was verified (`… -- close <id> <note file>`)."
+#10 [medium P4 lead] No way is given for the backup developer to read the running image tag
+   FIX: Replace playbook line 235's check with a method. The lead posts the script's closing line "Deployed to DockerDesktop with the tag <tag>." together with `kubectl -n bayan get deploy -o jsonpath='{.items[*].spec.template.spec.containers[*].image}'` run on the second PC. The backup developer compares that posted text with the cleared commit's short id. Do not hand the backup developer the full-authority kubeconfig. A read-only kubeconfig or showing the commit on a version page would be a kit enhancement that needs approval.
+#12 [medium P5 lead] Helper branches sprint/NN-<target> are covered by the sprint/ policies, but §2.1's temporary push grant does not name them
+   FIX: In Playbook §2.1 (line 74), change "The two direct pushes" to "The direct pushes". Add after "carry's merge of main": "and, only when a target conflicts at the sprint's end, each helper `sprint/NN-<target>` (the first push and every update)". Apply the same exact-branch «Bypass policies when pushing» grant to it, reset to Not set at once, and clear the push by §8's rule. Add one helper push to the rehearsal.
+#14 [medium P5 lead] Nothing deletes merged task branches, and task_branch.sh refuses a second branch for the same item while the old one stays on origin
+   FIX: Playbook §6 step 4 should read: «Approve, then squash-complete at once (no bypass), with «Complete associated work items» unticked and «Delete source branch» ticked.» Add to §2.1's permission check that the lead must show Allow for Force push (the branch-delete right) on feature/ and bugfix/. Add one sentence for an item that fails verification after the merge: its branch was deleted at completion, so task_branch.sh can cut it again, or the lead opens a new Bug or Task. The step-2 rehearsal branch should be added to the list in §4 of branches the lead deletes at the end.
+#25 [low P1 developer] §3 step 5 checks the token with `show 1`, which a read-only token passes
+   FIX: Playbook §3 step 5: «The Azure token, three scopes, in Git Credential Manager (DEV-SETUP A3-A4, including the `credential.https://dev.azure.com.provider generic` line); `python tools/pipeline/token_probe.py` prints `ok: …`, exit 0 (3 is a token without Work Items write, 4 is Azure not answering); then `show <a real sprint item id>` answers one line, exit 0.»
+#26 [low P2 lead] Rehearsal item preconditions are missing: it must be assigned to the developer, New or Active, and in a Sprint NN; a developer cannot take it
+   FIX: In §4, before step 1, add: «The lead creates the rehearsal item(s) assigned to the developer, state New or Active, iteration Sprint 01; the developer checks with `dotnet run --project tools/Bayan.Boards -- task <id>` (prints <id><TAB><type><TAB>01) before step 2.» In §5, at line 163, say that the NN of the branch is the item's own Sprint NN.
+#27 [low P3 lead] §6 step 6: `show <id>` cannot show that the board column moved
+   FIX: Playbook line 198: replace «then `show <id>` to see it took» with «it must end exit 0 with no «is on no board» or «is on several boards» line on the error output (`show` prints the state only, not the column); look at the board once, on the first PR of the sprint, to see the item in «مدموج — بانتظار التحقق»».
+#29 [low P3 lead] §6 step 2 «reproduce test red on the baseline commit» has no tool for the lead: baseline_proof.sh is lane-bound
+   FIX: Add one sentence to §6 step 2: «For a bug, the lead's red run is not baseline_proof.sh (it is lane-bound). Run `git worktree add --detach <tmp> <lastMergeTargetCommit>`, copy in only the reproduce test file from the preview, run only that test, and expect the named assertion to fail (not a build error or zero tests). Then remove the worktree. The developer's attached red log is the second witness.» Alternatively make baseline_proof.sh accept a commit instead of a lane.
+--- UNVERIFIABLE
+ - P1: §3 step 2 (native Claude Code ≥ 2.1.332, npm copy not first on PATH) is not what the kit's setup says, and the version appears nowhere in the tree — The team gets two
+ - P3: Facts about Azure that §6 relies on could not be checked from the tree — The names are Azure DevOps REST/CLI fields (`az repos pr show`) and the merge ref; their exac
+ - P5: For a new sprint/NN or helper, a grant «on that exact branch» cannot be made before the branch exists, and whether creating a policy-covered ref is refused is not kno
+ - P5: The «Allow requestors to approve their own changes» tick is placed on the required-reviewer policy, where it may not exist — As far as the lead's knowledge of the Azu
+ - K1: Agent frontmatter is thin, and several hook and agent assumptions are not checkable from the tree — Only bayan-cmd limits tools, and none sets a model. Safe use depen
+ - K3: ipush-pr.py forwards the Authorization header on an HTTP redirect (urllib default) — The token is otherwise handled safely (stdin to `git credential fill`, never prin
+ - K3: Azure-side rights the skills depend on cannot be read from the tree — For the lock to work as planned: developers need Contribute on feature/ and bugfix/ (push of tas
+ - C1: Every first Bayan.Boards call in a new linked worktree builds Bayan.Logic and Bayan.Integrations inside a hard 300 s timeout, and the task_branch.sh answer for a time
+ - C3: lane_state.py runs `bash` by name, so outside Git Bash (a Windows terminal with WSL's bash first on PATH) make_lane_flow.py and retention.py can fail — Inside Claude 
+ - C4: First `dotnet run` of Bayan.Boards in a fresh clone or task worktree must build Bayan.Logic and Integrations inside a 300 s limit — Each linked task worktree has its 
+--- CONFIRMED TRUE (selected)
+ + P1 BAYAN_ROLE accepts exactly lead or developer (common.sh team_role; session_guard.json role developer)
+ + P1 setx BAYAN_ROLE developer matches docs/DEV-SETUP.md line 83
+ + P1 task_branch.sh refuses an unset BAYAN_ROLE with exit 2
+ + P1 Bayan.Boards has «task <id> [--take NN]» (BoardsCommands.cs:78, 173, 253) and prints id, type, NN separated by tabs
+ + P1 the DEV-SETUP heading «From a brand-new PC to a running Bayan» exists as the start of line 13
+ + P1 task_pr.sh requires a clean tree, a CHECK record with result=PASS for the tree, and origin/sprint/NN merged in
+ + P2 branch is cut from fetched origin/sprint/NN and pushed empty as a new ref, never forced
+ + P2 git config keys set: branch.<b>.bayanTask and branch.<b>.bayanSprint
+ + P2 BAYAN_ROLE unset is refused (exit 2); dirty tree is 'commit first'
+ + P2 Bayan.Boards task <id> prints '<id> TAB <type> TAB <NN>' for an item assigned to the token owner, New or Active, in a Sprint NN
+ + P2 task refusals: 'not assigned to you', 'closed', 'in no Sprint NN', exit 1
+ + P2 task_pr.sh title must start 'AB#<id> ' and the description must contain AB#<id>
+ + P2 task_pr.sh needs every '## ' heading of docs/pull_request_template.md (8 headings) and a description of at most 4000 characters
+ + P2 task_pr.sh pushes the branch alone, opens the PR with the work item linked, then moves the board column to review
+ + P2 only task_branch.sh and task_pr.sh are the kit's team-branch commands; the CHECK record is written by the job that ran CHECK (ipush SKILL.md section 2)
+ + P2 baseline_proof.sh does have a --with <path> option (relative, no .., no node_modules/bin/obj, must be a file of the lane worktree)
+ + P2 baseline_proof.sh makes a disposable worktree proved equal to the lane's baseline.tree and copies only the --with files
+ + P2 baseline_proof.sh writes the log under <work folder>/L<n>/logs/ with last line exit=<rc>
+ + P3 Bayan.Boards command `column <id> review|merged` exists, argument order id then word, arity exactly 2
+ + P3 `merged` is a valid column word; `review` the only other
+ + P3 BoardColumns.Merged is spelled «مدموج — بانتظار التحقق» exactly as in the playbook
+ + P3 `flush` exists, takes no argument, prints «outbox …: N sent, M queued»
+ + P3 `note <id> <file>` and `close <id> <note file>` exist with that argument order (used in §8)
+ + P3 `task <id>` exists (§5)
+ + P3 `column` moves state to Active and never backwards; leaves a Closed item as it is
+ + P3 task_pr.sh moves the item to «قيد المراجعة» itself, so the lead's `column merged` is the next move, as CLAUDE.md says
+ + P3 Who moves which column: developer's PR -> review (task_pr.sh), lead -> merged, close only after verification: playbook and CLAUDE.md agree
+ + P3 Item closes only after verification with the SPEC.md note first: §8 agrees with CLAUDE.md
+ + P3 ipush SKILL.md lines 26-28 describe the CHECK record that task_pr.sh reads
+ + P4 deploy.ps1 has -Target DockerDesktop (ValidateSet DockerDesktop|Gke)
+ + P4 dirty tree on DockerDesktop adds -dirty-<yyyyMMddHHmmss>; the dirty test includes untracked files
+ + P4 Gke deploy refuses a dirty tree; DockerDesktop allows it with a unique tag
+ + P4 Bayan.Boards note <id> <file> and close <id> <note file> have exactly those argument shapes (Commands table, arity 2)
+ + P4 Bayan.Boards column <id> merged exists and moves only forward; board column name is «مدموج — بانتظار التحقق»
+ + P4 Bayan.Boards flush sends the outbox queue and reconciles lanes
+ + P4 close has no code-enforced precondition (does not require the SPEC note); the note-first rule is CLAUDE.md text only
+ + P4 task_pr.sh refuses without a passing CHECK record for the tree and with origin/sprint/NN merged in
+ + K1 task_branch.sh records branch.<b>.bayanTask, the value the guard requires (task_branch.sh:75)
+ + K1 lead-only steps (next_branch, branch_cut, merge_main_in, ipush-pr create/snapshot) are refused when BAYAN_ROLE=developer
+ + K1 BAYAN_ROLE=lead or unset: team_push rules do not apply
+ + K1 kit scripts refuse an unset or misspelled BAYAN_ROLE (common.sh:137, task_branch.sh:32)
+ + K1 prompt_guard.py reads stdin as explicit UTF-8 and fails closed
+ + K1 main-session fallbacks include main_sync.sh run, argue.sh, Bayan.Boards add/activate/note/close/show
+ + K2 Bayan.Boards implements every command the manual shows: add, update, close, note, activate, column review|merged, task [--take NN], show, setup, split-stories, lane, gate
+ + K2 Team path derivation matches the manual: work_dir gives <work root>/sprint-NN from sprint/NN or a task branch's bayanSprint; branch_kind slug rule is 2 to 5 words; BAYAN_
+ + K3 CHECK record path and tree/result lines identical between /ipush and task_pr.sh
+ + K3 docs/pull_request_template.md has the 8 headings task_pr.sh requires
+ + K3 Bayan.Boards has the column review command task_pr.sh calls
+ + K3 session_guard lead_commands refuse ipush-pr.py create/snapshot, merge_main_in.sh, next_branch.sh, branch_cut.sh on BAYAN_ROLE=developer
+ + C1 BAYAN_ROLE unset or any other value gives the clear line «refused: set BAYAN_ROLE to lead or developer», exit 2 (task_branch.sh:32, common.sh:136-138)
+ + C2 work folder, lanes folder and role come from BAYAN_WORK, BAYAN_LANES, PIPELINE_WORK, BAYAN_ROLE with clear stderr messages when missing
+ + C3 no drive letter or user name in lane-run.js, lane_state.py, make_lane_flow.py, lane_vitest.sh, test_select.py, suite_times.py, spec_check.py, baseline_proof.sh, retention
+ + C4 `task <id>` enforces assigned-to-me via WIQL @me, New or Active, and in some `Sprint NN` (BoardsCommands.cs:256-261)
+ + C4 task_branch.sh refuses an unset or invalid BAYAN_ROLE with a clear message (task_branch.sh:32)
+ + C4 Developer push is allowed only as an explicit single-refspec push of a task branch whose bayanTask config equals its id (session_guard.py:532-579)
+ + C4 Queued entries are only the kit's branch, gate and lane writes; activate, column, close and note are not queued and fail at once (Outbox.cs:110, BoardsCommands.cs:167-170
+ + C4 Gate and lane replay never reopens a Closed row (KitTree.cs:694-717); a Closed branch is re-activated only by a branch write (KitTree.cs:96-98)
+ + C4 prompt_guard is fail-closed, standard library only, reads blocked-words.txt tracked in the repo (prompt_guard.py:22-24,323-324)
+ + C5 Guide A4 tells BAYAN_ROLE, git user.name/email, credential provider generic, token_probe.py, lanes/work/run/handoff folders

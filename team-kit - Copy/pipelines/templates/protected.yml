@@ -1,0 +1,65 @@
+# The factory's one protected template. Every pipeline on the sandbox's pool extends it from factory@refs/heads/main: the
+# pool's Required template check refuses any other run, so a pull request cannot add a step that holds the job's token, run a
+# gate under another pipeline's name or point the template at another branch. Only the lead changes this repository.
+#
+# kind ci         — the project's checks on the PR's own code (self); the job's token is never given to a step.
+# kind publisher  — factory-publisher: checks the person's bundle against the PR and posts factory/publication.
+# kind completer  — factory-completer: re-reads everything and completes the PR through factory/completion.
+# The gates check again, at run time, that they run in their own pipeline on factory@refs/heads/main.
+parameters:
+  - name: kind
+    type: string
+    values: [ci, publisher, completer]
+  - name: pr
+    type: number
+    default: 0
+  - name: bundle
+    type: string
+    default: ''
+
+jobs:
+  - ${{ if eq(parameters.kind, 'ci') }}:
+    - template: ci-orders.yml
+
+  - ${{ if ne(parameters.kind, 'ci') }}:
+    - job: ${{ parameters.kind }}
+      displayName: The protected ${{ parameters.kind }}
+      pool: ExampleProject-pilot
+      # The job's token reaches only the repositories a pipeline names; the gates read the product repo's pull requests
+      # without checking it out.
+      uses:
+        repositories: [orders]
+      workspace:
+        clean: all
+      variables:
+        PYTHONPATH: $(Build.SourcesDirectory)/tools
+        PYTHONDONTWRITEBYTECODE: '1'
+      steps:
+        - checkout: factory
+          clean: true
+          persistCredentials: false
+
+        - ${{ if eq(parameters.kind, 'publisher') }}:
+          - script: python -m factory gate-publish --pr ${{ parameters.pr }} --stage "$(Build.ArtifactStagingDirectory)/publication"
+            displayName: Check the publication against the PR
+            env:
+              FACTORY_PIPELINE_TOKEN: $(System.AccessToken)
+              FACTORY_BUNDLE: ${{ parameters.bundle }}
+
+          - task: PublishBuildArtifacts@1
+            displayName: Keep the checked record, evidence and report
+            inputs:
+              PathtoPublish: $(Build.ArtifactStagingDirectory)/publication
+              ArtifactName: publication
+
+          - script: python -m factory gate-publish --pr ${{ parameters.pr }} --post
+            displayName: Check again and post factory/publication
+            env:
+              FACTORY_PIPELINE_TOKEN: $(System.AccessToken)
+              FACTORY_BUNDLE: ${{ parameters.bundle }}
+
+        - ${{ if eq(parameters.kind, 'completer') }}:
+          - script: python -m factory gate-complete --pr ${{ parameters.pr }}
+            displayName: Re-read everything, post factory/completion and complete
+            env:
+              FACTORY_PIPELINE_TOKEN: $(System.AccessToken)

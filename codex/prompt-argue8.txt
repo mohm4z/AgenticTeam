@@ -1,0 +1,39 @@
+Re-argue version 3.6 (round 10) of the model, 3D map and written plan of an agentic software team. Read-only: change no file.
+
+Context. A small team builds a .NET (C#) services backend and a React frontend on Azure DevOps (Boards, Repos, Pipelines, Test Plans) with Claude Code (subagents, skills as SKILL.md files, hooks, MCP servers, managed settings) and OpenAI Codex as the second model family (the critic and the cross-family reviewer). The team: 4–5 developers, 1 team lead, 1 solution architect, 1 business analyst (there is no product owner; the business owner decides), QA, UAT users, a scrum master / PM, GRC from another team. Your round 9 (./codex/codex-argue7.md) reviewed versions 3.4 and 3.5 and found them not ready: 18 new findings (13 High), 11 corrections to the rules files, 3 rows reopened from round 8, 3 gaps. The author's rulings are in ./codex/round9-rulings.md: every point accepted, three with a smaller fix (#2, #9 and #11). Version 3.6 applies them.
+
+What version 3.6 changed, by your round 9 numbers:
+- #1 the qa-verifier's verdict is bound to the final report's digest, the tree, the base and the run ids; after a fix the affected checks rerun on the final tree; a stale log is a note only when current evidence proves the same claim (AGENTS.qa-verifier, verify-report, step 13).
+- #2 a hunt finding is confirmed, refuted with evidence, or unresolved; an unresolved material one goes to the qa-verifier as a test or to the lead; the lead's pr-reviewer starts blind in a fresh invocation, its verdict recorded apart (AGENTS.pr-reviewer, refute-findings).
+- #3 the launcher classifies "small" from the real diff by a path list, risk paths override; capacity goes first to the required cross-family reviews; only the lead may defer a hunt, recorded (critic, code-hunt, Codex CLI, WHATIF "Codex refuses").
+- #4 test-select impact rules (configuration-selected implementations, generated clients, shared fixtures), the full suite when impact is uncertain, a protected full-suite run on the exact integration, release and hotfix tree (verify, Pipelines, steps 22, 26, 33).
+- #5 the launcher's journal: start and verified-completion lines bound to claim generation, input hashes and output ids; reconcile an interrupted side effect; invalidate from the first mismatch (resume, the factory CLI).
+- #6 domain-check is a separate read-only launch of the business-analyst definition for a pinned story or design; step 5 now routes the design through it.
+- #7 the SA records each invariant with a failing example, guard id and owner at design sign-off; a claimed writer task implements it; enforced only after a protected run.
+- #8 a clean research profile; #9 the prompt guard resolves @-mentions to bounded snapshots and refuses unreadable, linked, oversized or folder mentions; #10 deny rules keyed by role and invocation profile, the effective model checked and recorded.
+- #11 one credential-free ./verify (spec-check and test-select inside), the same locally and in CI where the factory's pinned copy runs; publish is the lead's Boards publication and a separate human pr-prep does the Git preparation; SPEC.md, PLAN.md, TASKS.md.
+- #12 Codex's critic gets its own read-only profile under a pinned CODEX_HOME; #13 every project rule has an id and its holder, a 20-guard catalogue with rule ids and failing fixtures (§10); #14 the eight headings are for hand-offs to people, machine artifacts keep their schemas; #15 the §11 tree, the hats and the record corrected; #16 steps 9, 21, 27, 30 and the QA card corrected; #17 the digest job's identity, joins and missing-data rule; #18 port provenance and multi-PC tests.
+- The rules files (§10): the organisation file is now 43 lines and 30 rules; the project template 41 lines with 24 rules, each with an id (DES-, CON-, DAT-, RUN-, SCR-) and its holder; the ladder gained a column "Enforced by, and when"; path rules have globs, owners and match fixtures.
+- Gaps: the hunt's exit criteria (§15), distinct purposes for webapp-testing and fp-check, explainer-graphic and routine HLD/LLD deferred, worktree retention (§11).
+
+Files (read these; nothing else in the folder is part of the review):
+- ./src/data.js: the model (ROOMS, PEOPLE, AGENTS, INST, HATS, SKILLS, TOOLS, HOOKS, STEPS, WHATIF, PILOT).
+- ./src/app.js: only what reads AGENTS, INST, HATS or SKILLS.
+- ./src/shell.html: the version label only.
+- ./Agentic-Factory-Plan.html: the written plan, regenerated from the model; read §5, §6, §8, §9, §10, §11, §13, §15 and §16 (the record's first three rows) closely, the rest for contradictions.
+- ./prev/data.js and ./prev/plan.html: version 3.5, to diff against.
+- ./codex/codex-argue7.md and ./codex/round9-rulings.md: your round 9 and the rulings, to check each against v3.6.
+
+Argue, and report only real problems:
+1. Round 9 closure: for each of your 18 findings, the 11 rules-file rows, the 3 reopened rows and the 3 gaps, is it closed in v3.6 as the ruling says? Where the ruling chose a smaller fix (#2, #9, #11), is the smaller fix enough? Report only the ones not closed or closed wrongly.
+2. New defects the fixes made: a fix that contradicts another section, a new mechanism with no owner, a claim the operating sections do not deliver, a count that does not match (43/30, 41/24, 20 guards, 36 instances, 10 agents).
+3. The rules files: does every project rule's holder actually hold it; is the 20-guard catalogue complete for the template and does each failing fixture really fail its guard; is anything in the organisation file still a sentence where a control is needed.
+4. Fidelity: contradictions between data.js, app.js and the plan; anything v3.6 broke that v3.5 got right (diff against ./prev).
+
+Output, in English, markdown:
+- one line: Ready / Not ready, and why;
+- "Round 9 not closed": a table of at most 15 rows: Round 9 item | What is still wrong | Fix;
+- "New findings": a table of at most 15 rows: # | Severity (High/Medium/Low) | Where (file and the key, section or function) | Problem | Fix (concrete);
+- "The rules files": a table of at most 8 rows: Rule or line | Move / drop / add / reword | To where | Why, or "none";
+- "Still missing": a numbered list, each one line, with where it goes, or "none".
+Severity means: High = wrong behaviour or a misleading claim a team would act on; Medium = a gap a reader would notice; Low = polish. Do not restate what is fine.

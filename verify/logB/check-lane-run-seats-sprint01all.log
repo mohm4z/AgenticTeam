@@ -1,0 +1,24 @@
+kit check lane-run-seats (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:42:56Z
+PASS J4 free hunt answered=0 asked=2: exactly one more agent — sonnet, phase hunt — on the worktree; its findings are in the result, marked, no Sonnet refutes them (no refute agent at all), and the lane still merges
+PASS J4b the round's state line is then the last resort's, not the free hunt's job's: the job writes none when every hunter asked was silent (its command says so), and the last resort writes the seat's line, lastResort and standing false
+PASS J4c the last resort hunted and the verifier's verdict stands: its state line says standing true, and the lane goes to the fix with no refute between
+PASS J5 free hunt answered=1: no Sonnet hunt (only the excerpt chooser is a Sonnet agent of the hunt), the refute runs, sonnetHunt null
+PASS J6 small: no last resort, no agent in hunt or refute, seats.hunt null
+PASS J7 the result's seats.hunt equals the SEAT line given, and seats holds no other seat
+PASS J9 the hunt: answered=0 asked=0 (skipped) → no Sonnet hunt; answered=0 asked=1 with one not-asked → exactly one; no SEAT line → none, seats.hunt null — and each run goes on to merge-in-gate
+PASS J11 what the hunt's runner does: free_hunt.sh on the lane and its worktree through run_wait.sh, its log logs/hunt-r0.md, its printed log and seat line read back, up to 12 minutes, label «GLM and Qwen hunt»
+PASS J12 after a fix the hunt runs again on the fixed tree, in its own round: a second excerpt, a second free hunt whose log is logs/hunt-r1.md, a second refute told to read it
+PASS J13 postponed: no excerpt agent (excerpt null); one Haiku job, «Lane 7 Sol hunts the real files (Haiku runs it)», runs hunt-sol.sh on the lane and its worktree through run_wait.sh with its log logs/hunt-r0.md, up to 12 minutes, and prints its seat line; free_hunt.sh is not named
+PASS R7h the filled constant decides the hunt's mode, never the ambient environment: filled postponed under an ambient FREE_SEATS=on, hunt-sol.sh is launched with FREE_SEATS=postponed; filled on with the variable unset, free_hunt.sh with FREE_SEATS=on
+PASS J13b postponed: the Sol job writes no state line while no hunter answered (answered=0 with any asked: the last resort writes it, or the run stops at the hunt), and the state line otherwise
+PASS J14 postponed, Sol silent (answered=0 asked=1): exactly one Sonnet last-resort agent on the real files, with today's state line; no refute; the lane merges
+PASS J15 postponed, Sol answered (answered=1 asked=1): no last resort; one Sonnet refute, «Lane 7 Sonnet checks each Sol hunt finding», told Sol hunted the real files and to read HUNT-sol.md and the printed log, with the same refute rule
+PASS J16 a workflow whose FREE_SEATS is neither on nor postponed (bogus, or left empty) is refused before any agent, the check-status job included
+PASS J17 postponed, after a fix the Sol hunt runs again on the fixed tree, in its own round: a second Sol job whose log is logs/hunt-r1.md, a second refute told to read it, and still no excerpt agent
+PASS R7l postponed, no hunter asked (answered=0 asked=0 — codex.exe not found): the run stops at the hunt, naming the seat line, and asks no last resort, no refute, no fix and no merge-in-gate
+PASS R7m postponed, Sol silent (answered=0 asked=1) with «answered=0 asked=0» inside its refusal detail: no stop at the hunt — the Sonnet last resort hunts once and the lane merges
+PASS J8 no agent of phase hunt or refute is an Opus agent, in any of the runs above
+PASS J18 the hunt job's schema, the same in the Sol and the free-model branch: state, seat and proof required, nothing else allowed, proof the verify job's PROOF_LINE, seat one line with its prefix; both briefs ask for the two fields, the Sol hold for the schema's keys, and README.md's lane-run.js row names «seat» and «proof»
+PASS J19 the hunt job's two fields: a whole field decides, a missing or malformed one falls back to the last «state» line by the same test, a hold line still stops the run, the stub returns an object answer unchanged, and a job that throws stops the run cleanly at the hunt
+all checks passed
+exit=0

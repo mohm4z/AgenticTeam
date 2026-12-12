@@ -1,0 +1,29 @@
+## Playbook v3
+
+| Severity | Section | What still fails | Fix |
+|---|---|---|---|
+| Blocker | §§2.1, 4.4–5 | Last-moment approval does not enforce lead-only completion. A developer who can complete an approved PR or queue auto-complete can still land it. | Make both developer attempts hard failures for the rehearsal, including after approval. Disable the repository auto-complete default, clear pending auto-completes, and prove the lead can complete without bypass. [Azure completion options](https://learn.microsoft.com/en-us/azure/devops/repos/git/complete-pull-requests), [repository default](https://learn.microsoft.com/en-us/azure/devops/release-notes/2026/sprint-270-update#auto-complete-pull-requests-by-default) |
+| Blocker | §4.1–9 | A push of the existing tip can be a no-op. The task script creates a branch with no changes, and a sacrificial PR that lands cannot then test vote reset. | Use a distinct harmless commit for the push refusal and separate linked, nonempty PRs for completion permissions, vote reset, stale preview, and lead self-approval. |
+| Blocker | §§6.3–5, 8–9 | The four Azure values can remain unchanged while a live ref moves. If the wrong tree lands, the merge hold does not explicitly stop deployment or let the revert through. | Repeat the live-tip and preview checks immediately before completion. On mismatch, halt deploys and ordinary completions, allow only the reviewed revert, and rehearse recovery. [Azure PR metadata](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/get-pull-request?view=azure-devops-rest-7.1) |
+| High | §§2.1–2.2 | Choosing a deputy or independent reviewer does not change the sole-lead policy or completion ACL. | For either alternate choice, name the eligible identities, configure their policy and permissions, and rehearse that path. If using self-approval, verify no existing policy excludes the latest pusher. [Azure reviewer policies](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies) |
+| High | §§5–7 | The new regression test is absent from the baseline. Running there can give zero discovery or a build failure instead of the intended red. | Apply only the reproduce test to a disposable checkout of the pinned baseline. Require discovery and the named assertion failure, then run that same test on the preview. |
+| High | §§6, 9 | Removing the token from the environment does not isolate tests from the lead’s cached Git credentials. | Run candidate code in a disposable checkout under an identity without access to the lead’s credential store or deployment secrets. |
+| High | §§2.1, 6, 8 | Kit A’s carry flow merges `main` into the source, but the freeze forbids changing it. §6 also hard-codes `sprint/01` and squash, while the carry helper only opens PRs. | Build helpers from the pinned SHA without moving the frozen ref. Name the command, link a release item, and specify each target ref and merge strategy. Align the `main` policy with that choice. |
+| High | §§2.2, 4.10, 8 | D-A can name a substitute, but §8 still prescribes Development and gives no way to read the running SHA. | Put the chosen deploy command, destination, running-SHA check, and verifier access in the runbook. Deploy the exact reviewed SHA in rehearsal. |
+| Medium | §§3, 6.6, 8 | A failed or queued board update has no reconciliation step. | Verify the merged column after the write or replay. Have the verifier post the final spec and use Kit A’s `close <id> <note file>` after acceptance checks. |
+
+**Azure §2.1.** The policy flags and `tf` folder-creation pattern match Microsoft’s references. For a clean PC, add authenticated org/project context, `-o tsv` to the repo-ID lookup, and the `tf.exe` prerequisite. Use the lead’s resolvable Azure DevOps email for `--required-reviewer-ids`. Verify the saved `refs/heads/sprint/` prefix and effective rights on all protected refs, not just `sprint/01`. [Policy CLI](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies), [branch-folder commands](https://learn.microsoft.com/en-us/azure/devops/repos/git/require-branch-folders)
+
+## Kit B `f2282a3`
+
+The diff matches the snapshot. I parsed 38 Python and 23 JSON files and ran the read-only auth test and mock probes. The packet reports 162 passing tests. I did not rerun the full suite or live smoke because they create files.
+
+| Fix | Review |
+|---|---|
+| Hook settings | Partial. Tests cover wildcard placement and a non-Python executable name. The validator still checks names and suffixes, not the trusted executable and script paths or whether hooks are enabled. |
+| Stop, auth, launch/open | The red/green Stop test and the old-binary and revoked-binding tests cover the intended cases. The auth exit check worked in a read-only mock, but the supplied test does not cover nonzero exit with logged-in output. |
+| Publication scope and base | Partial. The ordinary push test passes through the guard but does not prove rejection. Pin the verified target SHA independently of the evidence, check both sides of renames, and add moved-base and scope-refusal tests. Plain `--name-only` reports the post-image name. [Git diff reference](https://git-scm.com/docs/git-diff) |
+| Dependency receipts and retry | Full-SHA parsing and two-item retry have tests. **Regressions remain.** A mocked fetch failure still reached claim, a null landed SHA raised `TypeError`, and existing short receipts now block dependents. Fail before claim on fetch error, pin the fetched SHA, validate the response type, and backfill old receipts. |
+| Live smoke | Unchanged. It bypasses `factory open` and lacks skill-shell and hook-failure checks. Keep Kit B in pilot until the signed-in Windows smoke covers those paths. |
+
+**NO-GO as written.** Even with D-A, D-B, and D-C answered, §4 can accept a failed completion control and §6 can approve a stale preview. Fix both and rerun the rehearsal before starting Kit A.

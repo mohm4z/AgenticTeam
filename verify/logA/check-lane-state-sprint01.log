@@ -1,0 +1,130 @@
+kit check lane-state (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T22:00:01Z
+PASS S1 an empty folder, and a folder that does not exist, read next private-git, round 0, no fix, nothing last, nothing missing
+PASS S2 done private-git then code: each prints «state: <stage> r0 done» and appends one line {at (UTC, ISO 8601), stage, round, data}; next is code, then verify in round 0; last holds both with their round and data
+PASS S2b before code is done next is the first unfinished of private-git and code; once code is done a missing private-git line does not send the run back (the main session ran that step itself and handed its log): next is verify
+PASS S3 the checks of round 0 in turn — after verify next is hunt, after hunt refute — and after a clean refute (standing false) next is merge-in-gate, round 0, no fix
+PASS S4 after a standing refute next is fix in round 1; after that fix next is verify in round 1 with one fix counted — round 0's checks never stand for round 1's
+PASS S5 a second standing round: next is fix in round 2; after it and a verify of round 2, last.verify is round 2's answer (a later round's line wins) and next is hunt in round 2
+PASS S6 (row 3238) standing checks behind fix 1: next is the second fix, round 2, one fix made — the limit is two fix rounds, so no report yet and no merge-in-gate
+PASS S7 a small run — its verify stores standing: clean → merge-in-gate with no hunt and no refute asked; standing → fix in round 1, then verify in round 1
+PASS S8 a hunt that stores standing (the seat's last resort hunted: nothing is refuted) ends the round: next is merge-in-gate
+PASS S9 a refute that stored no standing does not end the round: next is refute again
+PASS S10 a merge-in-gate line is refused (exit 2, nothing written, next still merge-in-gate) while its log holds no «exit=0», verify_port.py's log is absent, names an added line that is missing, a missing file or a file that should be gone, or holds no summary
+PASS S11 with port_locked.sh's «exit=0» and a summary of verify_port.py that misses no added line the line is written, and next is report — a removed line it counts as still present (the same text elsewhere in the file) does not refuse it
+PASS R1 refused with exit 2 and the state file byte for byte as it was: a stage outside the list, «report», a round that is not 0–4 or not a number, code outside round 0, fix in round 0, data that is not JSON
+PASS R2 a logs/verify-r0.json that is not JSON is refused the same way when no data is given
+PASS R3 the log first, the state second: with no logs/verify-r0.md the line is refused, exit 2, nothing written
+PASS R4 no command, or done with no round: the usage line, exit 2, nothing written
+PASS D1 no data given: the stage's own logs/<stage>-r<round>.json is the data (quotes and all); else the SEAT line of its log, as {seat}; else null
+PASS M1 read names the log of a finished stage that is no longer there: missing is [logs/code-r0.md]
+PASS C1 a line that does not parse (a write the PC cut off), one with no time and one whose round is no number are no lines: next is still hunt
+PASS T8a a coded lane with verify, hunt, refute and merge-in-gate lines, then synced: next is verify in round 0, no fix counted; the voided checks are in neither last nor missing, the synced line in neither; the line is {stage synced, round 0, data {sync}}
+PASS T8b the lines after the synced line count again: after a new verify of round 0 next is hunt, round 0
+PASS T8c a lane without code is unaffected: next is code; a lane past fix 1 goes on from verify in round 1 with its one fix still counted
+PASS T8d synced with an empty id is refused, exit 2, nothing written
+PASS T8e (A1) the stage's admission marker, logs/verify-r0.stage.running, is removed once its line is written
+PASS K1 lane_state.py's stages are lane-run.js's phases after check-status, in its order — the titles of its meta and the list its body goes by — and both hold the same limit of fix rounds, 2 (row 3238), while lane_state.py records up to 4 (lanes run before it)
+PASS R1 «resolved» without the stopped merge's port log is refused and writes nothing
+PASS R2 «resolved» without its note is refused
+PASS R3 a note that does not say «resolved by hand» with verify_port's summary is refused
+PASS R4 a proper note writes one merge-in-gate line marked resolved by hand, and the state reads it as the lane's merge-in-gate
+PASS R5 the ordinary «done merge-in-gate» on the same stopped merge is still refused
+PASS F4 (c) standing checks behind fix 3 (a lane run before row 3238): next is report, round 3, three fixes made — no fourth fix
+PASS F4 (a) done fix 4 is written: exit 0, «state: fix r4 done», a fix line of round 4, then verify in round 4 with four fixes
+PASS F4 (d) standing checks behind fix 4 (a lane run before row 3238): next is report, round 4, four fixes — no fifth fix and no merge-in-gate
+PASS F4 (b) done fix 5 is refused with exit 2 and the state file byte for byte as it was — its log, the port's «exit=0», a passing verify-port log and a valid note all present
+PASS F4 (b) done verify 5 is refused with exit 2 and the state file byte for byte as it was — its log, the port's «exit=0», a passing verify-port log and a valid note all present
+PASS F4 (b) done merge-in-gate 5 is refused with exit 2 and the state file byte for byte as it was — its log, the port's «exit=0», a passing verify-port log and a valid note all present
+PASS F4 (b) resolved 5 <note> is refused with exit 2 and the state file byte for byte as it was — its log, the port's «exit=0», a passing verify-port log and a valid note all present
+PASS F4 (e) resolved 4 <note> with logs/merge-in-gate-r4.md present is written — a merge-in-gate line of round 4 marked resolved by hand — and read then gives next report, round 4
+PASS F4 (f) done merge-in-gate 4, its log holding «exit=0» and a passing logs/verify-port-r4.log, exits 0; its line is merge-in-gate of round 4, and read then gives next report, round 4
+PASS B1 a done line asks Bayan.Boards «lane <the lane folder, a full path>» once, after the line is written; the output is the «state:» line alone
+PASS B2 (requirement 6) with the stand-in failing, done still ends 0 with its line written; the tool's reason and «Bayan.Boards lane: exit 1; the step goes on» are on stderr
+PASS B3 a refused done (exit 2) asks the tool nothing
+PASS B4 resolved asks for the lane's item too, after its line, and a failing tool leaves its exit 0
+PASS B5 (Azure 1386, lane 344, T6) with Azure refusing the token, done fails the step with exit 3, its line already written and «Azure refused the token» on stderr
+PASS B6 (Azure 1386) resolved fails the same way
+PASS TB1r a lane at fix r1 whose verify r0 holds 17 discrepancies with long texts and whose refute r0 holds 8 items: read prints the whole object byte for byte as before (its stdout bytes, line end included)
+PASS TB1 the same lane: read --brief prints at most 2,500 bytes on stdout, its line end included, the verify as {verdict, discrepancies: [{severity} × 17]}, each refute item as exactly {title, verdict: {refuted, inScope}} and a 250-character title as its first 200 characters
+PASS TB2 verify and refute data that is a text, a list or null — each of the six — is printed unchanged by --brief; a verify dict with no discrepancies keeps verdict and standing only (read keeps it whole); refute items that are no object with an object verdict stay in their place as null, never dropped
+PASS TB3 a lane whose brief state is over 3,600 bytes (a refute r0 of 40 items with 200-character titles): read --brief writes no byte to stdout and «the brief state is <n> bytes, over 3,600: the run is not given it» on stderr, exits 3
+PASS TB3r the same lane: read still prints the whole state, byte for byte as it was seeded (its stdout bytes, line end included)
+PASS TB4 the 3,600-byte cap is on the printed bytes, line end included: a brief that prints exactly 3,600 bytes is printed whole, one that would print 3,601 writes nothing and exits 3
+PASS K1 a verdict file of over 17,000 bytes (40 discrepancies with 300-character claims) prints one verify-keys= line of at most 2,800 bytes holding lane, claimsChecked, verdict, the 40 severities and the missing count; exit 0
+PASS K2 no verdict file, a file that is `[]` and one that is no JSON: «verify-keys=none», exit 0
+PASS K3 130 discrepancies, every one blocking (a line over 2,800 bytes): «verify-keys=over <n> bytes», exit 0, never a cut line
+PASS K4 a wrong kind or round: the usage sentence on stderr, nothing on stdout, exit 2
+PASS K4r keys verify 5, 99 and «²», seat verify 5 and seat hunt «²»: the usage sentence, nothing on stdout, exit 2
+PASS K5 SEAT lines of 5,000 bytes: answered and refused keep their head and end with «)» in 600 bytes at most, a malformed one and one whose first 600 bytes look answered stay «SEAT verify malformed»
+PASS K5b a 5,000-byte refusal whose detail holds « ; » keeps «sol=silent(3 refused: » and ends with «)» in 600 bytes; the seat CLI on a 5,000-byte answered line ending «) » prints «verify-seat=SEAT verify malformed», on a short one ending «) » the line with its space, exit 0
+PASS K6 a missingFromReport that is absent, null, a text or holds a non-text prints exactly «verify-keys={}» (exit 0); an empty list gives a count of 0
+PASS K5h hunt lines over 600 bytes: a 700-byte Sol refusal and a free line whose details hold « ; » keep every seat, «(» … «…)» each, in 600 bytes; one whose detail never closes keeps its head «SEAT hunt answered=0 asked=1 :: » in 600 bytes
+PASS TB5 a hunt seat of 5,000 bytes: read --brief exits 0 under 3,600 bytes with the seat shortened to 600 bytes, its head and «…)» kept; read keeps the whole line
+PASS K8 a refute whose title holds U+2028 and U+2029, written by done: read --brief keeps the refute line, its title back whole
+PASS K7 a verdict holding the escape \ud800: keys verify prints its verify-keys= line with that escape, exit 0; read --brief on a state line holding it exits 0 and its JSON gives the same text back
+PASS K9 seat verify on a raw line whose first 600 bytes are a valid answered line followed by U+2028 and «x»: «verify-seat=SEAT verify malformed»; on a 1,000-byte refusal holding U+0085: «sol=silent(3 refused: quota» and the U+0085 kept, ending with «…)» in 600 bytes; exit 0
+PASS K4n keys verify 02 and seat verify 02 read round 2's verify-r2.json and verify-sol-r2.log; keys, seat and done with a round of 5,000 digits: nothing on stdout, exit 2
+PASS K10 seat verify on a short line holding U+2028, a long one holding U+2029 past byte 600 and one holding a bare CR: «verify-seat=SEAT verify malformed» each; a CRLF log's valid line relayed without its CR; a hunt line holding U+2028: cut before it, «…» last, its head kept; no printed line holds CR, U+2028 or U+2029; exit 0
+PASS K11 keys verify and seat verify with a round of 4,999 zeros then «2»: round 2's keys and seat lines, exit 0
+PASS E1 opened with no title, no rows, or a gate of another shape (gate251, GATE0, «GATE 5») exits 2 with «opened needs the gate, the title and the rows: nothing written» and writes no state file
+PASS E2 opened GATE3 «t» «2407, 2428» --from CR-6/L5 (a carry keeping its number) in an empty lane: exit 0, one line {gate, title}, ROWS.md two ids, read still says private-git, the tool asked «lane <folder>» once
+PASS E3 opened again on a folder holding its opened line, or any other line, exits 2 with «<name> is already opened: nothing written» and leaves the bytes as they were
+PASS E3c opened on a folder whose STATE.jsonl holds only a line cut off, or only a line that is no JSON: exit 2 «L5 is already opened: nothing written», the bytes unchanged, no tool asked, no ROWS.md
+PASS E4 stopped verify 2 stop-r2.md writes {stage, round, why}; a path as the file and an unknown stage exit 2 and write nothing
+PASS E5 a lane at refute r4 with something standing (read: next report, round 4, fix rounds 4): each of the seven event lines written in turn leaves what read says (next, round, last, missing) as it was
+PASS E6 carried refuses an empty carry, a wrong shape, itself, a lane that never ran and one with no opened line (exit 2, the file's bytes unchanged after each); dropped with no such file exits 2; carried L6 writes {carry}
+PASS E6 TC1–TC3 a lane at refute r4 standing: carried L5 exits 0 printing «state: carried», its line {carry: L5} is the file's last, read unchanged (report, 4, 4); a lane that never ran is refused «L4 has no STATE.jsonl: a lane that never ran is not carried»; L4 and CR-7/L4 on CR-7/L4 «a lane is not carried to itself», the bytes unchanged; CR-8/L4, the same number in another change request, accepted
+PASS E6b a STATE.jsonl ending in a whole JSON line, or in a cut one, without LF: carried exits 0, the original bytes plus LF are a prefix of the new file, and its last line parses alone as the carried line
+PASS E7 a carry keeping its number whose item the tool did not move (exit 1) ends 1, and when Azure refused the token (exit 3) ends 3 — its opened line is kept each time, for flush (A3), and said so
+PASS O1 open GATE3 «t» «2410, 2411» in an empty CR-7: exit 0, the last line «opened L2480», L2480/ROWS.md two ids, its one opened line {gate, title}, the tool asked «open …» then «lane …»
+PASS O2 open when a row is another's (the tool ends 4): exit 4, its sentence on stderr, no lane folder made, no «lane» asked
+PASS O3 open when the tool fails (1), answers no lane (0 and no «lane=»), or Azure refused the token (3): exit 1, 1, 3, «no lane opened» for the first two, no lane folder
+PASS O4 open when L2480 already exists — holding a file, only a folder, or nothing: exit 1, «L2480 already exists», nothing written into it
+PASS O5 opened takes no new number: a bare opened on L5, a --from of another number on L6 and a --backfill on an empty folder exit 2 «open»; a carry keeping its number (L7) and a backfill over a stage line (L8) exit 0
+PASS O24 a number taken by hand before 977 (≤ LAST_HAND_NUMBER, SPEC.md or CLAIM.md, no line): a plain opened claims its rows («claim …» first), then writes ROWS.md and one opened line with no backfill and asks «lane»; exit 0 — with SPEC.md (L963) and with CLAIM.md alone (L997)
+PASS O25 the other side: an empty folder (L964), a number above LAST_HAND_NUMBER with a SPEC.md (L1016) and a --backfill of a pre-977 folder with no stage line (L976) exit 2 naming «open», write nothing and ask nothing; a second opened of an opened pre-977 lane exits 2 «already opened», asking nothing
+PASS O26 a claim refused writes nothing and asks no «lane»: a row another's (4) exits 4 with the tool's sentence, the token refused (3) exits 3, any other failure (1) exits 1 «its rows were not claimed»
+PASS O27 (Bug 2516) with no BAYAN_BOARDS the kit runs its own tree's tools/Bayan.Boards: lane_state.boards_command names it whatever primary it is given, and common.sh's boards_tool runs `dotnet run --project` of it
+PASS O6 the kit's README, the rules and the skill name `open GATE<g>`, the several developers' section and the lane's number as its Azure item's id, and none keeps the old first step
+PASS O7 open forwards what the tool wrote on stderr, the area warning, and ends 0 with «opened L2480» last
+PASS O8 open when the item's write fails after the number is made: exit 0, L2480 and its opened line kept, «L2480 is open, but its Azure sync failed», «opened L2480» last
+PASS O10 open when a file cannot be written in the folder it has just made (ROWS.md, then STATE.jsonl refused): exit 1, «item 2480 is made: local opening is incomplete at …», the folder left, no «lane» asked, no «opened L2480»
+PASS O11 opened --backfill over a folder holding no line of the run's stages — only {} or only an event line — exits 2 «open», nothing written
+PASS O12 open with rows split by a tab and a line end gives the tool the rows as it read them, «2410, 2411, 2412», and ROWS.md the three
+PASS O13 the README's lane_state.py row has as many cells as its table's header — no unescaped | inside a cell
+PASS O14 open when the tool runs past its time after writing an area warning: exit 1, the warning forwarded, «no lane opened», no lane folder
+PASS O15 opened takes --from or --backfill, never both — the same number or another: exit 2, nothing written
+PASS O16 open when ROWS.md's close fails (its buffer not flushed): exit 1, «item 2480 is made: local opening is incomplete at …», no «lane» asked, no «opened L2480»
+PASS O17 the README's activate row and the rules' three states name «open» as what claims a lane's rows, and open_lane's docstring promises no flush after a failed sync
+PASS O18 open when «lane=2480» is not the tool's last stdout line as it is — a blank line after it, another line after it, a space in it: exit 1, «no lane opened», no lane folder, no «lane» asked
+PASS O19 open forwards the tool's stderr byte for byte on exit 0 — trailing spaces and a blank line kept, a stderr of spaces alone not dropped
+PASS O20 opened --backfill on L2500 is the tool's to refuse: the tool asked «lane», its sentence forwarded, exit 1, the line taken back; lane_state.py names no lane-number boundary
+PASS O21 the README's lane row names `lane_state.py <CR work folder> open` as its first caller, and its flush row names `open` as a command that does not send the queue
+PASS O22 open when the tool runs past its time: its stderr forwarded byte for byte — trailing spaces and a blank line kept, a stderr of spaces alone not dropped — then «no lane opened», exit 1
+PASS O23 open --from «CR-6/L5\n» and open «GATE3\n» exit 2 with the tool never asked; carried «L5\n» writes the carry «L5», no line feed in it
+PASS E9 opened --backfill over stage lines appends one opened line with backfill true after them, changing none; again, or without --backfill over a folder with a line, it exits 2 «already opened»
+PASS E10 a stopped sent twice writes one line (stop-r0.md) and a started sent twice in a row one line; after a different stop (stop-r0-1.md) the stops are those two files, in order, and the same start is a new line
+PASS E11 carried L9 before L9 holds its opened line exits 2 «open L9 first»; after it, one carried line, and a second send writes no second
+PASS E13 specced SPEC.md (the CLI form make_lane_flow.py's event has too) writes {spec: SPEC.md} and asks the tool «lane» once; a missing file, a path or nothing exits 2 and writes nothing
+PASS E14 opened --backfill over a STATE.jsonl whose last stage line has no LF: exit 0, the original bytes plus LF a prefix of the file, and both lines parse — the code line, then the opened line
+PASS E15 done merge-in-gate 0 sent twice in a row, and resolved 0 sent twice, each exit 0 and write one merge-in-gate line; done verify 0 replayed with its log not written again exits 0, prints «already written» and writes one verify line; a second writer's done verify 0, its log written after the first line, keeps its own (two)
+PASS E16 done merge-in-gate 0 replayed with the same data after a reported line writes no second merge-in-gate line; after a synced line the same merge is a new line
+PASS K12 keys verify 0 --counts on verdict files of 0, 1, 38 and 100,000 discrepancies prints the file's own counts in «severities» on one line of at most 300 bytes; a severity «major», discrepancies that are no list or hold null, and a missingFromReport of «abc» print verify-keys={}; no file prints verify-keys=none; without the flag the 38-item file prints today's list line and the 100,000-item one «over <n> bytes»
+PASS K13 a lane at fix r1 whose verify r0 holds 38 discrepancies: read --brief --counts gives the verify's data as {verdict, severities} with no discrepancies, at most 900 bytes; read --brief prints the list form byte for byte as before
+PASS E17 opened with a title holding U+2028: raw_lines returns its one opened line with the title whole
+PASS O28 open GATE1 «t» «4242, 4243» in sprint-01: exit 0, «opened L4242», one «opened» line, rows 4242 and 4243 claimed, no «open» asked of the tool, then «lane»
+PASS O30 the opened line of a sprint lane names the branch of the checkout it was opened from, feature/4242-a-b, and the tool ran in that checkout
+PASS O30 on feature/4242-a-b a first row of another task, 4243: exit 2, nothing claimed, no folder L4243
+PASS O30 a second open of L4242 with a new row: exit 1, «already exists», nothing claimed — 4299 not asked
+PASS O29 a first row that is no number: exit 2, nothing asked of the tool, no folder
+PASS O29 a first row with a leading zero: exit 2, nothing asked of the tool, no folder L04242
+PASS O31 open in a sprint folder from a checkout on main: exit 2, nothing claimed, no folder
+PASS O32 common.sh's boards_run from a task branch's linked worktree runs the tool in that worktree, not in the primary checkout on main
+PASS O32 lane_state.py open from that worktree: the claim and «lane» run in the worktree, the opened line names feature/4243-c-d
+PASS R3238a done refute 0 beside a verify r0 with blocking items at 1 and 2: one that judges only index 1, one with no «standing», one whose «standing» is the text «true», and one whose «standing» false hides index 2 standing are refused with exit 2 and nothing written, the first naming expected [1, 2] got [1]; the one that judges both, index 2 standing and «standing» true, is written once
+PASS R3238b done refute 0 beside a verify r0 with a blocker at 1: a verifier item whose «refuted» is the text «false», one with no «refuted», and one left standing as a note are each refused with exit 2, nothing written; beside a note at 1 and the blocker at 2, a refute judging index 1 is refused with exit 2, «expected [2] got [1]», nothing written
+PASS R3238c done refute 0 beside a verify r0 with only a note: a refute whose «items» is an object, and one with no «items», are refused with exit 2 and nothing written; one with an empty list is written
+PASS R3238e read --brief and read --brief --counts on a refute of thirteen standing verifier items titled with 200 characters each: exit 0, at most 3,600 bytes with the line end, every item's source, index, refuted, inScope and severity kept, each title a shorter start of its own
+PASS R3238f read --brief and read --brief --counts on a refute of thirteen standing verifier items titled with 200 four-byte characters, and with 200 control characters, each with a severity of 200 four-byte characters: exit 0, at most 3,600 bytes with the line end, every item's source, index and decision kept, each title and severity a shorter start of its own
+all checks passed
+exit=0

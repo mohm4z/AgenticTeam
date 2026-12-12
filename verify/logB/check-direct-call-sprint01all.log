@@ -1,0 +1,16 @@
+kit check direct-call (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:36:52Z
+local port 9 refuses a connection — the provider's address points there
+PASS D1 a refused port: exit 1, one stderr line «failed after», empty stdout
+PASS D2 provider openrouter is unknown: exit 2, the usage text, nothing sent
+PASS D3 groq: 24,001 characters → exit 2, too long, not asked; exactly 24,000 → sent (and refused by the port, exit 1)
+PASS D4 the override set and the key unset in the process: exit 2, NO KEY (the user's variables are not read)
+PASS D5 an override naming another host: exit 2, REFUSED
+PASS D6 no line of any output holds the key's value
+PASS D7 provider nvidia (left the kit, LL258): exit 2, the unknown provider's usage line, no request sent
+PASS M1 a 429 naming insufficient_quota: exit 1, exactly one request, no wait, empty stdout, one stderr line
+PASS M2 any other 429: one wait of the 12 s its body asks, asked again, the answer under its header line
+PASS M3 thinking text and no content: an empty answer, exit 1, nothing on stdout
+PASS M4 a provider's error text: the key, a UUID and a long identifier are masked, the text is at most 160 characters
+PASS M5 a 429 naming balance (any case): terminal, one request, no wait
+PASS M6 the request: the key in the header only, the effort only when set, the message, temperature 0.2, 16000 tokens, streamed
+exit=0

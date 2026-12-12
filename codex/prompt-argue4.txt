@@ -1,0 +1,35 @@
+Re-argue the version-4 model, 3D map and written plan of an agentic software team. Read-only: change no file.
+
+Context. A small team builds a .NET (C#) services backend and a React frontend on Azure DevOps (Boards, Repos, Pipelines, Test Plans) with Claude Code (subagents, skills as SKILL.md files, hooks, MCP servers) and OpenAI Codex as the second model family (the critic and the cross-family reviewer). Version 3 was argued in ./codex/codex-argue3.md: 25 findings (the cycle, the review policy, agent authority, hooks, the branch strategy, the 3D app's replay, visibility, drag, GPU load and accessibility). Version 4 claims to apply all 25. Your job is to verify that claim row by row and to find what is still wrong or newly wrong.
+
+The owner's cycle, in their words: business owner → BA / Product Owner → Solution Architect → Team Lead → developer PCs (4–5 developers) → deployed to a test environment → internal test (issues go back to the developers) → QA → UAT → pre-production regression → GRC vulnerability scan → production. The team: 4–5 developers, 1 team lead, 1 solution architect, 1 business analyst, QA, UAT users, a scrum master / PM, GRC from another team.
+
+What version 4 changed (so you can check it, not take it on faith):
+- The cycle is now 34 steps: a docs-only design baseline PR to main (step 7) before the sprint branch exists (9); the DB slice proved on Test (17) and the integrated walkthrough only after the API and UI merge (20); one integration PR from sprint/07 into main (22); release/1.8 cut from a vetted SHA with v1.8-rc.1 and one artifact by digest (23); SIT before QA (24–25); a prerelease fix on release/1.8 as rc.2, forward-ported by its own PR (26); QA clearance and the UAT sign-off by the PO on the users' recorded evidence (27); pre-production with the workload named (28); a GRC finding fixed as rc.3 with a new digest and re-attestations (29); a named change authority and change record (30); the lead executes production (31); a health window and the keep/rollback decision (32); a hotfix from the production tag, v1.8.1, forward-ported (33); retro from telemetry (34). Environment branches are gone.
+- Every agent has an authority class (AUTH: W the one writer, D drafts only, R read-only judge, T test runner); the e2e-runner is removed; the coder is the one writer in one session with four skill bundles chosen per task; the qa-verifier on Test follows the developer proving there (INST.tq, dyn).
+- One review policy: cross-family on the Feature baseline always; on a lane spec when risk-tagged or materially changed; on a risk-tagged PR's exact revision the Codex critic replaces the standard review as the one slot; same-family fallback never counts as the cross-family pass.
+- Hooks: the launcher binds the claim; PreToolUse fails closed across Edit, shell and MCP; PostToolUse marks evidence stale; Stop asks once; SubagentStop checks the hand-off shape.
+- The 3D app: the object registry is built from the data first, so the steps, the Boards pane and the inspector run without WebGL; every id unique (the validator fails on a duplicate); one navigation path (onPick) and one label-visibility rule (syncVis); the branch board replays every branch, PR, merge, tag, carry and rebase event from the steps (stateAt folds them; drawRepos draws time left to right, one row per kind of branch); the Boards pane filters by iteration, shows the scope change and a Sprint 08 release-only view; the release train shows each stage's status as text; monitors and racks read mon/env/rc from the steps; the floor whiteboard wraps and counts its overflow; a dragged desk stays inside its office; a Low GPU toggle with automatic fallback; unique select ids; focus lands on the step heading after a jump; the whiteboard's agent colour is #1E4DB7 on #EEF1F6.
+
+Sources (read these; the assembled page is 1 MB, skip it):
+- ./codex/codex-argue3.md: your 25 findings on version 3.
+- ./src-v2/data.js: the whole model (ROOMS, PEOPLE, AGENTS with auth, INST, HATS, SKILLS, TOOLS, HOOKS, BRANCHES, BRANCHES_REMOVED, ENVS, STAGES, CARDS/COLS, TOKS, STEPS with git/rc/env/mon/pc per step, WHATIF, FAQ).
+- ./src-v2/app.js: the app. The first half is the text UI and the step engine (stateAt, gitFold, renderBoards, renderStep, renderObj, onPick, go); the second half the three.js world (attach, syncVis, drawRepos, applyWorld, planMoves, enterRoom/exitRoom, the drag clamp, setLow, frame).
+- ./src-v2/shell.html: layout and CSS.
+- ./Agentic-Factory-Plan.html: the written plan, regenerated from the same model (sections 1, 2, 4, 5, 6, 8) and patched elsewhere (7, 9, 10, 13, 16).
+
+Argue, and report only real problems:
+1. Row by row, your 25 findings: for each, resolved / partly / not, with the file and key or function that proves it. Be strict: a claim in a comment is not a resolution.
+2. The cycle, again: anything still missing, out of order or gated wrongly for this team on Azure DevOps; anything the 34 steps now get wrong that version 3 got right.
+3. Authority and enforcement: can any agent still do what its class forbids (an edit by a judge, a publish or an approval by any agent, a test runner writing outside its scratch)? Is the launcher's claim binding and the fail-closed PreToolUse described concretely enough to build?
+4. The branch strategy as now stated (main → sprint/NN → feature|bugfix → one integration PR → release/X.Y from a vetted SHA → rc tags → prerelease fixes on release/* forward-ported → final tag → hotfix from the production tag): any hole, and the smallest safe simplification if one exists.
+5. The 3D app, by reading: anything that throws or misdraws (ids, anchors, the drag's parent-local conversion with the shelf and the post now parented to the desk, the room filter in pickAt, the git replay on a jump backwards, the branch rows and the time axis, tags on reused branch ids, the Boards pane across two sprints, the burndown's scope line, memory (tubes rebuilt per step, textures), the no-WebGL path, keyboard reach, focus, contrast).
+6. Fidelity: contradictions between data.js, app.js and the plan HTML (who merges, who signs UAT, what deploys where, counts of people, agents and steps).
+
+Output, in English, markdown:
+- one line: Ready / Not ready, and why;
+- "Round 5 verification": a table of 25 rows: # | Resolved (yes / partly / no) | Evidence (file and key or function) | What is left, if anything;
+- "New findings": a table of at most 20 rows: # | Severity (High/Medium/Low) | Where (file and the key or function) | Problem | Fix (concrete);
+- "Branch strategy": keep or change, three lines at most;
+- "Still missing from the cycle": a numbered list, each one line, with where it goes, or "none".
+Severity means: High = wrong behaviour or a misleading claim a team would act on; Medium = a gap a reader would notice; Low = polish. Do not restate what is fine.

@@ -1,0 +1,160 @@
+"""The kit's own text: skills load, the two rule levels agree, citations point at real sections, the lean worker's rule
+copy has not drifted, the agents keep their required sentences, and a planted secret never reaches a report."""
+import glob
+import json
+import os
+import re
+import subprocess
+import unittest
+
+import _util
+from factory import verify
+
+KIT = _util.ROOT
+HISTORY = {"docs/RULES-RATIONALE.md", ".claude/skills/PROVENANCE.md"}      # history may name what was removed
+# The method removed with tools/pipeline (comparison report §9): no file outside HISTORY names it.
+STALE = re.compile(r"tools/pipeline/|pipeline-manual|\bipush\b|ipush-to-main-branches|ipush-pr\.py|lane-job\.md|lane-run\.js|"
+                   r"\b(cut_lane|port_locked|lane_state|main_sync|make_lane_flow|run_wait|make_gate|task_branch|task_pr|gate_check)\.(sh|py)\b")
+
+
+def text(rel):
+    with open(os.path.join(KIT, *rel.split("/")), encoding="utf-8", errors="replace") as f:
+        return f.read().replace("\r\n", "\n")
+
+
+def kit_markdown():
+    for p in glob.glob(os.path.join(KIT, "**", "*.md"), recursive=True):
+        rel = os.path.relpath(p, KIT).replace("\\", "/")
+        if rel.startswith("node_modules/"):
+            continue
+        yield rel
+
+
+def frontmatter(t):
+    m = re.match(r"^---\n(.*?)\n---\n", t, re.S)
+    if not m:
+        return None
+    fm, out, key = m.group(1), {}, None
+    for line in fm.split("\n"):
+        k = re.match(r"^([A-Za-z_-]+):\s*(.*)$", line)
+        if k:
+            key = k.group(1)
+            out[key] = k.group(2).strip().strip('"')
+        elif key and line.startswith((" ", "\t")):
+            out[key] = (out[key] + " " + line.strip()).strip()
+    return out
+
+
+class Skills(unittest.TestCase):
+    def test_every_skill_loads_with_its_folders_name_and_a_description(self):
+        for p in glob.glob(os.path.join(KIT, ".claude", "skills", "*", "SKILL.md")):
+            folder = os.path.basename(os.path.dirname(p))
+            with self.subTest(skill=folder):
+                fm = frontmatter(text(os.path.relpath(p, KIT).replace("\\", "/")))
+                self.assertIsNotNone(fm, "no frontmatter")
+                self.assertEqual(fm.get("name"), folder)
+                desc = fm.get("description", "").lstrip(">|-").strip()
+                self.assertGreaterEqual(len(desc), 10)
+
+    def test_no_dollar_digit_the_loader_would_substitute(self):
+        for p in glob.glob(os.path.join(KIT, ".claude", "skills", "*", "SKILL.md")) + \
+                glob.glob(os.path.join(KIT, ".claude", "agents", "*.md")):
+            rel = os.path.relpath(p, KIT).replace("\\", "/")
+            with self.subTest(file=rel):
+                self.assertIsNone(re.search(r"\$[0-9]|\$ARGUMENTS", text(rel)), "a $ and a digit are replaced at load")
+
+
+class Rules(unittest.TestCase):
+    def test_each_claude_md_section_has_its_details_section(self):
+        for sec in re.split(r"\n(?=## )", text("CLAUDE.md")):
+            head = re.match(r"## (.+)", sec)
+            for f, named in re.findall(r"Details: `(docs/rules/[\w-]+\.md)`(?: «([^»]+)»)?", sec):
+                with self.subTest(section=head.group(1), file=f):
+                    heads = [h.strip() for h in re.findall(r"^## (.+)$", text(f), re.M)]
+                    self.assertIn(named or head.group(1).strip(), heads)
+
+    def test_every_cited_rules_section_exists(self):
+        for rel in kit_markdown():
+            for f, sec in re.findall(r"`?(docs/rules/[\w-]+\.md)`? «([^»]+)»", text(rel)):
+                with self.subTest(file=rel, cites=f + " " + sec):
+                    self.assertTrue(os.path.exists(os.path.join(KIT, f)), "no such file")
+                    heads = [h.strip() for h in re.findall(r"^##+ (.+)$", text(f), re.M)]
+                    self.assertTrue(any(h.startswith(sec.strip()) for h in heads), "no such section")
+
+    def test_no_text_names_the_removed_method(self):
+        for rel in kit_markdown():
+            if rel in HISTORY:
+                continue
+            with self.subTest(file=rel):
+                self.assertIsNone(STALE.search(text(rel)))
+
+    def test_the_lean_workers_rule_copy_restates_claude_md(self):
+        claude = text("CLAUDE.md")
+        for p in glob.glob(os.path.join(KIT, ".claude", "agents", "*.md")):
+            rel = os.path.relpath(p, KIT).replace("\\", "/")
+            fm = frontmatter(text(rel)) or {}
+            if fm.get("omitClaudeMd") != "true":
+                continue
+            body = text(rel).split("---\n", 2)[2]
+            with self.subTest(agent=rel):
+                # each rule the copy restates must still stand in CLAUDE.md, in its words
+                for phrase, rule in (("force-push", "Never a force-push"), ("git add -A", "`add -A`"),
+                                     ("hard reset", "hard reset"), ("by the port or command line", "by address or command line"),
+                                     ("creates, edits or deletes no source file", "never creates, edits or deletes a source file")):
+                    if phrase in body:
+                        self.assertTrue(rule.lower() in claude.lower() or rule in text("docs/rules/environments-and-delivery.md")
+                                        or rule in text("docs/rules/pipeline-and-workers.md"), "%s: %s is gone" % (phrase, rule))
+
+
+class AgentSentences(unittest.TestCase):
+    REQUIRED = {
+        "coder.md": ["git add", "factory test-select", "Checkpoint"],
+        "qa-verifier.md": ["PROMPT_VERIFY", "blocking"],
+        "critic.md": ["read-only", "PROMPT_ARGUE"],
+        "pr-reviewer.md": ["refut", "fp-check"],
+        "command-runner.md": ["foreground", "never opens, prints or edits"],
+    }
+
+    def test_each_agent_keeps_the_sentences_its_checks_rely_on(self):
+        for name, phrases in self.REQUIRED.items():
+            body = text(".claude/agents/" + name)
+            for phrase in phrases:
+                with self.subTest(agent=name, phrase=phrase):
+                    self.assertIn(phrase, body)
+
+
+class Sentinel(unittest.TestCase):
+    def test_a_planted_secret_never_reaches_the_log_the_evidence_or_the_report(self):
+        d = _util.tempdir(self, "factory-sentinel-")
+        git = lambda *a: subprocess.run(["git"] + list(a), cwd=d, check=True, capture_output=True)
+        git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t")
+        with open(os.path.join(_util.FIXTURES, "factory.json"), encoding="utf-8") as f, \
+                open(os.path.join(d, "factory.json"), "w", encoding="utf-8") as g:
+            g.write(f.read())
+        with open(os.path.join(d, ".gitignore"), "w") as f:
+            f.write(".verify/\n")
+        git("add", "-A"); git("commit", "-qm", "base")
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=d, capture_output=True, text=True).stdout.strip()
+        os.makedirs(os.path.join(d, "src", "Orders.Api"))
+        with open(os.path.join(d, "src", "Orders.Api", "A.cs"), "w") as f:
+            f.write("class A {}\n")
+        sentinel = "sentinel-7f3a9c1e5b2d"
+        gh = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4"
+        os.environ["FACTORY_TEST_TOKEN"] = sentinel
+        self.addCleanup(os.environ.pop, "FACTORY_TEST_TOKEN", None)
+        ev = verify.run(d, base, runner=lambda argv, cwd: (0, "token=%s %s\nPassed!  - Failed: 0, Passed: 1, Skipped: 0, Total: 1"
+                                                          % (sentinel, gh)))
+        self.assertTrue(ev["ok"])
+        for name in os.listdir(os.path.join(d, ".verify")):
+            p = os.path.join(d, ".verify", name)
+            if os.path.isfile(p):
+                with open(p, encoding="utf-8", errors="replace") as f:
+                    body = f.read()
+                self.assertNotIn(sentinel, body, name)
+                self.assertNotIn(gh, body, name)
+        self.assertNotIn(sentinel, verify.tests_section(ev))
+        self.assertNotIn(sentinel, json.dumps(ev))
+
+
+if __name__ == "__main__":
+    unittest.main()

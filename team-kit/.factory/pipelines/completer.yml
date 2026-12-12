@@ -1,0 +1,17 @@
+# factory-completer: Re-reads the publication, the claim, the description and every blocking policy, posts factory/completion and
+# completes the PR. Queued only by the lead's `factory complete <pr>`.
+# Create it in Azure Pipelines from this file under the name factory-completer. It runs only on this repository's main branch, as the
+# project's build service; protect the agent pool with a «Required template» check naming .factory/pipelines/templates/protected.yml on
+# refs/heads/main.
+trigger: none
+pr: none
+
+parameters:
+  - name: pr
+    type: number
+
+extends:
+  template: templates/protected.yml
+  parameters:
+    kind: completer
+    pr: ${{ parameters.pr }}

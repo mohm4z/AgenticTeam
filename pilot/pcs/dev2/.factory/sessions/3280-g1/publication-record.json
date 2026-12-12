@@ -1,0 +1,14 @@
+{
+ "artifact_type": "publication-record",
+ "schema_version": 1,
+ "item": 3280,
+ "generation": 1,
+ "branch": "feature/3280-cancel-an-order-through-the",
+ "head": "60b32f0e174af6025f5142f2cfd1f04ee8305cdf",
+ "tree": "991013c7cce43f486974f9d604e154d2cb13dd64",
+ "verify_digest": "0e7034c9b4cf45ade8b0546ecd41f625afa6e05817e3e1c3c1557103cc0f0cef",
+ "report_digest": "ad6fffa845f02b86b5c614bbe94e980107b83197db304323d9b9629aab84789a",
+ "target": "refs/heads/main",
+ "factory_release": "0.1.0-pilot",
+ "base": "d11703adb09afc40b570121bd09fefc3b6b1496d"
+}

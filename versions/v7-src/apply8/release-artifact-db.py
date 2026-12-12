@@ -1,0 +1,106 @@
+# release-artifact-db: A8 A9 F12 N4 G5 M4 R8 Q5 (round 8). Plain literals only.
+REPS = {
+  "data.js": [
+    # A8 / F12 / N4: tag permission at tag scope, the provenance job, the immutable build record
+    (r'''Only the lead may create v* tags (the repository's tag permission on release/X.Y and patch/X.Y.Z); the release pipeline's trigger admits only vX.Y-rc.N and vX.Y.Z-rc.N on a protected release or patch ref, and a final tag starts no run. Each build records its source SHA, run number, app digest, migration bundle digest and SBOM.''',
+     r'''Create tag on refs/tags/v* is allowed only to the lead, at repository scope, and Force push there is denied to everyone, so no tag is moved or deleted; the release pipeline's trigger filters vX.Y-rc.N and vX.Y.Z-rc.N by name, its first job, from the protected template, refuses unless the tag's peeled SHA equals the current tip of release/X.Y or patch/X.Y.Z of the same X.Y, and a final tag starts no run. Each build records its source SHA, run number, app digest, migration bundle digest and SBOM digest as the run's published record, kept under a retention lease and never edited.'''),
+    # N4: each candidate's SBOM by its digest
+    (r'''bundle 0042 sha256:71aa… · SBOM · deployed to SIT/QA''',
+     r'''bundle 0042 sha256:71aa… · SBOM sha256:e19b… · deployed to SIT/QA'''),
+    (r'''app sha256:a71e… · bundle 0042 sha256:71aa… · SBOM · PR 56''',
+     r'''app sha256:a71e… · bundle 0042 sha256:71aa… · SBOM sha256:4c7d… · PR 56'''),
+    (r'''sha256:71aa… (unchanged) · SBOM · re-scan clean''',
+     r'''sha256:71aa… (unchanged) · SBOM sha256:8a2f… · re-scan clean'''),
+    (r'''app sha256:c0d4… · bundle 0042 sha256:71aa… · SBOM · scaled stages''',
+     r'''app sha256:c0d4… · bundle 0042 sha256:71aa… · SBOM sha256:d6e3… · scaled stages'''),
+    # G5: one labelled deployment counter; Sprint 07's Test deployments keep their numbers
+    (r'''env:{test:["sprint/07 @ c2d81f5"''',
+     r'''env:{test:["deployment #112 · sprint/07 @ c2d81f5"'''),
+    (r'''env:{test:["sprint/07 @ 9a04be3","#118, #119 · gate: bundle 0042"''',
+     r'''env:{test:["deployments #118, #119 · sprint/07 @ 9a04be3","gate: bundle 0042"'''),
+    (r'''env:{test:["sprint/07 @ e02f6b3","#121 · gate: bundle 0042 · 0042 no-op"''',
+     r'''env:{test:["deployment #121 · sprint/07 @ e02f6b3","gate: bundle 0042 · 0042 no-op"'''),
+    # G5: step 23 qa #132, repeated at steps 24 and 25; A9/M4: step 24's fresh-copy rehearsal has its own record
+    (r'''env:{qa:["v1.8-rc.1 · sha256:3c9f…","gate:''',
+     r'''env:{qa:["deployment #132 · v1.8-rc.1 · sha256:3c9f…","gate:'''),
+    (r'''env:{qa:["v1.8-rc.1 · sha256:3c9f…","SIT: cross-service · migration · integrations"]}''',
+     r'''env:{qa:["deployment #132 · v1.8-rc.1 · sha256:3c9f…","SIT: cross-service · migration · integrations","fresh copy, not the shared DB: restored at 0041","bundle 0042 sha256:71aa… · 0041→0042 applied","backfill ✓ · data check ✓"]}'''),
+    (r'''env:{qa:["v1.8-rc.1 · sha256:3c9f…","QA run #118''',
+     r'''env:{qa:["deployment #132 · v1.8-rc.1 · sha256:3c9f…","QA run #118'''),
+    # A9/M4/Q5: the fix-only Test deployments carry bundle, schema, data and smoke under a number (steps 26, 29, 33)
+    (r'''env:{test:["sprint/08 @ 6d7e1f3","fix-only PR 57 deployed · migration gate: no change · smoke green · AB#1230 proved by Developer 2"]''',
+     r'''env:{test:["deployment #133 · sprint/08 @ 6d7e1f3","fix-only PR 57 · gate: bundle 0042","schema 0042 no-op · data ✓ · smoke ✓","AB#1230 proved by Developer 2"]'''),
+    (r'''qa:["v1.8-rc.2 · sha256:a71e…","gate''',
+     r'''qa:["deployment #134 · v1.8-rc.2 · sha256:a71e…","gate'''),
+    (r'''env:{qa:["v1.8-rc.2 · sha256:a71e…","QA run #121''',
+     r'''env:{qa:["deployment #134 · v1.8-rc.2 · sha256:a71e…","QA run #121'''),
+    (r'''uat:["v1.8-rc.2 · sha256:a71e…","gate''',
+     r'''uat:["deployment #135 · v1.8-rc.2 · sha256:a71e…","gate'''),
+    # G5 step 28 pre #136; M4: the rehearsal's schema states, and the how says the same
+    (r'''env:{pre:["v1.8-rc.2 · sha256:a71e…","gate''',
+     r'''env:{pre:["deployment #136 · v1.8-rc.2 · sha256:a71e…","gate'''),
+    (r'''"rehearsal ✓ (failure, restore, data)"]''',
+     r'''"rehearsal: 0041→0042 · forced failure","restored to 0041 · data ✓ · 0042 re-applied ✓"]'''),
+    (r'''the restore from the backup, the data check; the expansion stays in a rollback.''',
+     r'''the restore from the backup to 0041, the data check, then the expansion re-applied and the data check run again; the expansion stays in a rollback.'''),
+    # step 29: test #138, qa #137, pre #131 renumbered #139 (above every run number), UAT still on #135
+    (r'''env:{test:["sprint/08 @ 2c8f0d9","fix-only PR 60 deployed · migration gate: no change · smoke green · AB#1255 proved by Developer 3"]''',
+     r'''env:{test:["deployment #138 · sprint/08 @ 2c8f0d9","fix-only PR 60 · gate: bundle 0042","schema 0042 no-op · data ✓ · smoke ✓","AB#1255 proved by Developer 3"]'''),
+    (r'''qa:["v1.8-rc.3 · sha256:5be2…","gate''',
+     r'''qa:["deployment #137 · v1.8-rc.3 · sha256:5be2…","gate'''),
+    (r'''pre:["v1.8-rc.3 · sha256:5be2…","#131 · gate: bundle 0042 sha256:71aa…"''',
+     r'''pre:["deployment #139 · v1.8-rc.3 · sha256:5be2…","gate: bundle 0042 sha256:71aa…"'''),
+    (r'''uat:["deployed: v1.8-rc.2 · sha256:a71e…"''',
+     r'''uat:["deployment #135 · v1.8-rc.2 · sha256:a71e…"'''),
+    (r'''grc:"attested (deployment #131 · DAST #77)"''',
+     r'''grc:"attested (deployment #139 · DAST #77)"'''),
+    (r'''the rc.3 pre-production deployment #131, engineering reruns''',
+     r'''the rc.3 pre-production deployment #139, engineering reruns'''),
+    (r'''dast-triage on the rc.3 pre-production deployment #131:''',
+     r'''dast-triage on the rc.3 pre-production deployment #139:'''),
+    (r'''pre-production run #127 on deployment #131,''',
+     r'''pre-production run #127 on deployment #139,'''),
+    # step 31 prod #140, repeated at step 32
+    (r'''env:{prod:["v1.8.0 · sha256:5be2…","gate''',
+     r'''env:{prod:["deployment #140 · v1.8.0 · sha256:5be2…","gate'''),
+    (r'''release closed"}},env:{prod:["v1.8.0 · sha256:5be2…"''',
+     r'''release closed"}},env:{prod:["deployment #140 · v1.8.0 · sha256:5be2…"'''),
+    # step 33: qa #141, uat #142, pre #143, prod #144, then the fix-only Test deployment #145
+    (r'''env:{test:["sprint/08 @ a0c4d12","fix-only PR 63 deployed · migration gate: no change · smoke green · AB#1260 proved by Developer 1"]''',
+     r'''env:{test:["deployment #145 · sprint/08 @ a0c4d12","fix-only PR 63 · gate: bundle 0042","schema 0042 no-op · data ✓ · smoke ✓","AB#1260 proved by Developer 1"]'''),
+    (r'''qa:["v1.8.1-rc.1 · sha256:c0d4…"''',
+     r'''qa:["deployment #141 · v1.8.1-rc.1 · sha256:c0d4…"'''),
+    (r'''uat:["v1.8.1-rc.1 · sha256:c0d4…"''',
+     r'''uat:["deployment #142 · v1.8.1-rc.1 · sha256:c0d4…"'''),
+    (r'''pre:["v1.8.1-rc.1 · sha256:c0d4…"''',
+     r'''pre:["deployment #143 · v1.8.1-rc.1 · sha256:c0d4…"'''),
+    (r'''prod:["v1.8.1 · sha256:c0d4…"''',
+     r'''prod:["deployment #144 · v1.8.1 · sha256:c0d4…"'''),
+    # A9/Q5: the partial-apply disposition before any retry
+    (r'''"The failing migration is a Bug on the item; the fix is a new migration generated through the approved command, never a hand edit."''',
+     r'''"The failing migration is a Bug on the item. On a partial apply the gate records the migrations actually applied and the schema it left, and the lead records the disposition (complete forward from that state, or restore) before any retry; the fix is a new migration generated through the approved command, never a hand edit, and it must run from the state that disposition leaves: the recorded partial state, or the restored schema the data check confirmed."'''),
+  ],
+  "app.js": [
+    # A8: the replay refuses an rc tag that does not name its release or patch tip; a final tag is an alias and is not checked
+    (r'''else if(g.op==="tag"){G.tags.push({name:g.name,sha:g.sha,on:g.id,k})}''',
+     r'''else if(g.op==="tag"){G.tags.push({name:g.name,sha:g.sha,on:g.id,k,refused:/-rc\./.test(g.name)&&!!B[g.id]&&B[g.id].tip!==g.sha})}'''),
+    (r'''G.tags.map(t=>esc(t.name)+" @ "+esc(t.sha))''',
+     r'''G.tags.map(t=>esc(t.name)+" @ "+esc(t.sha)+(t.refused?" (refused: not the release tip)":""))'''),
+  ],
+  "shell.html": [],
+  "plan": [
+    # A8: section 1's chip names patch/X.Y.Z with the other protected refs
+    (r'''<span class="chip">Branch policies on main, sprint/NN and release/X.Y</span>''',
+     r'''<span class="chip">Branch policies on main, sprint/NN, release/X.Y and patch/X.Y.Z</span>'''),
+  ],
+}
+NOTES = [
+  "A8: refuter's BETTER, minus the sprint-lock part. BRANCHES.tag: Create tag on refs/tags/v* lead-only at repository scope, Force push denied there, and the protected first job refusing an rc tag whose peeled SHA is not the current release/X.Y or patch/X.Y.Z tip (plan section 6 table follows by regeneration); app.js gitFold marks an rc tag whose sha differs from its branch tip as refused and the Repos 'Tags' list prints it, final tags unchecked; plan section 1 chip adds patch/X.Y.Z. Skipped: 'sprint/NN locked and kept' and removing s\\d at app.js 61/767, because app-git-replay N14 records the lead's delete of sprint/07 as its own event and sync-rule BS (refuter) keeps the delete, the evidence resting on tree identity with main's 1f6c2d8; plan 342 'any of the four' is test-hold F7's identical edit.",
+  "F12: carried by A8's BRANCHES.tag sentence (name filter plus the peeled-SHA check in the first job; tag permission at tag scope).",
+  "N4: BRANCHES.tag: the build record is 'the run's published record, kept under a retention lease and never edited' and names the SBOM digest; cit of steps 23, 26, 29, 33 name SBOM sha256:e19b…, 4c7d…, 8a2f…, d6e3… (prefixes unused elsewhere).",
+  "G5: refuter's BETTER series, which test-hold N7 already uses in its turns (#133, #138, #145): 'deployment #N' first on every DB-bearing env entry - Test #112, #118/#119, #121 labelled; step 23 qa #132 (repeated at 24, 25); 26 test #133, qa #134 (repeated at 27); 27 uat #135 (repeated at 29's UAT line, not redeployed); 28 pre #136; 29 qa #137, test #138, pre #139 (the old #131 renumbered in env.pre, rc.st.grc, what, how and step 30's attestation list); 31 prod #140 (repeated at 32); 33 qa #141, uat #142, pre #143, prod #144, test #145. Every run number is unchanged and every deployment number is above them, so none reads as a run.",
+  "A9: refuter's BETTER - env.test of steps 26, 29, 33 as 'deployment #N · sprint/08 @ tip', 'fix-only PR n · gate: bundle 0042', 'schema 0042 no-op · data ✓ · smoke ✓', 'AB#… proved by Developer n'; step 24 env.qa adds the fresh copy: restored at 0041, bundle 0042 sha256:71aa… 0041→0042 applied, backfill and data check; WHATIF 'A migration fails' how[1] adds the partial-apply record and the lead's disposition before any retry, the new migration running from the state that disposition leaves (recorded partial state, or the restored schema the data check confirmed).",
+  "M4: refuter's BETTER - A9's lines with G5's series; step 28 env.pre's rehearsal as 'rehearsal: 0041→0042 · forced failure' and 'restored to 0041 · data ✓ · 0042 re-applied ✓', and step 28 how[2] says the restore to 0041, then the expansion re-applied and the data check run again, so env and how agree.",
+  "R8: refuter's BETTER, second option - no 'backup ✓' anywhere: 'gate:' stands for the migration-gate skill's checks, which include backup and restore readiness (SKILLS factory-release), so release and Test deployments read alike; the fix-only Test and fresh-copy lines get A9's fields.",
+  "Q5: refuter's BETTER - carried by A9's corrected WHATIF sentence, A9's env lines and G5's non-colliding series; no further change.",
+]

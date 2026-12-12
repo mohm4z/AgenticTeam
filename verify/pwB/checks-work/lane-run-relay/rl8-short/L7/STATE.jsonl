@@ -1,0 +1,6 @@
+{"at": "2026-12-10T21:50:42Z", "stage": "private-git", "round": 0, "data": {"worktree": "X:/lanes/L7", "work": "X:/work/L7"}}
+{"at": "2026-12-10T21:50:42Z", "stage": "code", "round": 0, "data": null}
+{"at": "2026-12-10T21:50:43Z", "stage": "verify", "round": 0, "data": {"verdict": "matches", "discrepancies": []}}
+{"at": "2026-12-10T21:50:46Z", "stage": "hunt", "round": 0, "data": {"seat": "SEAT hunt answered=1 asked=1 :: sol=answered(300s)"}}
+{"at": "2026-12-10T21:50:47Z", "stage": "refute", "round": 0, "data": {"items": [], "standing": false}}
+{"at": "2026-12-10T21:50:48Z", "stage": "merge-in-gate", "round": 0, "data": {"gate": "GATE9"}}

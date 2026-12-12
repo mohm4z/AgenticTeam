@@ -1,0 +1,72 @@
+kit check team-branches (sprint01) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:37:34Z
+PASS T1 sprint/01 from a CR branch: verify ok, sprint/01 on origin
+PASS T1b sprint/01 asked again from sprint/01: refused
+PASS T2 sprint/02 from sprint/01: on origin
+PASS T3 template headings: RESULT SCOPE REUSE CLEANUP TESTS MODELS UNVERIFIED RISKS in order, AB#<id> on line 1
+PASS T4 feature/9999-test-run made and pushed empty: verify ok, origin's tip is origin's sprint/01, bayanTask=9999, bayanSprint=01
+PASS T4t task_branch.sh with push.followTags=true and a local annotated tag on the sprint's tip: the branch alone sent, no tag on origin
+PASS T5 empty slug refused: usage, exit 2, no branch
+PASS T6 blank role refused
+PASS T7 six-word slug refused
+PASS T7b one-word slug refused (verify r4: the approved rule's two to five words)
+PASS T8 taken name: taken, exit 1, nothing pushed
+PASS T9 one branch per item: refused, exit 1, nothing pushed
+PASS T10a not mine refused
+PASS T10b no sprint refused
+PASS T10c the lead's run: task 7771 --take 02 asked for origin's newest sprint branch, its took line printed (after the address file's warning too), the branch cut from sprint/02, verify ok
+PASS T10d the lead's take refused: task 7772 --take 02 asked, refused (after the address file's warning too), nothing pushed
+PASS T10e the developer's run: task 7773 asked without --take, feature/7773-dev-task pushed at sprint/01's tip
+PASS T10f the lead's run with no sprint branch on origin: «refused: origin has no sprint/NN branch», exit 1, Azure never asked, nothing made
+PASS T10f2 a take answering another sprint than origin's newest sprint branch: refused, exit 1, no branch made
+PASS T11 two branches for one id reported: both named, exit 1, nothing deleted — both still on origin
+PASS T12 task branch synced to its sprint: Merge origin/sprint/01 into feature/9999-test-run
+PASS T12b a task branch with no recorded sprint is refused by the sync: no sprint named, nothing merged, never origin/main in its place
+PASS T11b the exact name made elsewhere during the push (post-checkout): taken, named with its tip, exit 1, one branch for 7777 on origin, its tip still the one it was made at — never moved by this push
+PASS T11b the exact name made elsewhere during the push (pre-push): taken, named with its tip, exit 1, one branch for 6666 on origin, its tip still the one it was made at — never moved by this push
+PASS T13 feature/9999-test-run opened into sprint/01 (dry run): the dry-run line, nothing pushed, nothing written, no column moved
+PASS T14 dry-run body: target refs/heads/sprint/01, source refs/heads/feature/9999-test-run, workItemRefs [{id: 9999}]
+PASS T13u PIPELINE_WORK and BAYAN_WORK unset: task_pr.sh reads <primary>/../work/sprint-01/task-9999, the dry run passes, nothing pushed
+PASS T14b ipush-pr.py task refuses feature/9999, feature/9999-, feature/9999-Bad, a six-word slug, another id's branch, and a branch, a target or an id followed by a line break: nothing sent
+PASS T14c the target sprint/00 is a sprint branch: the dry-run body names refs/heads/sprint/00
+PASS T15 missing heading refused: the description lacks REUSE, exit 1, nothing pushed
+PASS T15b a description over 4,000 characters: refused before the push, exit 1, nothing pushed, no pull request asked for
+PASS T15c a description of exactly 4,000 characters once trimmed: let through (dry run)
+PASS T16 no CHECK record for the tree: refused, exit 1, nothing pushed
+PASS T16b a CHECK record that says FAIL: refused
+PASS T19d a description naming AB#99990 alone: refused, exit 1, nothing pushed
+PASS T17 retry after board failure: first run exit=1 with the pull request CREATED, second exit=0 REUSED, one pull request, two column calls
+PASS T17t task_pr.sh with push.followTags=true and a local annotated tag on the task's head: the branch alone sent, no tag on origin
+PASS T18 second task_pr reuses: REUSED, nothing created, the column moved again
+PASS T19 reused unlinked pull request: named, exit 1, no column moved
+PASS T19f0 a run that pushes nothing leaves origin's branch one commit back: only a push makes T19f pass
+PASS T19f the head moves between the fetch and the push: the commit CHECK passed is pushed (origin moved from one commit back to it), never the new head
+PASS T19b stale config refused: exit 2, nothing pushed
+PASS T19c a sprint branch's checkout: refused: sprint/02 is not the branch of 9999, exit 2, nothing pushed
+PASS T19e a passing CHECK, then origin's sprint/01 moves: refused, exit 1, no pull request, nothing pushed
+PASS T19g the tracking ref moved back after the fetch: the tip the fetch reported is the one compared — refused, no pull request
+PASS T19h a sprint fetch that does not answer: ended at its time limit before it ran out (no mark), «could not be read», exit 1, nothing sent
+PASS T19i a fetch that ignores TERM (default grace): it got TERM, was killed before its end, gone when task_pr.sh returned; timeout given «-k 5 1 git fetch …»; refused, nothing sent
+PASS T19i a fetch that ignores TERM (2 grace): it got TERM, was killed before its end, gone when task_pr.sh returned; timeout given «-k 2 1 git fetch …»; refused, nothing sent
+PASS T19i a fetch that ignores TERM (0 grace): it got TERM, was killed before its end, gone when task_pr.sh returned; timeout given «-k 5 1 git fetch …»; refused, nothing sent
+PASS T20 lane number is its spec's row: L4242 whose heading says rows 4243 refused though 4242 is a Task
+PASS T21 lane number is a work item: the spec names row 4242 and show answers a Claude item, refused: lane 4242 carries no work item 4242, exit 1
+PASS T21b the spec names row 4242 and show answers a Task: the lane's number passes, and the cut goes on to its next step (no gate GATE1 here)
+PASS T22 a team gate is its task's id: gate 5 on the branch of 9999 refused
+PASS T22b a sprint checkout recording a task is no task branch: gate 5 refused, no worktree made
+PASS T23 a linked task checkout synced to its own sprint: Merge origin/sprint/01 into feature/9999-test-run there, the primary's feature/5-x-y untouched
+PASS T24 a team gate from a linked task checkout is its own task's id: gate 5 (the primary's task) refused
+PASS T24b gate 9999 from the linked feature/9999-test-run: made, from that checkout's head
+PASS T24c (Azure 3264) gate 9999 cut from a linked task checkout that has no packages: its node_modules is linked to the primary checkout's, and the wrapper allows the primary
+PASS T24d (Azure 3264) a gate whose primary checkout has no packages: «node_modules not linked: …», exit 1
+PASS T24e (Azure 3264) task_branch.sh in a linked worktree: verify ok, its node_modules linked to the primary checkout's, the wrapper t7101.vitest.config.mts written
+PASS T25b a journal of another branch in the task's own place: refused, nothing moved
+PASS T25a feature/9999-test-run's sync in the shared sprint folder: its own journal, GATE9999 synced, GATE5 (another task's) untouched, the other journal left as it was
+PASS T26 merge-to-my-local-branch of GATE9999 run from the primary checkout on feature/5-x-y: refused, nothing written
+PASS T26b merge-to-my-local-branch of GATE9999 run from the linked feature/9999-test-run: merged there, the primary checkout untouched
+PASS T27 feature/5-x-y's lane behind its sprint: MAIN BEHIND 1, the hold names the branch that raised it
+PASS T27b feature/9999-test-run's sync, not behind: the hold feature/5-x-y raised is left up for its own sync
+PASS T27c feature/5-x-y's own sync: merged, and the hold it raised lowered
+PASS T27d the hold read and lowered under the admission lock: another task's check finds the lock held at that moment, never a hold lost
+PASS T27e a hold that cannot be removed: «the hold could not be removed», exit 1, never SYNC DONE
+PASS T2b sprint/03 made elsewhere during next_branch.sh's push: push refused, exit 1, origin's sprint/03 still at the tip it was made at — never moved by this push
+exit=0

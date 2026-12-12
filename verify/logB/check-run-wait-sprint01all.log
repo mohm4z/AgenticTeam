@@ -1,0 +1,12 @@
+kit check run-wait (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:38:40Z
+PASS R1 «glm exit=» is no end marker: the wait runs to the script's end — RUN DONE, the log's last line script-exit=0
+PASS R2 a script whose last line is «exit=0» ends the wait — RUN DONE
+PASS R3 a finished log of 40 lines of 200 bytes: at most 3,800 bytes, the log's last line script-exit=0, then RUN DONE
+PASS R3b a finished log with a 5,000-byte line before its short last one: the newest whole lines that fit, the long one dropped, at most 3,800 bytes
+PASS R3c a finished log whose newest line is 5,000 bytes: its trailing bytes, then RUN DONE, at most 3,800 bytes
+PASS R3d a running log whose newest line is 5,000 bytes: its trailing bytes, then the exact RUN STILL RUNNING line, at most 3,800 bytes
+PASS R3e a log path of Arabic letters: the RUN line's bytes (not its characters) are reserved, at most 3,800 bytes, the newest line's trailing bytes, then the RUN line whole
+PASS R3f «start» with a 700-byte argument and a log of 40 lines of 200 bytes: the banner first, then the log's newest lines and RUN DONE, at most 3,800 bytes in all
+PASS R3g a newest line of 3,700 bytes, a bare CR and 100 bytes: its trailing 3,791 bytes (the CR among them), then RUN DONE, 3,800 bytes in all
+PASS R3h the log ends with the wrapper's script-exit=0 while its marker still stands: RUN DONE
+exit=0

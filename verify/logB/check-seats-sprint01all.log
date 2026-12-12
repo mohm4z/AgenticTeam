@@ -1,0 +1,23 @@
+kit check seats (sprint01all) — tree /f/ZatProj/ClaudeCode/AgenticTeam/verify/s01 at e8cd00bf, changed paths 0, 2026-12-10T21:37:09Z
+local port 9 refuses a connection — the provider's address points there
+PASS A1 a short spec, every model silent: answered=0 asked=4, four silent
+PASS A2 MiMo answers, one starter silent: the first bench model is asked once, the second is not needed (H2) — answered=1 asked=3
+PASS A3 a 30,000-character spec: gpt-oss not-asked(over the provider's limit: too long …), the spec not cut (H3), answered=0 asked=3
+PASS A4 MiniMax M3.1 Flash silent in its opencode stand-in: minimax=silent(exit 1), its opencode log and no answer; DeepSeek, MiMo and GPT-OSS still asked, answered=0 asked=4
+PASS A5 old files of every label, opencode exits 0 and writes nothing: deepseek and mimo silent(exit 0, no file), no old answer left (H4)
+PASS A6 both starters answer, old bench files lie around: both bench labels not-asked(not needed), no old bench answer copied up (H4)
+PASS A7 a spec the boundary refuses: one SEAT line, answered=0 asked=0, four not-asked(the boundary refused the spec), no model called (H5)
+PASS A8 the four argue calls: DeepSeek, MiMo and MiniMax M3.1 Flash through opencode with no --variant, one instruction each naming its own answer file, each fenced (LL260) with the skill discovery off (ML113); GPT-OSS at high, the prompt then the spec
+PASS F1 LL260: an argue with both starters silent and a hunt make 4 opencode calls — DeepSeek, MiMo, MiniMax, GLM, one each — and every one carries the fence seats.sh declares and skills=1 (ML113)
+PASS F2 LL260: no script under tools/pipeline outside checks/ holds «opencode run» but ask_opencode's one fenced line
+PASS H1 both hunters silent: answered=0 asked=2
+PASS H2 GLM answers: answered=1 asked=2, glm=answered
+PASS H3 a refused spec with an excerpt: GLM not-asked(the boundary refused the spec), Qwen still asked, no refused copy left, the word «skipped» not printed (H6)
+PASS H4 no excerpt: one SEAT line, answered=0 asked=0, both not-asked(no excerpt), old answers gone, no model called (H5, H4)
+PASS H5 every excerpt line names one of Bayan's names (BarrierNaming): answered=0 asked=0, both not-asked(every excerpt line stripped) (H5)
+PASS H6 old files of both hunters, opencode exits 0 and writes nothing: glm=silent(exit 0, no file), no old answer left (H4)
+PASS H7 the whole free hunt, both answer: Qwen is given the prompt and the excerpt, no spec and no effort (H1); GLM at its default effort; the SEAT line last
+PASS T1 the line of hunt-free.sh naming qwen/qwen3.8-27b does not name SPEC.md
+PASS T2 hunt-free.sh holds no sleep
+PASS T3 in A1–A5, H1, H2 and H6 the SEAT line is the script's last line and no earlier line holds «skipped»
+exit=0

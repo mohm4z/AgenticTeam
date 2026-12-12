@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agentic Factory: Live 3D offices (v4)</title>
+<style>
+:root{--bg:#16181D;--panel:#1C1F25;--surface:#22262D;--line:#343943;--text:#F2F4F8;--muted:#A7AEBB;--main:#2F6BFF;--accent:#FFB020;
+--human:#8FB3FF;--writer:#4C86FF;--judge:#B48CFF;--advisory:#FFB020;--enforce:#FF7A6B;--system:#5FD3C6;--env:#4CD08A;--ok:#4CD08A;--warn:#FFB020;--r:10px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button,select{font:inherit;color:var(--text)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+code{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:12px;background:var(--surface);border:1px solid var(--line);padding:1px 6px;border-radius:6px}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr);height:100vh}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0;white-space:nowrap}
+header h1 span{color:var(--muted);font-weight:400}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn{min-height:34px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.btn:hover{border-color:var(--main)}
+.btn.pri{background:#2B66F5;border-color:#2B66F5;color:#fff;min-width:92px}
+.btn[aria-pressed="true"]{background:#2A3550;border-color:var(--main)}
+.btn.back{background:var(--accent);border-color:var(--accent);color:#16181D;font-weight:700}
+.sel{min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);padding:4px 8px}
+.count{color:var(--muted);font-weight:600;margin-left:auto}
+.steps{display:flex;flex-wrap:wrap;gap:3px;width:100%}
+.steps button{min-width:28px;min-height:26px;padding:0 5px;font-size:12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.steps button.done{border-color:var(--main);color:#BFD1FF}
+.steps button.cur{background:var(--accent);border-color:var(--accent);color:#16181D;font-weight:700}
+.steps button.off{border-style:dashed;color:var(--muted)}
+aside{background:var(--panel);overflow:auto;min-height:0}
+aside.left{border-right:1px solid var(--line);padding:12px}
+aside.right{border-left:1px solid var(--line);display:flex;flex-direction:column}
+.stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;z-index:0;isolation:isolate}
+.cap{position:absolute;z-index:2;left:12px;right:12px;top:10px;background:rgba(28,31,37,.9);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r);padding:7px 12px;pointer-events:none;font-size:14px}
+.cap b{color:#BFD1FF}
+.help{position:absolute;z-index:2;left:12px;bottom:10px;font-size:12px;color:var(--muted);background:rgba(28,31,37,.85);border:1px solid var(--line);border-radius:8px;padding:5px 9px;pointer-events:none}
+.tip{position:absolute;pointer-events:none;background:#0E1014;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12.5px;max-width:260px;display:none;z-index:5}
+.tip b{display:block}
+.nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center;color:var(--muted);background:var(--bg);z-index:1}
+.nogl>div{max-width:560px;line-height:1.6}
+.nogl b{color:var(--text)}
+/* 3D labels */
+.lbl{pointer-events:auto;touch-action:none;cursor:pointer;font-size:12px;font-weight:600;color:var(--text);background:rgba(22,24,29,.82);border:1px solid var(--k,#555);border-radius:7px;padding:2px 8px;white-space:nowrap;user-select:none}
+.lbl small{display:block;font-weight:400;color:var(--muted);font-size:10.5px;line-height:1.2}
+.lbl.on{background:#2A2414;border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,176,32,.35)}
+.lbl.zone{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--k);background:transparent;border:none;pointer-events:none}
+.lbl.br{font:600 10.5px Consolas,"Cascadia Mono",monospace;padding:1px 6px;background:rgba(22,24,29,.9)}
+.lbl.ag{font-size:11px;padding:1px 6px;font-weight:500}
+.lbl.tok{font-size:10.5px;padding:0 6px;border-radius:999px;background:var(--k);color:#101216;border:none;pointer-events:none}
+.chip{pointer-events:none;font:11px Consolas,"Cascadia Mono",monospace;color:#E9EEFF;background:rgba(47,107,255,.22);border:1px solid rgba(76,134,255,.7);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.lbl.occ,.chip.occ{visibility:hidden}
+.chip.more{border-style:dashed;background:rgba(22,24,29,.85);color:#C9D0DC}
+.chip.hk{background:rgba(255,122,107,.18);border-color:rgba(255,122,107,.7)}
+/* left: boards */
+.bd h2{font-size:14px;margin:0 0 2px}
+.bd .sub{color:var(--muted);font-size:12px;margin:0 0 8px}
+.sprint{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin-bottom:10px}
+.sprint .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sprint .ph{font-weight:700}
+.sprint .days{display:flex;gap:3px;margin:6px 0}
+.sprint .days i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.train{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;margin-bottom:10px}
+.train b{display:block;font-size:12px;margin-bottom:6px}
+.train .stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.train .stg button{flex:1;min-height:44px;padding:2px 2px;font-size:11px;border-radius:6px;border:1px solid var(--line);background:var(--bg);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.train .stg button small{display:block;font-size:9.5px;font-weight:400;line-height:1.15;white-space:normal;color:var(--muted);text-align:center}
+.train .stg button.ok{border-color:var(--env);color:#BFEBD8}
+.train .stg button.ok small{color:#9ED9BF}
+.train .stg button.cur{background:#1E3A2E;border:2px solid var(--env);font-weight:700}
+.train .stg button.blk{border:2px dashed var(--enforce);color:#FFC9C2}
+.train .stg button.blk small{color:#FFB3A8}
+.train .stg button.pend{opacity:.78}
+.train b code{font-size:11px}
+optgroup{color:var(--muted)}
+.sprint .days i.d{background:var(--main)} .sprint .days i.t{background:var(--accent)}
+.lane{margin:0 0 8px}
+.lane h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 4px;display:flex;justify-content:space-between}
+.lane .drop{min-height:30px;border:1px dashed var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:4px}
+.card{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);border-left:4px solid var(--k);background:var(--surface);border-radius:7px;padding:5px 8px;cursor:pointer}
+.card .id{font:600 11.5px Consolas,monospace;color:var(--muted)}
+.card .tt{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .av{width:24px;height:24px;border-radius:50%;background:var(--k);color:#101216;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.card .meta{grid-column:1/-1;font-size:11px;color:var(--muted)}
+.turn{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:6px 9px;font-size:12px;margin-top:6px}
+/* right: inspector */
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:40px;background:transparent;border:none;border-bottom:3px solid transparent;cursor:pointer;color:var(--muted);font-weight:600}
+.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.pane{padding:12px 14px;overflow:auto;flex:1}
+.pane h3{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.pane h3:focus{outline:none}.pane h3:focus-visible{outline:3px solid var(--accent)}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--k);color:var(--k);white-space:nowrap}
+.what{color:#D9DEE8;margin:4px 0 8px}
+.pane dl{display:grid;grid-template-columns:82px minmax(0,1fr);gap:4px 10px;margin:8px 0;font-size:13px}
+.pane dt{color:var(--muted);font-weight:600}.pane dd{margin:0}
+.pane ol{margin:4px 0 8px;padding-left:20px;font-size:13.5px}.pane li{margin:3px 0}
+.gate{color:#FF9C8F;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips code.hk{background:rgba(255,122,107,.15);border-color:rgba(255,122,107,.6)}
+.rel{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.rel button,.jump{font-size:12px;min-height:28px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.wi{display:grid;gap:6px}
+.wi button{text-align:left;min-height:44px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.wi button b{display:block}.wi button span{font-size:12px;color:var(--muted)}
+.qa{display:grid;gap:6px;margin-top:8px}
+.qa div{background:var(--surface);border-radius:8px;padding:7px 9px;font-size:13px}
+.qa b{display:block;color:#BFD1FF}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;gap:5px;align-items:center}.legend i{width:10px;height:10px;border-radius:50%;background:var(--k)}
+/* the agents pane */
+.aghd{margin:12px 0 4px;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.agrow{display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 8px;align-items:center;text-align:left;width:100%;min-height:44px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--text)}
+.agrow:hover{border-color:var(--main)}.agrow.now{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.agrow .av{grid-row:1/3;width:26px;height:26px;border-radius:7px;background:var(--k);color:#101216;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.agrow b{display:block;font-size:12.5px}.agrow .m{font-size:11px;color:var(--muted)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:1180px){
+ .app{grid-template-columns:1fr;grid-template-rows:auto auto 62vh auto;height:auto}
+ aside.left{border-right:none;border-bottom:1px solid var(--line);max-height:46vh}
+ aside.right{border-left:none;border-top:1px solid var(--line);max-height:none}
+ .stage{height:62vh}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Agentic Factory <span>· live 3D offices · v3.7</span></h1>
+  <div class="grp" role="group" aria-label="Camera views">
+    <button class="btn" data-view="overview">Overview</button>
+    <button class="btn" data-view="think">Business → Lead</button>
+    <button class="btn" data-view="azure">Azure DevOps</button>
+    <button class="btn" data-view="floor">Developer floor</button>
+    <button class="btn" data-view="testqa">Test · QA</button>
+    <button class="btn" data-view="release">UAT → Production</button>
+    <button class="btn back" id="backBtn" hidden>◀ Back to the world</button>
+  </div>
+  <div class="grp" role="group" aria-label="Display">
+    <button class="btn" id="skillsBtn" aria-pressed="false">Show all skills</button>
+    <button class="btn" id="agentsBtn" aria-pressed="false" title="A beacon and a name over every agent in view (inside an office, its own agents); a name that would cover another stays hidden">Show agents</button>
+    <button class="btn" id="fxBtn" aria-pressed="true">Glow effects</button>
+    <button class="btn" id="moveBtn" aria-pressed="false" title="When on, drag a desk to move it inside its office; when off, dragging always moves the camera">Move desks</button>
+    <button class="btn" id="layoutBtn">Reset layout</button>
+    <button class="btn" id="lowBtn" aria-pressed="false" title="No glow, lighter shadows, native pixels">Low GPU</button>
+  </div>
+  <div class="grp" role="group" aria-label="Step controls" id="ctl">
+    <button class="btn" id="prevBtn" aria-label="Previous step">◀</button>
+    <button class="btn pri" id="playBtn" aria-pressed="false">▶ Play</button>
+    <button class="btn" id="nextBtn" aria-label="Next step">▶</button>
+    <button class="btn" id="resetBtn">Reset</button>
+    <button class="btn" id="incBtn" aria-pressed="false" title="Step 33, a production incident and the hotfix path: when on, Play and Next pass through it; when off they skip it and the retro shows no incident">Incident</button>
+    <label class="grp" style="gap:5px;color:var(--muted)">Speed <select class="sel" id="speed"><option value="0.6">Slow</option><option value="1" selected>Normal</option><option value="1.7">Fast</option></select></label>
+  </div>
+  <span class="count" id="count">Step 0 / 34</span>
+  <ol class="steps" id="steps" aria-label="Jump to a step" style="list-style:none;margin:0;padding:0"></ol>
+</header>
+<aside class="left bd" aria-label="Azure Boards sprint view and release train" id="boardsPane"></aside>
+<div class="stage" id="stage">
+  <canvas id="gl" tabindex="0" aria-label="3D map of the team's offices, from the business request to production. Arrow keys pan, plus and minus zoom. Use the inspector's Agents tab and object list to reach each office, person and agent by keyboard."></canvas>
+  <div id="labels"></div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+  <div class="help">Drag: orbit · right-drag or middle-drag: pan · wheel: zoom to the pointer · click: inspect · click an office: go inside · Show agents: a beacon over every agent in view · Move desks: drag a desk inside its office · keys: arrows pan, +/− zoom, Esc back</div>
+  <div class="tip" id="tip" role="tooltip"></div>
+</div>
+<aside class="right" aria-label="Inspector">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tStep" aria-selected="true" aria-controls="pStep">Step</button>
+    <button role="tab" id="tObj" aria-selected="false" aria-controls="pObj">Object</button>
+    <button role="tab" id="tAg" aria-selected="false" aria-controls="pAg">Agents</button>
+    <button role="tab" id="tWhat" aria-selected="false" aria-controls="pWhat">What if</button>
+  </div>
+  <div class="pane" role="tabpanel" id="pStep" aria-labelledby="tStep"></div>
+  <div class="pane" role="tabpanel" id="pObj" aria-labelledby="tObj" hidden></div>
+  <div class="pane" role="tabpanel" id="pAg" aria-labelledby="tAg" hidden></div>
+  <div class="pane" role="tabpanel" id="pWhat" aria-labelledby="tWhat" hidden></div>
+</aside>
+</div>
+<!--BUNDLE-->
+<!--DATA-->
+<!--APP-->
+</body>
+</html>

@@ -1,0 +1,836 @@
+Reading additional input from stdin...
+OpenAI Codex v0.167.0-alpha.3.2
+--------
+workdir: C:\Users\Mohm4z\AppData\Local\Temp\claude\s\659340500834\scratchpad\cx-r7\packet
+model: gpt-6.2-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: 01a261f2-d2ce-7a60-98ce-7e2f4dbde8ea
+--------
+user
+Read ./README.md and do exactly what it says. Respond in English. You are in a read-only sandbox: do NOT create or edit any file; give your whole answer as your final message.
+codex
+I’ll check the startup skill and read `README.md` without changing any files.
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -LiteralPath './README.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\659340500834\scratchpad\cx-r7\packet
+ succeeded in 168ms:
+# Round 7 �?" a short confirmation
+
+Context: the team playbook you reviewed in rounds 1-6 �?" a lead and three developers, each with an AI coding assistant, on
+Azure DevOps (Repos, Boards); a sprint branch; one task branch and one pull request per work item, squash-merged by the lead.
+
+Files here: `playbook-v7.md` (current) and `your-round6.md` (your last answer).
+
+Since round 6:
+1. Your three NO-GO points were applied: the rehearsal's pull requests are made by hand against `sprint/99-rehearsal`; the
+   recovery step is a revert of the tip, cleared when its tree equals the last cleared tree; a direct push is cleared by
+   first parent and tree; the lead's push right is a temporary grant on the exact branch.
+2. A verification pass read every command of the playbook against the real repository tree. Its corrections are in the text
+   (sections 2.1 to 9) and the kit's own defects are listed in section 10, A�Kit findingsA�.
+3. One ruling of mine for you to challenge: section 2.1 now puts the pull-request policies on each sprint branch by its exact
+   name instead of the `sprint/` prefix, because the end-of-sprint helper branches are named `sprint/NN-<target>` and a prefix
+   policy would cover them. Developers stay locked out by a Deny on the whole `sprint` folder.
+
+Answer in at most 60 lines:
+A. For each of your three round-6 points: FIXED or NOT FIXED, one line each, with the section.
+B. The exact-name ruling: safer or weaker than the prefix with temporary grants on the helpers? Name the concrete hole, if
+   any (a new sprint branch before its policies exist, the lead's own direct pushes to it), and say which you would choose.
+C. Any statement in sections 2.1, 4, 6 or 8 that contradicts another, or an Azure DevOps behaviour you know to be different
+   (name the setting).
+D. The three most important things still missing for day 1, if any. Verdict: GO or NO-GO for running the rehearsal.
+
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -LiteralPath 'C:/Users/Mohm4z/.agents/skills/using-superpowers/SKILL.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\659340500834\scratchpad\cx-r7\packet
+ succeeded in 117ms:
+---
+name: using-superpowers
+description: Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions
+---
+
+<SUBAGENT-STOP>
+If you were dispatched as a subagent to execute a specific task, ignore this skill.
+</SUBAGENT-STOP>
+
+<EXTREMELY-IMPORTANT>
+If you think there is even a 1% chance a skill might apply to what you are doing, you ABSOLUTELY MUST invoke the skill.
+
+IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT.
+
+This is not negotiable. You cannot rationalize your way out of this.
+</EXTREMELY-IMPORTANT>
+
+## The Rule
+
+**Invoke relevant or requested skills BEFORE any response or action** �?" including clarifying questions, exploring the codebase, or checking files. If it turns out wrong for the situation, you don't have to use it.
+
+**Before entering plan mode:** if you haven't already brainstormed, invoke the brainstorming skill first.
+
+Then announce "Using [skill] to [purpose]" and follow the skill exactly. If it has a checklist, create a todo per item.
+
+## Skill Priority
+
+When multiple skills apply, process skills come first �?" they set the approach, then implementation skills (frontend-design, etc.) carry it out. Brainstorming and systematic-debugging are Superpowers' most common process skills, but the rule holds for any of them.
+
+- "Let's build X" �+' superpowers:brainstorming first, then implementation skills.
+- "Fix this bug" �+' superpowers:systematic-debugging first, then domain skills.
+
+## Red Flags
+
+These thoughts mean STOP�?"you're rationalizing:
+
+| Thought | Reality |
+|---------|---------|
+| "This is just a simple question" | Questions are tasks. Check for skills. |
+| "I need more context first" | Skill check comes BEFORE clarifying questions. |
+| "Let me explore the codebase first" | Skills tell you HOW to explore. Check first. |
+| "I can check git/files quickly" | Files lack conversation context. Check for skills. |
+| "Let me gather information first" | Skills tell you HOW to gather information. |
+| "This doesn't need a formal skill" | If a skill exists, use it. |
+| "I remember this skill" | Skills evolve. Read current version. |
+| "This doesn't count as a task" | Action = task. Check for skills. |
+| "The skill is overkill" | Simple things become complex. Use it. |
+| "I'll just do this one thing first" | Check BEFORE doing anything. |
+| "This feels productive" | Undisciplined action wastes time. Skills prevent this. |
+| "I know what that means" | Knowing the concept �%� using the skill. Invoke it. |
+
+## Platform Adaptation
+
+If your harness appears here, read its reference file for special instructions:
+
+- Codex: `references/codex-tools.md`
+- Pi: `references/pi-tools.md`
+- Antigravity: `references/antigravity-tools.md`
+- Hermes Agent: `references/hermes-tools.md`
+
+## User Instructions
+
+User instructions (CLAUDE.md, AGENTS.md, GEMINI.md, etc, direct requests) take precedence over skills, which in turn override default behavior. Only skip skill workflows or instructions when your human partner has explicitly told you to.
+
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath 'C:/Users/Mohm4z/.agents/skills/using-superpowers/references/codex-tools.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\659340500834\scratchpad\cx-r7\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath './your-round6.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\659340500834\scratchpad\cx-r7\packet
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command "Get-Content -Raw -Encoding UTF8 -LiteralPath './playbook-v7.md'" in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\659340500834\scratchpad\cx-r7\packet
+ succeeded in 155ms:
+## Subagent dispatch requires multi-agent support
+
+Add to your Codex config (`~/.codex/config.toml`):
+
+```toml
+[features]
+multi_agent = true
+```
+
+This enables the multi-agent tools that skills like
+`dispatching-parallel-agents` and `subagent-driven-development` use.
+Which tools you get depends on the multi-agent version your model
+preset selects (current presets run V2; older ones run V1). Trust your
+actual tool list over any table - including this one - when they
+disagree.
+
+- **Spawning:** give children a clean context with
+  `spawn_agent {fork_turns: "none"}`; the default `"all"` copies your
+  entire transcript into the child. On Codex 0.145+, role files under
+  `~/.codex/agents/` attach to isolated forks via `agent_type`.
+  Full-history forks accept `model` and `reasoning_effort` overrides
+  (only `agent_type` is refused there) - isolated forks are the SDD
+  default for context hygiene, not because overrides require them.
+- **Fix rounds:** resume the implementer with `followup_task` - it
+  delivers your message, triggers a turn, and transparently reloads a
+  child the harness evicted. Never dispatch a fresh implementer on the
+  theory that a spawned agent cannot be messaged again; on V2 it
+  always can.
+- **Lifecycle:** V2 has no `close_agent`. Finished children are
+  evicted automatically when slots are needed; leaving them unclosed
+  costs nothing. Only V1 sessions have `close_agent` - there, close
+  reviewers when their review returns, and close each implementer
+  after its task's review passes.
+- **Model names:** never copy a model name from a skill, table, or old
+  session into `spawn_agent` without checking it against your current
+  spawn allowlist - V2 accepts only V2-capable presets and hard-errors
+  on the rest.
+
+## Waiting on children
+
+`wait_agent` is an event subscription, not a poll: a long wait wakes
+the moment a child produces mailbox activity, with the same latency as
+a short one. Short-timeout polling buys nothing and costs a tool call -
+and a context rebill - per poll. In measured sessions, roughly
+two-thirds of all wait calls were short polls that timed out.
+
+- While you still have local work, do not wait at all. A completed
+  child's final answer is pushed into your mailbox and arrives with
+  your next turn.
+- When you are genuinely idle with children outstanding, wait in
+  bounded stretches: `wait_agent` with `timeout_ms` 300000-600000
+  (5-10 minutes). After each stretch - wake or timeout - post one
+  status line, run `list_agents`, and chase any child that finished
+  without reporting. Never stack polls shorter than five minutes; the
+  event subscription wakes a bounded stretch just as fast as a short
+  one.
+- Completion mail cannot wake an idle controller (it is delivered
+  without triggering a turn); covering that idle window is
+  `wait_agent`'s only job. A stretch that times out with no activity
+  is your cue to reconcile, not to shorten the next stretch.
+
+## Model routing on spawns
+
+Every `spawn_agent` you issue - including when you are yourself a
+spawned child running a fan-out - sets `model` AND `reasoning_effort`
+explicitly, per the Model Selection rules of the skill you are
+executing. Setting `model` alone is a trap: the child's effort
+silently resets to that model's default, not to yours.
+
+Ask your human partner to add a machine-level backstop to
+`~/.codex/config.toml` so any spawn that slips through still routes to
+a deliberate tier instead of silently inheriting the session's most
+expensive model:
+
+```toml
+[agents]
+default_subagent_model = "<a mid-tier model from your spawn allowlist>"
+default_subagent_reasoning_effort = "medium"
+```
+
+## Environment Detection
+
+Skills that create worktrees or finish branches should detect their
+environment with read-only git commands before proceeding:
+
+```bash
+GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
+GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
+BRANCH=$(git branch --show-current)
+```
+
+- `GIT_DIR != GIT_COMMON`  already in a linked worktree (skip creation)
+- `BRANCH` empty  detached HEAD (cannot branch/push/PR from sandbox)
+
+See `using-git-worktrees` Step 0 and `finishing-a-development-branch`
+Step 1 for how each skill uses these signals.
+
+## Codex App Finishing
+
+When the sandbox blocks branch/push operations (detached HEAD in an
+externally managed worktree), the agent commits all work and informs
+the user to use the App's native controls:
+
+- **"Create branch"** - names the branch, then commit/push/PR via App UI
+- **"Hand off to local"** - transfers work to the user's local checkout
+
+The agent can still run tests, stage files, and output suggested branch
+names, commit messages, and PR descriptions for the user to copy.
+
+
+ succeeded in 143ms:
+# Team playbook - Sprint 01 with Claude and Codex on every PC
+
+Written 2026-12-10, corrected 2026-12-11, for the lead, three developers and the backup developer. It builds on `Team_Workflow_Canvas_AR.html` (3 Dec)
+and the repository's `CLAUDE.md`, which stay the source; this file adds what was checked today, what the team needs on day 1, and
+what is still open. Argued with Codex (gpt-6.2-sol) over six rounds; every answer and ruling is in
+`F:\review\ClaudeCode\AgenticTeam\codex\team-2026-12-10\`. On 2026-12-11 every command and statement here was checked
+against the tree the team really uses - `origin/sprint/01` at e8cd00bf, 21 commits ahead of the lead's local `main` - and
+corrected (10, �Kit findings�). The short Arabic sheet for day 1 is `Team_Day1_AR.md` beside this file.
+
+**Changed since the canvas**: sprints are three weeks (Team Sprints plan v2, 8 Dec): Sprint 01 runs 13-31 Dec 2026; `sprint/01`
+already exists with merged work, so day 1 adopts it - no new cut.
+
+**Go / no-go**: the team starts when 2 is done and 4's rehearsal passes. Until then developers set up their PCs (3) and read
+their first items; nobody pushes a task branch.
+
+---
+
+## 1. What is ready - checked on `origin/sprint/01` (e8cd00bf)
+
+| Piece | Check | Result |
+|---|---|---|
+| Team mode of the kit | `task_branch.sh`, `task_pr.sh`, `ROLE_VAR`, `tracker-cli task`, `sprint/NN` | in use: PRs 253-264 merged into `sprint/01` through it |
+| Prompt guard | its own tests | 30 of 30 pass |
+| Session guard, developer push rule | 56 push-bypass forms as a developer | 45 refused, **11 let through** - Azure must be the lock (2) |
+| Agents and skills | `.claude/agents` (3), `.claude/skills` (24), the local plugin | every definition valid; the plugin passes `claude plugin validate`; the skills' own defects are F9 (10) |
+| Playbook and kit, read against the tree | 15 readers, then a second reader trying to refute each defect | 891 statements checked; 43 defects stood (2 high), 36 refuted; the playbook's own errors corrected here |
+| PC checker | `tools/dev-pc/Setup-DevPc.ps1` | runs; on the lead's PC: Node not found by its winget id, long paths off |
+| Kit self-checks | `tools/pipeline/checks/run_checks.sh` on a clean worktree of the sprint branch | running |
+
+## 2. Before day 1 - the lead (blocking)
+
+### 2.1 Azure: policies and permissions
+
+The hooks only explain a refusal early; Azure is what stops a push or a merge. Prerequisites on the lead's PC: the Azure CLI
+with `az extension add --name azure-devops`, `az login`, `az devops configure --defaults organization=https://dev.azure.com/<org>
+project=<project>`; `tf.exe` (it comes with Visual Studio's Team Explorer - the branch-folder commands need it). `<repo-id>` from
+`az repos show -r <repo> --query id -o tsv`; `<lead>` the lead's Azure DevOps e-mail.
+
+First, Project settings  Repositories  the repo  Settings: **�Auto-complete pull requests by default� off**, and clear any
+auto-complete already queued on open PRs.
+
+Policies on each sprint branch **by its exact name** (`--branch sprint/01 --branch-match-type exact`) and on `main`,
+`development`, `testing`, `qa` (exact). Not a `sprint/` prefix: the carry's helper branches are named `sprint/NN-<target>`, and a
+prefix would put the pull-request policies on them too. The developers' Deny below is on the whole `sprint` folder, so a new
+sprint branch and the helpers are closed to developers from their first moment; the lead adds the five policies and the tick to
+each new `sprint/NN` the day it is cut (8), and to `sprint/99-rehearsal` for 4.
+
+```
+az repos policy approver-count create  --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true --minimum-approver-count 1 --creator-vote-counts true --allow-downvotes false --reset-on-source-push true
+az repos policy required-reviewer create --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true --required-reviewer-ids <lead> --message "The lead reviews and completes every pull request"
+az repos policy merge-strategy create  --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true --allow-squash true --allow-no-fast-forward false --allow-rebase false --allow-rebase-merge false
+az repos policy work-item-linking create --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true
+az repos policy comment-required create  --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true
+```
+
+Then, in the web page (Project settings  Repositories  the repo  Policies  `sprint/01`), open the required-reviewer policy
+and tick **�Allow requestors to approve their own changes�** - the CLI does not expose it (Microsoft Learn, `az repos policy
+required-reviewer`). Repeat the commands and that tick for `main`, `development`, `testing` and `qa`, **leaving out there the
+merge-strategy line and the work-item-linking line**: the carry's four pull requests are opened by `carry-pr.py`, which links no
+work item and sets no merge type - the lead completes each of them with squash, as PRs 243 and 266-268 were.
+
+Why these settings: the lead is the **required** reviewer, so a developer's own vote never merges anything; the creator's vote
+counts toward the minimum, and a requestor may satisfy the required reviewer, **only** so the lead's own PRs (carry, revert, the
+lead's coding) are not deadlocked - for a developer's PR neither helps, because the lead's vote is still required; a push to the
+source resets the approval.
+
+Permissions - make a group **�Product Developers�** holding the three developers and the backup developer (not the lead), then
+Deny for that group, on the `sprint` folder and on the four main branches: Contribute, Force push, Bypass policies when pushing,
+Bypass policies when completing pull requests, Edit policies, Manage permissions. Branch creation only under `feature/` and
+`bugfix/` (Microsoft Learn �Require branch folders�):
+
+```
+tf git permission /deny:CreateBranch  /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo>
+tf git permission /allow:CreateBranch /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo> /branch:feature
+tf git permission /allow:CreateBranch /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo> /branch:bugfix
+```
+
+Then check each person's **effective** permissions on every `sprint/NN` that exists **and** on `main`, `development`, `testing`,
+`qa` (Repos  Branches  the branch  Branch security  the person) - and again on each new `sprint/NN` the day it is cut, before
+any task branch is cut from it (8): no developer may show Allow for Contribute, Force push or either Bypass; the lead shows
+Contribute and, in the standing state, **no Bypass**, and Allow for Force push on `feature/` and `bugfix/` (the right to delete a
+merged task branch at completion). One direct push of the lead's lands on a branch that has policies - the sync of `sprint/NN`
+with `origin/main` (the carry's merge of main): for it the lead grants himself �Bypass policies when pushing� on that **exact
+branch**, pushes, and sets the permission back to Not set at once - never on the folder, never �Bypass policies when completing
+pull requests�. Creating the next `sprint/NN` and pushing a helper `sprint/NN-<target>` need no grant: no policy names them.
+Every direct push to a sprint branch is a landing and is cleared by 8's rule. Check that each saved policy shows the exact
+scope `refs/heads/sprint/01`, and that no policy has �Prohibit the most recent pusher from approving their own changes� ticked
+(it would block the lead's own PRs).
+
+Work-item states and board columns are **trust, not control**: any token with the Work Items write scope can move any item (the
+register tool checks ownership only in `task`), so the lead compares the board with the cleared commits at each deploy checkpoint.
+
+Two completion options, at every completion and in the rehearsal: **�Complete associated work items after merging� unticked** (the
+item stays Active; Closed only after verification) and **auto-complete off** for developers' PRs.
+
+### 2.2 Your decisions
+
+| # | Decision | Recommended | Blocks |
+|---|---|---|---|
+| D-A | Development (the second PC's Kubernetes, wiped 9 Dec) - when is it back with `deploy.ps1`, or which environment verifies items until then? | bring it back before 13 Dec | closing any item, and the rehearsal's last step |
+| D-B | Your own PRs (coding, the revert, the carry): you approve them yourself after your Codex hunt and CHECK are recorded on the PR - or a second named person reviews them | self-approval with the evidence recorded (today's practice on the four main branches) | every PR you author |
+| D-C | A deputy who reviews and completes while you are away, or �nothing completes while the lead is away� | nothing completes while you are away (one-person lead role, short absences) | completions in your absence |
+| D-D | Candidate code (a developer's branch) runs its tests on your PC under your Windows user, which can reach your Git credentials. Accept that, after Claude's line-by-line read and before any run - or run reviews under a separate local Windows account with no credentials | accept, with the read before the run (a trusted internal team; no Docker on your PC) | 6 step 2 |
+| D-E | The developers' own Oracle: the Docker Desktop licence for three developers, the image and its tag, and the exact `docker run` recipe - the new-PC guide gives none and says to ask you | you hand the recipe out before day 1 | 3 step 7; running the application on a developer's PC |
+
+Each answer to D-B and D-C is a configuration, not only a rule - who approves and who completes, and what 4 rehearses:
+
+| Answer | Required reviewer on the policy | �Allow requestors to approve.� | Branch rights | Approves / completes | 4 rehearses |
+|---|---|---|---|---|---|
+| D-B self-approval (recommended) | the lead | ticked | the lead: Contribute | every PR: the lead | step 7 as written |
+| D-B a second person | a group �Product Reviewers�: the lead and that person | unticked | both Contribute; the person leaves �Product Developers� | developers' PRs: the lead; the lead's PRs: the person approves, the lead completes | step 7: the lead's own approval leaves the policy unmet; the person's meets it |
+| D-C nothing in absence (recommended) | unchanged | unchanged | unchanged | nobody completes while the lead is away | nothing more |
+| D-C a deputy | the group �Product Leads�: the lead and the deputy (one group with D-B's second person, if both) | as the D-B answer | the deputy: the lead's rights, out of �Product Developers� | while the lead is away: the deputy, by 6 | a developer's PR approved and completed by the deputy; with D-B �a second person� (unticked), also the deputy's own PR left unmet by the deputy's approval |
+
+One member's approval satisfies a group that is a required reviewer - confirm it in the rehearsal before relying on it. With
+self-approval ticked (D-B recommended), a deputy **can** approve and complete their own PR - Azure cannot stop it - so with that
+answer the deputy authors no PR while holding the role, and 4 does not test it as a lock.
+
+## 3. Each PC - once (developer and lead)
+
+1. `docs/DEV-SETUP.md` (the new-PC guide), then `.\tools\dev-pc\Setup-DevPc.ps1` until no required row is
+   missing. The checker reports what is installed and runs no command and checks no version, so step 2 is by hand. **Never add
+   `-Install -Optional`** on a PC that must not get Docker Desktop (the lead's): on this tree that switch installs it, although
+   the script's own header says it never does. The guide's `-SkillsFrom` switch does not exist.
+2. By hand: `git --version`, `dotnet --version`, `node --version`, `python --version` against the guide's numbers; Claude Code
+   native, **2.1.332 or later** (`claude --version`), signed in with the person's own account; the npm copy
+   (`%APPDATA%\npm\claude.cmd`) must not come first on `PATH`.
+3. Codex installed and signed in with the person's own account.
+4. `setx ROLE_VAR developer` (the lead: `lead`) and `setx PYTHONUTF8 1`, then a new terminal. Without the first,
+   `task_branch.sh` refuses. Without the second, on a PC whose Windows system locale is not Arabic and whose Python is older
+   than 3.15, the session guard cannot read a tool call that holds certain Arabic letters and refuses it - every edit of an
+   Arabic label or column comment (kit finding F1, 10).
+5. The Azure token, three scopes, in Git Credential Manager (the guide's A3-A4); `python tools/pipeline/token_probe.py` prints
+   `ok: .`, exit 0 (3 = a token without Work Items write, 4 = Azure not answering); then `dotnet run --project tools/tracker-cli
+   -- show <a real item id>` answers one line, exit 0. That first `dotnet run` in a new clone builds for some minutes: do it
+   once here, before the first `task_branch.sh`.
+6. `git config --global core.longpaths true`.
+7. The developer's own Oracle in Docker Desktop on their own PC (never on the lead's), from the recipe of D-E. **Never edit the
+   committed `appsettings.Local.json`** to point at it, although the guide's A6 says to open it: a changed tracked file makes
+   `task_branch.sh` and `task_pr.sh` stop with �commit first�. Set the connection as the Windows user environment variable
+   `Database__Oracle` instead; the lead confirms on one PC before day 1 that the API starts with it (kit finding F2, 10).
+
+## 4. Day 1 - the rehearsal (nothing else starts until it passes)
+
+Two real identities (one developer, the lead), from a **plain terminal and the Azure web page** - not through Claude, so the hook
+is not what answers. Write each result on a rehearsal work item.
+
+The lead first creates **`sprint/99-rehearsal`** from the cleared `sprint/01` commit and gives it 2.1's five policies and the
+tick by its exact name - the same thing every new sprint branch gets. The rehearsal's PRs complete there, so nothing of the
+rehearsal lands on `sprint/01`. The lead also creates the rehearsal work items: assigned to the developer, New or Active, in
+the iteration �Sprint 01� - `dotnet run --project tools/tracker-cli -- task <id>` must print the id, its type and `01` on the
+developer's PC before step 2. **PRs A-G are made by hand**: the developer cuts `feature/<rehearsal id>-<letter>` from
+`origin/sprint/99-rehearsal` with plain git, pushes it, and opens the PR in the Azure web page with the target set to
+`sprint/99-rehearsal` - the kit's `task_branch.sh` and `task_pr.sh` always work against the current `sprint/NN`, so they appear
+only in steps 2 and 12, on the real branch. Before each completion, read the target on the PR's page: it must say
+`sprint/99-rehearsal`. The branch stays after the rehearsal, locked by the same policies; nothing is relaxed to delete it.
+
+Every test uses **its own new commit** (a one-line comment in a rehearsal file - a push of an unchanged tip proves nothing) and,
+where it needs a PR, **its own non-empty PR** linked to a rehearsal item. Steps 1-5 are **hard criteria**: one that Azure allows
+is a NO-GO until the permission behind it is fixed and the step passes.
+
+1. Developer, a new commit: `git push origin HEAD:sprint/99-rehearsal`  refused **by Azure**; and `git push origin
+   HEAD:refs/heads/sprint/98-rehearsal` (a branch that does not exist and has no policy)  refused too, by the folder's Deny.
+2. Developer, a new commit: `git push origin HEAD:refs/heads/test/rehearsal`  refused (outside `feature/`, `bugfix/`);
+   `bash tools/pipeline/task_branch.sh <rehearsal id> rehearsal-check`  allowed (a real task branch from `origin/sprint/01`;
+   the script takes exactly two arguments, the slug joined by dashes; no PR is opened from it, and the lead deletes it and the
+   branches of PRs A-G afterwards).
+3. PR A (developer's): the developer approves it  the required-reviewer policy stays unmet.
+4. PR A: the developer tries to set auto-complete, then to complete  **both refused**.
+5. PR B (developer's): the lead approves; the developer tries to complete it and to set auto-complete  **both refused**; the
+   lead then completes it **without** the �Override branch policies� box (no bypass).
+6. PR C (developer's): the lead approves; the developer pushes a new commit  the approval resets.
+7. PR D (the lead's own, a one-line comment): the path of the D-B answer (2.2 table) - self-approval completes it, or the
+   lead's own approval leaves it unmet until the second person approves. With a deputy (D-C), also that row's checks.
+8. PR E (developer's) under review while PR F lands on `sprint/99-rehearsal`  the lead's 6 checks see the target move and
+   restart.
+9. At every completion above, �Complete associated work items� unticked  the items stay Active.
+10. Recovery and clearance in order: the lead completes PR G and treats it as a wrong landing - no �cleared� line. The protocol
+    is now on hold: no other completion and no deploy. The lead opens and completes the revert PR of G (the tip itself), checks
+    that the revert's tree equals the last cleared commit's tree, writes its �cleared� line, and only then lifts the hold.
+11. The lead's direct push: with 2.1's temporary grant on `sprint/99-rehearsal` the lead pushes one new commit  accepted; the
+    lead removes the grant and pushes another new commit  refused. The accepted push is cleared by 8's rule for direct pushes.
+12. One small `first-task` item goes the whole way on the real branch: `task_branch.sh`  code  CHECK  `task_pr.sh`  6 (its
+    �cleared� line)  deploy (8)  the backup developer checks the running build's commit, verifies, and closes the item (8).
+    The image tag shows the cleared commit's short id and no `-dirty-`.
+
+## 5. A developer's task, start to PR
+
+```
+dotnet run --project tools/tracker-cli -- task <id>        # yours, open, in the sprint?
+bash tools/pipeline/task_branch.sh <id> <two-to-five-words-joined-by-dashes>   # exactly two arguments; cuts feature|bugfix/<id>-<slug> from origin/sprint/NN (the item's own Sprint NN), pushed empty
+```
+Then, in Claude on that branch: read the story and its date  spec  **story or enhancement: the lead approves the plan (a note on
+the item) before any code**; a Bug starts without it  Codex argue  code  verify  hunt  CHECK with `origin/sprint/NN` merged in
+ the CHECK record for that tree (`result=PASS`)  `bash tools/pipeline/task_pr.sh <id>` (title `AB#<id> .`, the report shape).
+
+- **A plan that changes after approval** (new files outside the plan, a new table, a changed API) goes back to the lead before the PR.
+- **A bug is reproduced first**: the failing test is committed alone; the PR's TESTS section names the baseline commit, the
+  reproduce commit, the test and the failing assertion line, with the red log attached to the PR (the squash keeps only the final
+  tree); the fix leaves that test file unchanged. The red run is `tools/pipeline/baseline_proof.sh`'s, inside the developer's lane
+  (the script is bound to a lane): a disposable worktree of the lane's baseline with **only** the test file copied in (`--with
+  <test file>`), where the test must be discovered and fail on the named assertion - not a build error or zero tests. Fail-first is for bugs and behaviour changes, not for text fixes.
+- **Before `task_pr.sh`**: post the final `SPEC.md` (amendments included) on the item as a note - `dotnet run --project
+  tools/tracker-cli -- note <id> <file>` - because the person who verifies and closes the item works on another PC.
+- **After every Codex argue**: check that `ARGUE-codex.md` is new. On a repeated round a failed Codex can leave the previous
+  round's file in place and the script still exits 0 (kit finding F3, 10) - an old file is not a review.
+- **A task continued on another clone or PC**: after `git switch feature/<id>-<slug>`, set `git config
+  branch.<branch>.prodTask <id>` and `git config branch.<branch>.prodSprint <NN>`; the two values live only in the clone
+  that ran `task_branch.sh`, and the kit's scripts stop without them.
+- **�delivery busy� when nothing of the kit is running** is a lock left behind: tell the lead; do not delete files by guess
+  (kit finding F4, 10).
+- Every morning: merge `origin/sprint/NN` into the task branch. Every evening: push the task branch.
+- **During the lead's final review** (the lead comments �final review�), the developer pushes nothing to that branch.
+
+## 6. The lead's completion protocol (manual until enhancement E2)
+
+One completion at a time; auto-complete off.
+1. Record four values on the PR: the PR iteration, the source commit (`lastMergeSourceCommit`), the target commit
+   (`lastMergeTargetCommit`) and the merge preview's commit (`lastMergeCommit`). Fetch `refs/pull/<PR>/merge` into a clean review
+   worktree; its parents must be exactly those source and target commits, and the live tips of the PR's own target (read from the
+   PR, `sprint/NN`) and of its task branch must equal them - else wait for Azure to recompute the preview and start again.
+2. Review per 7 in that worktree, and check that the item holds its final `SPEC.md` note (5). Run the tests on the preview.
+   The kit has no one-line command for the selection today: `test_select.py` only **decides** - it takes NUL-separated lists
+   and runs nothing. Until E2 ships it as one script, the safe route is the **full CHECK** of the preview's tree, the way
+   `the carry command` checks a tree that is not the working tree. The selection by hand, for the lead's Claude, from the
+   review worktree `W`:
+   - `git -C W -c core.quotePath=false diff --name-status --no-renames -z <target commit> HEAD > change.z`
+   - the readers list `readers.z` from the kit's own `client_readers` (in `tools/pipeline/common.sh`), never a copied pattern
+   - `python -I tools/pipeline/test_select.py W change.z readers.z out`
+   - `dotnet test` for each `server-project:` line and `npx vitest run` for each `client-filter:` line; the full CHECK instead
+     when it prints `server: all`, `client: whole` or a `selection-doubt:` line.
+
+   Post on the PR: the four values, the merge tree, `dotnet --version`, `node --version`, the commands, their exit codes, tests
+   discovered/passed/skipped. A failed or unexpectedly skipped test blocks. For a bug: the reproduce test red on the target
+   commit and green on the preview - by hand, because `baseline_proof.sh` is bound to a lane: `git worktree add --detach <tmp>
+   <target commit>`, copy in only the reproduce test file from the preview, run only that test, expect the named assertion to
+   fail (not a build error, not zero tests), remove the worktree. The developer's attached red log is the second witness.
+3. Right before approving, and again right before pressing Complete: re-read the four values from Azure **and** fetch the live
+   tips of `sprint/NN` and the task branch; all must still match step 1, and the preview's tree must still be the reviewed tree.
+   Anything different  go back to 1.
+4. Approve, then squash-complete at once (no bypass), with �Complete associated work items� unticked and **�Delete source
+   branch� ticked** - nothing else deletes a merged task branch, and `task_branch.sh` refuses a second branch for the same item
+   while the old one is on origin.
+5. Wait until Azure shows the PR completed; fetch; the landed commit's tree must equal the reviewed merge tree. If it does, post
+   on the PR **�cleared <the landed commit's full id>�** - only a cleared commit is ever deployed (8). **Clearance is in order**:
+   a commit is cleared only when its first parent is the previous cleared commit of that branch, so no uncleared landing hides
+   under a later one; a landing not yet cleared is itself a hold. If the tree does not match: **hold** - no completion and no
+   deploy, except the reviewed revert PR - open the revert, say so at the stand-up; the revert is cleared when its tree equals
+   the last cleared commit's tree, and that lifts the hold.
+6. `dotnet run --project tools/tracker-cli -- column <id> merged` (�????? - ??????? ??????�): it must end exit 0, with no �is
+   on no board� or �is on several boards� line. `show` prints the state, not the column, so look at the board itself on the
+   sprint's first PR. If it exits 1 (Azure unreachable), nothing was written and nothing was queued: run it again.
+
+This protocol is for task PRs into `sprint/NN`. The four carry PRs follow `the carry command`; the skill sets no merge
+type and links no work item, and the lead completes each with squash (2.1).
+
+## 7. Review matrix - every pass named; one that did not run is an `UNVERIFIED -` line in the PR
+
+Two gates for every PR: the developer's CHECK PASS on the task branch's tree (`task_pr.sh` refuses without it), and the lead's run
+on the exact merge preview (6). The lead runs the **full** CHECK on the preview, not only the selection, when the change touches
+shared code many modules use, the build or test setup, or the selection script itself.
+
+| Change | Developer's PC, before the PR | The lead, before completion |
+|---|---|---|
+| Label / text fix | Claude + CHECK | Claude read of the diff + the selection on the preview |
+| Bug | spec (reproduce-first) + Codex argue + code + hunt with refuter + CHECK | Claude line-by-line + Codex hunt of the changed files + red on baseline / green on preview + the selection |
+| Story / enhancement | the plan approved by the lead + the same as a bug | the same, and each acceptance criterion traced |
+| Auth, schema, API contract, the kit itself | the same | the same, plus the lead's own trace of the risky path written on the PR; **held** while Codex is out - a reason alone never replaces the hunt or the trace |
+
+Before completing, the lead also reads the final diff's file list against the approved plan; a file outside it sends the PR back.
+
+## 8. Cadence
+
+- **Planning** (day 1): capacity, one assignee, points, area, Predecessor/Successor links for shared files and schema. An item
+  is in the iteration �Sprint NN� and assigned **before** its developer runs `task_branch.sh`: the script cuts from the item's
+  own sprint branch, and an item left in another sprint fails with a bare �fetch failed�. A
+  schema-changing PR holds every other schema change of the same module until it lands and the next one has merged `sprint/NN`
+  and rerun the migration tool.
+- **Daily**: stand-up from the board; review windows 10:00 and 15:00; WIP two items per developer. **At four PRs waiting**
+  team-wide, nobody opens a new PR or starts a new item; they fix review comments, verify, or help unblock.
+  A PR waiting more than one working day is raised at the stand-up.
+- **The first cleared commit** of a sprint branch is its tip on day 1 (for `sprint/01`, today's tip), cleared by a full CHECK
+  on it. **A direct push of the lead's** (the sync, the carry's merge of main) follows the same rules as a completion: nothing
+  else lands while it is open; its commit is cleared only when its first parent is the last cleared commit **and** its tree is
+  the tree whose CHECK passed; anything else is a hold (9).
+- **Deploy checkpoint**: once a day the lead deploys **the newest cleared commit** (6 step 5) - never the live `sprint/NN` tip,
+  which may hold a landing not yet cleared, and nothing while a hold stands. On the second PC: fetch, `git checkout --detach <the
+  cleared commit>`, `git status --porcelain` empty, then `deploy/kubernetes/deploy.ps1 -Target DockerDesktop` with the flags
+  Development was last deployed with. The script tags the images `<version>-<short commit of HEAD>` and adds `-dirty-.` for an
+  unclean tree; the tag must show the cleared commit's short id and no `-dirty-` (Development last ran `0.7.4-f744440f`). The
+  lead posts the script's closing line (�Deployed to DockerDesktop with the tag .�) and the images the cluster runs, read on
+  the second PC (`kubectl -n product get deploy -o jsonpath='{.items[*].spec.template.spec.containers[*].image}'`), with the
+  items; the backup developer compares that tag with the cleared commit's short id, verifies each item against its acceptance
+  criteria, and closes it with how it was verified (`. -- close <id> <note file>`) - the final `SPEC.md` is already on the item
+  (5). The backup developer is never handed the cluster's full-authority access. If D-A names another environment, this bullet is rewritten
+  for it before the rehearsal.
+- **Freeze day**: the lead records the frozen `sprint/NN` commit; no task PR completes after it; CHECK whole on that commit.
+  **Last day**: `the carry command` - its merge of `origin/main` into `sprint/NN` is the one change allowed after the freeze
+  (the lead's temporary push grant, 2.1), and its CHECK runs on that result; four PRs, each completed with squash and checked
+  on its own; a target that fails is fixed on its helper branch while the others stand; the next `sprint/NN` is cut from
+  `origin/main` only after all four are completed, and it gets the five policies, the tick and the effective-permission check
+  of 2.1 before any task branch is cut from it.
+- PR size about 400 changed lines, generated files excluded.
+
+## 9. Exceptions
+
+- **A bad squash**: hold - no completion and no deploy except the reviewed revert PR into `sprint/NN`; lift the hold when it has
+  landed, its tree is checked and it is cleared; never a force-push.
+- **Someone is away or loses their PC**: the branch was pushed last evening; the item's note says the last verified commit, what is
+  done, what is next; the lead reassigns; the next person continues the same branch.
+- **A bug that does not reproduce**: back to its reporter with the steps tried. **Work outside the approved scope**: a new item,
+  never in the PR.
+- **An item that fails verification after its merge**: its task branch was deleted at completion, so `task_branch.sh` can cut
+  it again, or the lead opens a new Bug.
+- **Outages**: Azure refuses the token  the kit allows read-only commands only; Azure down  `column`, `note`, `close` and
+  `activate` exit 1 and write nothing, so they are repeated later (only the kit's own branch, gate and lane writes are queued,
+  and `flush` sends those); Codex out  `UNVERIFIED -` line and 7's hold for high-risk; no PR completes without the lead's review.
+- **Tests and credentials**: tests and Codex run in the task's worktree, never with the Azure token in their environment; on the
+  lead's PC, candidate code runs only after Claude's line-by-line read, under D-D's answer.
+
+## 10. Proposed enhancements to the kit - each waits for your approval
+
+| # | What | Why |
+|---|---|---|
+| E1 | 2.1 Azure settings (configuration, no code) | 11 of 56 push forms pass the hook |
+| E2 | A lead review script for 6: the four values, the preview's parents, the selection, refusal when anything moved, the landed-tree comparison, the �cleared� line, the board move; and a deploy that takes only a cleared commit | 6 is manual today and easy to get wrong |
+| E3 | `Setup-DevPc.ps1` also checks: Claude Code � 2.1.332 and signed in, the npm copy not first on `PATH`, `ROLE_VAR`, the token probe, the guard answering | today it reports Claude Code present only |
+| E4 | The guard's 11 let-through forms as regression cases, closed where a parser can (`env`, `nohup`, `xargs` prefixes; `$(.)` or a variable as the program; defining a git alias; `git send-pack`; PR completion commands on a developer's PC) | a seatbelt with known holes |
+| E5 | Hooks in exec form, the `PreSkillShellCommand` hook (a skill's own `!` commands skip PreToolUse), a CLI version floor - after a live test on one signed-in PC | proven in the factory pilot's tests, not yet live |
+
+### Kit findings of 2026-12-11 - the verification of `origin/sprint/01` (e8cd00bf)
+
+Fifteen readers checked 891 statements of this playbook, the skills, the agents, the hooks and the scripts against the sprint
+branch's tree; a second reader tried to refute each defect. 43 stood (2 high, 23 medium, 18 low), 36 were refuted. Every
+playbook error among them is corrected above. The kit's own defects below are **not fixed** - each needs its row, and your
+approval where it is an enhancement. The full list with file and line: `Kit_Verification_2026-12-11.md` beside this file.
+
+| # | Severity | What | Until it is fixed |
+|---|---|---|---|
+| F1 | high | `tool_guard.py` reads the tool call in the Windows code page, not UTF-8: on a non-Arabic system locale with Python older than 3.15 a call holding certain Arabic letters is refused | `setx PYTHONUTF8 1` on every PC (3 step 4) |
+| F2 | high | The new-PC guide (A6) tells a developer to edit the committed `appsettings.Local.json`; the changed tracked file stops `task_branch.sh` and `task_pr.sh` with �commit first� | the `Database__Oracle` environment variable (3 step 7) |
+| F3 | medium | `argue-codex.sh` and `argue-codex-inline.sh`: a failed Codex on a repeated round leaves the previous `ARGUE-codex.md` and the script can exit 0 | check the file is new (5) |
+| F4 | medium | A delivery lock left behind answers only �delivery busy�: no owner, no way out, nothing clears it | tell the lead (5) |
+| F5 | medium | `Setup-DevPc.ps1` runs no command and checks no version; `-Install -Optional` installs Docker Desktop against its own header; the guide names a `-SkillsFrom` switch that does not exist and gives three different Node numbers | 3 steps 1-2 by hand |
+| F6 | medium | No recipe for the developer's Oracle container anywhere in the guide | D-E |
+| F7 | medium | `carry-pr.py` links no work item and sets no merge type on the four carry PRs | 2.1 leaves those two policies off the four main branches |
+| F8 | medium | Two developers changing the schema in one sprint: the stop message gives no recovery steps | 8's planning hold: one schema change per module at a time |
+| F9 | medium | Skills: `product-react-rtl` omits the page-catalogue row a new routed screen needs; `hld` and `lld` hold dead paths and the lead's own drive layout; two refusal texts of the hook send a developer's Claude to the lead's drive path and a CR folder | the lead's review catches the first; the others mislead only |
+| F10 | low | A task branch's task and sprint are recorded only in the clone that cut it; `task_branch.sh` says only �fetch failed� for an item in another sprint; the register tool enforces no role beyond `task` | 5, 8, 2.1 |
+
+## 11. Not verified
+
+- `UNVERIFIED - Azure's answers to 2.1 - nothing was configured on the real project - 4's hard criteria decide it on day 1`
+  (above all: whether a developer can complete an approved PR, and that one member's approval satisfies a required group).
+- (this round)
+- `UNVERIFIED - the ten points the readers could not settle from the tree - they are Azure's or the installed tools' own
+  behaviour (the names of the four PR values, the place of the self-approval tick, the first build inside the register tool's
+  300-second limit, the Claude Code version floor) - the rehearsal; the list is in Kit_Verification_2026-12-11.md`.
+- `UNVERIFIED - the guard hardening of E5 on a live session - no Claude Code � 2.1.332 is signed in on its own on the lead's PC -
+  the factory pilot's 168 unit tests`.
+- `UNVERIFIED - Development - wiped on 9 Dec - D-A`.
+
+
+ succeeded in 172ms:
+- **FIXED - Deputy self-approval.** 2.2 now states that the restriction is a team rule, not an Azure lock.
+- **FIXED - Kit B repeat start.** The recorded merge base is an ancestor of the retained worktree's HEAD.
+- **FIXED - Kit B publication.** The evidence base must be a SHA, and the fetched-target ancestry check has no launch-base exception.
+- **FIXED - Skipped PR landing.** 6 requires first-parent clearance in order, except for a revert that restores the last cleared tree.
+
+**Lead push bypass.** The folder grant permits more than the two intended pushes. Prefer a temporary grant on the exact ref, revoked after each operation. An ancestry-preserving sync PR would require changing the applicable squash-only policy. [Azure bypass permissions](https://learn.microsoft.com/en-us/azure/devops/repos/git/set-git-repository-permissions#configure-policy-bypass-permissions) � [Merge strategies](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/get-pull-requests?view=azure-devops-rest-7.2)
+
+**Rehearsal branch.** Good isolation if the scripts actually use it. Keep the protected branch or verify an isolated cleanup path. Don't relax the sprint prefix policies to delete it. [Azure branch deletion requirements](https://learn.microsoft.com/en-us/azure/devops/repos/git/delete-git-branch)
+
+**Remaining blockers**
+
+- **4.2/11** - Give both task scripts an explicit rehearsal target and verify the opened PR targets it. 5 only documents `sprint/NN`.
+- **4.10** - Reverting D after F lands won't restore the last cleared tree. Rehearse recovery by reverting a deliberately uncleared tip.
+- **6/8** - Apply the same hold and first-parent clearance rules explicitly to direct sync pushes. A passing CHECK alone doesn't prove no landing was skipped.
+
+**NO-GO** for the in-house kit with this playbook, even with the owner's decisions answered and 4 reported passed.
+
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command '$p=Get-Content -Encoding UTF8 -LiteralPath '"'./playbook-v7.md'; for("'$i=32;$i -le 185;$i++){ '"'{0}: {1}' -f ("'$i+1),$p[$i] }' in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\659340500834\scratchpad\cx-r7\packet
+ succeeded in 0ms:
+33: 
+34: The hooks only explain a refusal early; Azure is what stops a push or a merge. Prerequisites on the lead's PC: the Azure CLI
+35: with `az extension add --name azure-devops`, `az login`, `az devops configure --defaults organization=https://dev.azure.com/<org>
+36: project=<project>`; `tf.exe` (it comes with Visual Studio's Team Explorer - the branch-folder commands need it). `<repo-id>` from
+37: `az repos show -r <repo> --query id -o tsv`; `<lead>` the lead's Azure DevOps e-mail.
+38: 
+39: First, Project settings  Repositories  the repo  Settings: **�Auto-complete pull requests by default� off**, and clear any
+40: auto-complete already queued on open PRs.
+41: 
+42: Policies on each sprint branch **by its exact name** (`--branch sprint/01 --branch-match-type exact`) and on `main`,
+43: `development`, `testing`, `qa` (exact). Not a `sprint/` prefix: the carry's helper branches are named `sprint/NN-<target>`, and a
+44: prefix would put the pull-request policies on them too. The developers' Deny below is on the whole `sprint` folder, so a new
+45: sprint branch and the helpers are closed to developers from their first moment; the lead adds the five policies and the tick to
+46: each new `sprint/NN` the day it is cut (8), and to `sprint/99-rehearsal` for 4.
+47: 
+48: ```
+49: az repos policy approver-count create  --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true --minimum-approver-count 1 --creator-vote-counts true --allow-downvotes false --reset-on-source-push true
+50: az repos policy required-reviewer create --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true --required-reviewer-ids <lead> --message "The lead reviews and completes every pull request"
+51: az repos policy merge-strategy create  --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true --allow-squash true --allow-no-fast-forward false --allow-rebase false --allow-rebase-merge false
+52: az repos policy work-item-linking create --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true
+53: az repos policy comment-required create  --repository-id <repo-id> --branch sprint/01 --branch-match-type exact --blocking true --enabled true
+54: ```
+55: 
+56: Then, in the web page (Project settings  Repositories  the repo  Policies  `sprint/01`), open the required-reviewer policy
+57: and tick **�Allow requestors to approve their own changes�** - the CLI does not expose it (Microsoft Learn, `az repos policy
+58: required-reviewer`). Repeat the commands and that tick for `main`, `development`, `testing` and `qa`, **leaving out there the
+59: merge-strategy line and the work-item-linking line**: the carry's four pull requests are opened by `carry-pr.py`, which links no
+60: work item and sets no merge type - the lead completes each of them with squash, as PRs 243 and 266-268 were.
+61: 
+62: Why these settings: the lead is the **required** reviewer, so a developer's own vote never merges anything; the creator's vote
+63: counts toward the minimum, and a requestor may satisfy the required reviewer, **only** so the lead's own PRs (carry, revert, the
+64: lead's coding) are not deadlocked - for a developer's PR neither helps, because the lead's vote is still required; a push to the
+65: source resets the approval.
+66: 
+67: Permissions - make a group **�Product Developers�** holding the three developers and the backup developer (not the lead), then
+68: Deny for that group, on the `sprint` folder and on the four main branches: Contribute, Force push, Bypass policies when pushing,
+69: Bypass policies when completing pull requests, Edit policies, Manage permissions. Branch creation only under `feature/` and
+70: `bugfix/` (Microsoft Learn �Require branch folders�):
+71: 
+72: ```
+73: tf git permission /deny:CreateBranch  /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo>
+74: tf git permission /allow:CreateBranch /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo> /branch:feature
+75: tf git permission /allow:CreateBranch /group:"[<project>]\Product Developers" /collection:https://dev.azure.com/<org>/ /teamproject:<project> /repository:<repo> /branch:bugfix
+76: ```
+77: 
+78: Then check each person's **effective** permissions on every `sprint/NN` that exists **and** on `main`, `development`, `testing`,
+79: `qa` (Repos  Branches  the branch  Branch security  the person) - and again on each new `sprint/NN` the day it is cut, before
+80: any task branch is cut from it (8): no developer may show Allow for Contribute, Force push or either Bypass; the lead shows
+81: Contribute and, in the standing state, **no Bypass**, and Allow for Force push on `feature/` and `bugfix/` (the right to delete a
+82: merged task branch at completion). One direct push of the lead's lands on a branch that has policies - the sync of `sprint/NN`
+83: with `origin/main` (the carry's merge of main): for it the lead grants himself �Bypass policies when pushing� on that **exact
+84: branch**, pushes, and sets the permission back to Not set at once - never on the folder, never �Bypass policies when completing
+85: pull requests�. Creating the next `sprint/NN` and pushing a helper `sprint/NN-<target>` need no grant: no policy names them.
+86: Every direct push to a sprint branch is a landing and is cleared by 8's rule. Check that each saved policy shows the exact
+87: scope `refs/heads/sprint/01`, and that no policy has �Prohibit the most recent pusher from approving their own changes� ticked
+88: (it would block the lead's own PRs).
+89: 
+90: Work-item states and board columns are **trust, not control**: any token with the Work Items write scope can move any item (the
+91: register tool checks ownership only in `task`), so the lead compares the board with the cleared commits at each deploy checkpoint.
+92: 
+93: Two completion options, at every completion and in the rehearsal: **�Complete associated work items after merging� unticked** (the
+94: item stays Active; Closed only after verification) and **auto-complete off** for developers' PRs.
+95: 
+96: ### 2.2 Your decisions
+97: 
+98: | # | Decision | Recommended | Blocks |
+99: |---|---|---|---|
+100: | D-A | Development (the second PC's Kubernetes, wiped 9 Dec) - when is it back with `deploy.ps1`, or which environment verifies items until then? | bring it back before 13 Dec | closing any item, and the rehearsal's last step |
+101: | D-B | Your own PRs (coding, the revert, the carry): you approve them yourself after your Codex hunt and CHECK are recorded on the PR - or a second named person reviews them | self-approval with the evidence recorded (today's practice on the four main branches) | every PR you author |
+102: | D-C | A deputy who reviews and completes while you are away, or �nothing completes while the lead is away� | nothing completes while you are away (one-person lead role, short absences) | completions in your absence |
+103: | D-D | Candidate code (a developer's branch) runs its tests on your PC under your Windows user, which can reach your Git credentials. Accept that, after Claude's line-by-line read and before any run - or run reviews under a separate local Windows account with no credentials | accept, with the read before the run (a trusted internal team; no Docker on your PC) | 6 step 2 |
+104: | D-E | The developers' own Oracle: the Docker Desktop licence for three developers, the image and its tag, and the exact `docker run` recipe - the new-PC guide gives none and says to ask you | you hand the recipe out before day 1 | 3 step 7; running the application on a developer's PC |
+105: 
+106: Each answer to D-B and D-C is a configuration, not only a rule - who approves and who completes, and what 4 rehearses:
+107: 
+108: | Answer | Required reviewer on the policy | �Allow requestors to approve.� | Branch rights | Approves / completes | 4 rehearses |
+109: |---|---|---|---|---|---|
+110: | D-B self-approval (recommended) | the lead | ticked | the lead: Contribute | every PR: the lead | step 7 as written |
+111: | D-B a second person | a group �Product Reviewers�: the lead and that person | unticked | both Contribute; the person leaves �Product Developers� | developers' PRs: the lead; the lead's PRs: the person approves, the lead completes | step 7: the lead's own approval leaves the policy unmet; the person's meets it |
+112: | D-C nothing in absence (recommended) | unchanged | unchanged | unchanged | nobody completes while the lead is away | nothing more |
+113: | D-C a deputy | the group �Product Leads�: the lead and the deputy (one group with D-B's second person, if both) | as the D-B answer | the deputy: the lead's rights, out of �Product Developers� | while the lead is away: the deputy, by 6 | a developer's PR approved and completed by the deputy; with D-B �a second person� (unticked), also the deputy's own PR left unmet by the deputy's approval |
+114: 
+115: One member's approval satisfies a group that is a required reviewer - confirm it in the rehearsal before relying on it. With
+116: self-approval ticked (D-B recommended), a deputy **can** approve and complete their own PR - Azure cannot stop it - so with that
+117: answer the deputy authors no PR while holding the role, and 4 does not test it as a lock.
+118: 
+119: ## 3. Each PC - once (developer and lead)
+120: 
+121: 1. `docs/DEV-SETUP.md` (the new-PC guide), then `.\tools\dev-pc\Setup-DevPc.ps1` until no required row is
+122:    missing. The checker reports what is installed and runs no command and checks no version, so step 2 is by hand. **Never add
+123:    `-Install -Optional`** on a PC that must not get Docker Desktop (the lead's): on this tree that switch installs it, although
+124:    the script's own header says it never does. The guide's `-SkillsFrom` switch does not exist.
+125: 2. By hand: `git --version`, `dotnet --version`, `node --version`, `python --version` against the guide's numbers; Claude Code
+126:    native, **2.1.332 or later** (`claude --version`), signed in with the person's own account; the npm copy
+127:    (`%APPDATA%\npm\claude.cmd`) must not come first on `PATH`.
+128: 3. Codex installed and signed in with the person's own account.
+129: 4. `setx ROLE_VAR developer` (the lead: `lead`) and `setx PYTHONUTF8 1`, then a new terminal. Without the first,
+130:    `task_branch.sh` refuses. Without the second, on a PC whose Windows system locale is not Arabic and whose Python is older
+131:    than 3.15, the session guard cannot read a tool call that holds certain Arabic letters and refuses it - every edit of an
+132:    Arabic label or column comment (kit finding F1, 10).
+133: 5. The Azure token, three scopes, in Git Credential Manager (the guide's A3-A4); `python tools/pipeline/token_probe.py` prints
+134:    `ok: .`, exit 0 (3 = a token without Work Items write, 4 = Azure not answering); then `dotnet run --project tools/tracker-cli
+135:    -- show <a real item id>` answers one line, exit 0. That first `dotnet run` in a new clone builds for some minutes: do it
+136:    once here, before the first `task_branch.sh`.
+137: 6. `git config --global core.longpaths true`.
+138: 7. The developer's own Oracle in Docker Desktop on their own PC (never on the lead's), from the recipe of D-E. **Never edit the
+139:    committed `appsettings.Local.json`** to point at it, although the guide's A6 says to open it: a changed tracked file makes
+140:    `task_branch.sh` and `task_pr.sh` stop with �commit first�. Set the connection as the Windows user environment variable
+141:    `Database__Oracle` instead; the lead confirms on one PC before day 1 that the API starts with it (kit finding F2, 10).
+142: 
+143: ## 4. Day 1 - the rehearsal (nothing else starts until it passes)
+144: 
+145: Two real identities (one developer, the lead), from a **plain terminal and the Azure web page** - not through Claude, so the hook
+146: is not what answers. Write each result on a rehearsal work item.
+147: 
+148: The lead first creates **`sprint/99-rehearsal`** from the cleared `sprint/01` commit and gives it 2.1's five policies and the
+149: tick by its exact name - the same thing every new sprint branch gets. The rehearsal's PRs complete there, so nothing of the
+150: rehearsal lands on `sprint/01`. The lead also creates the rehearsal work items: assigned to the developer, New or Active, in
+151: the iteration �Sprint 01� - `dotnet run --project tools/tracker-cli -- task <id>` must print the id, its type and `01` on the
+152: developer's PC before step 2. **PRs A-G are made by hand**: the developer cuts `feature/<rehearsal id>-<letter>` from
+153: `origin/sprint/99-rehearsal` with plain git, pushes it, and opens the PR in the Azure web page with the target set to
+154: `sprint/99-rehearsal` - the kit's `task_branch.sh` and `task_pr.sh` always work against the current `sprint/NN`, so they appear
+155: only in steps 2 and 12, on the real branch. Before each completion, read the target on the PR's page: it must say
+156: `sprint/99-rehearsal`. The branch stays after the rehearsal, locked by the same policies; nothing is relaxed to delete it.
+157: 
+158: Every test uses **its own new commit** (a one-line comment in a rehearsal file - a push of an unchanged tip proves nothing) and,
+159: where it needs a PR, **its own non-empty PR** linked to a rehearsal item. Steps 1-5 are **hard criteria**: one that Azure allows
+160: is a NO-GO until the permission behind it is fixed and the step passes.
+161: 
+162: 1. Developer, a new commit: `git push origin HEAD:sprint/99-rehearsal`  refused **by Azure**; and `git push origin
+163:    HEAD:refs/heads/sprint/98-rehearsal` (a branch that does not exist and has no policy)  refused too, by the folder's Deny.
+164: 2. Developer, a new commit: `git push origin HEAD:refs/heads/test/rehearsal`  refused (outside `feature/`, `bugfix/`);
+165:    `bash tools/pipeline/task_branch.sh <rehearsal id> rehearsal-check`  allowed (a real task branch from `origin/sprint/01`;
+166:    the script takes exactly two arguments, the slug joined by dashes; no PR is opened from it, and the lead deletes it and the
+167:    branches of PRs A-G afterwards).
+168: 3. PR A (developer's): the developer approves it  the required-reviewer policy stays unmet.
+169: 4. PR A: the developer tries to set auto-complete, then to complete  **both refused**.
+170: 5. PR B (developer's): the lead approves; the developer tries to complete it and to set auto-complete  **both refused**; the
+171:    lead then completes it **without** the �Override branch policies� box (no bypass).
+172: 6. PR C (developer's): the lead approves; the developer pushes a new commit  the approval resets.
+173: 7. PR D (the lead's own, a one-line comment): the path of the D-B answer (2.2 table) - self-approval completes it, or the
+174:    lead's own approval leaves it unmet until the second person approves. With a deputy (D-C), also that row's checks.
+175: 8. PR E (developer's) under review while PR F lands on `sprint/99-rehearsal`  the lead's 6 checks see the target move and
+176:    restart.
+177: 9. At every completion above, �Complete associated work items� unticked  the items stay Active.
+178: 10. Recovery and clearance in order: the lead completes PR G and treats it as a wrong landing - no �cleared� line. The protocol
+179:     is now on hold: no other completion and no deploy. The lead opens and completes the revert PR of G (the tip itself), checks
+180:     that the revert's tree equals the last cleared commit's tree, writes its �cleared� line, and only then lifts the hold.
+181: 11. The lead's direct push: with 2.1's temporary grant on `sprint/99-rehearsal` the lead pushes one new commit  accepted; the
+182:     lead removes the grant and pushes another new commit  refused. The accepted push is cleared by 8's rule for direct pushes.
+183: 12. One small `first-task` item goes the whole way on the real branch: `task_branch.sh`  code  CHECK  `task_pr.sh`  6 (its
+184:     �cleared� line)  deploy (8)  the backup developer checks the running build's commit, verifies, and closes the item (8).
+185:     The image tag shows the cleared commit's short id and no `-dirty-`.
+186: 
+
+web search: 
+exec
+"C:\\Users\\Mohm4z\\AppData\\Local\\Microsoft\\WindowsApps\\pwsh.exe" -Command 'Get-ChildItem -Name -Force' in C:\Users\Mohm4z\AppData\Local\Temp\claude\s\659340500834\scratchpad\cx-r7\packet
+ succeeded in 140ms:
+playbook-v7.md
+README.md
+your-round6.md
+
+web search: site:learn.microsoft.com Azure DevOps branch permissions create branch automatically explicit contribute force push bypass branch creator tf git permission require branch folders ...
+web search: 
+web search: site:learn.microsoft.com Azure DevOps "Auto-complete pull requests by default" repository settings ...
+web search: 
+web search: site:learn.microsoft.com Azure DevOps "Strict Vote Mode" pull requests Contribute to pull requests permissions reviewers can vote ...
+web search: 
+web search: site:learn.microsoft.com Azure DevOps pull request iterations list REST sourceRefCommit targetRefCommit id commonRefCommit ...
+codex
+**A. Round 6 fixes**
+
+- **FIXED — §4, steps 2 and 12.** Rehearsal PRs are opened by hand against `sprint/99-rehearsal`. The kit scripts run only against the real sprint branch.
+- **FIXED — §4.10 and §6.5.** Revert the deliberately uncleared tip and lift the hold only when the revert restores the last cleared tree.
+- **FIXED — §2.1, §4.11 and §8.** The lead’s push bypass is temporary and scoped to the exact branch. Clearance requires both the previous cleared first parent and the tree that passed CHECK.
+
+**B. Exact name vs. prefix**
+
+Exact names are **weaker**. The folder Deny protects against developers, but the lead can create a new sprint branch at an unintended commit or push to it directly before its policies exist, without a bypass grant. A missed setup leaves that hole open. With the current names, I’d choose the `sprint/` prefix and temporary **Bypass policies when pushing** grants on the exact helper refs. If the kit can move helpers under `carry/`, use the prefix without helper grants. [Azure branch policy scopes](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops) · [Azure bypass permissions](https://learn.microsoft.com/en-us/azure/devops/repos/git/set-git-repository-permissions#configure-policy-bypass-permissions)
+
+**C. Contradictions and Azure behavior**
+
+- **§2.1 / §4.4–5.** **Set PRs to auto-complete on creation by default** is a default, not a prohibition. Under the developer identity, verify Azure refuses both actions after lead approval and that no auto-complete remains queued. [Microsoft release notes](https://learn.microsoft.com/en-us/azure/devops/release-notes/2026/sprint-270-update#auto-complete-pull-requests-by-default)
+- **§2.1 / §8.** Carry PRs not specifying a merge type is no reason to omit **Limit merge types**. The lead chooses squash at completion. Keep squash enforced if it’s mandatory. The missing work-item link is a separate issue. [Azure merge-type policy](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops#limit-merge-types)
+- **§4.7–10 / §6.5 / §8.** §4 assigns A–G to the developer but D must be lead-authored. It also allows New items but expects them to stay Active. Make D lead-authored and activate the items first. Record the rehearsal seed as cleared, clear B, D and F in landing order before G, and link the revert to a work item so it passes the policy.
+- **§6.3–5.** The last read before **Complete** is not an atomic check. Use Azure’s recorded landed SHA, not the fetched branch tip, and hold if either its first parent or its tree differs from what was reviewed. The PR iteration ID comes from the separate iterations endpoint. [Azure PR fields](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/update?view=azure-devops-rest-7.1) · [Azure PR iterations](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-iterations/list?view=azure-devops-rest-7.1)
+
+**D. Three day-one blockers**
+
+1. Decide who reviews, completes and runs candidate code (D-B through D-D). Apply the actual Azure policies and permissions, then prove the developer denials and lead-only completion with the two identities.
+2. Make the corrected rehearsal executable. Record the initial full CHECK, confirm the kit self-check result, and dry-run the preview, clearance and revert steps before the real first task.
+3. Restore Development or name a tested substitute for §4.12. Supply the Oracle recipe and prove one developer PC can start the app with `Database__Oracle`.
+
+**Verdict — NO-GO for the full rehearsal as written.** Run the isolated Azure permission probes as preflight, but don’t start §4.12 on `sprint/01` until the rehearsal and deploy prerequisites are in place.
+tokens used
+55,922
+**A. Round 6 fixes**
+
+- **FIXED — §4, steps 2 and 12.** Rehearsal PRs are opened by hand against `sprint/99-rehearsal`. The kit scripts run only against the real sprint branch.
+- **FIXED — §4.10 and §6.5.** Revert the deliberately uncleared tip and lift the hold only when the revert restores the last cleared tree.
+- **FIXED — §2.1, §4.11 and §8.** The lead’s push bypass is temporary and scoped to the exact branch. Clearance requires both the previous cleared first parent and the tree that passed CHECK.
+
+**B. Exact name vs. prefix**
+
+Exact names are **weaker**. The folder Deny protects against developers, but the lead can create a new sprint branch at an unintended commit or push to it directly before its policies exist, without a bypass grant. A missed setup leaves that hole open. With the current names, I’d choose the `sprint/` prefix and temporary **Bypass policies when pushing** grants on the exact helper refs. If the kit can move helpers under `carry/`, use the prefix without helper grants. [Azure branch policy scopes](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops) · [Azure bypass permissions](https://learn.microsoft.com/en-us/azure/devops/repos/git/set-git-repository-permissions#configure-policy-bypass-permissions)
+
+**C. Contradictions and Azure behavior**
+
+- **§2.1 / §4.4–5.** **Set PRs to auto-complete on creation by default** is a default, not a prohibition. Under the developer identity, verify Azure refuses both actions after lead approval and that no auto-complete remains queued. [Microsoft release notes](https://learn.microsoft.com/en-us/azure/devops/release-notes/2026/sprint-270-update#auto-complete-pull-requests-by-default)
+- **§2.1 / §8.** Carry PRs not specifying a merge type is no reason to omit **Limit merge types**. The lead chooses squash at completion. Keep squash enforced if it’s mandatory. The missing work-item link is a separate issue. [Azure merge-type policy](https://learn.microsoft.com/en-us/azure/devops/repos/git/branch-policies?view=azure-devops#limit-merge-types)
+- **§4.7–10 / §6.5 / §8.** §4 assigns A–G to the developer but D must be lead-authored. It also allows New items but expects them to stay Active. Make D lead-authored and activate the items first. Record the rehearsal seed as cleared, clear B, D and F in landing order before G, and link the revert to a work item so it passes the policy.
+- **§6.3–5.** The last read before **Complete** is not an atomic check. Use Azure’s recorded landed SHA, not the fetched branch tip, and hold if either its first parent or its tree differs from what was reviewed. The PR iteration ID comes from the separate iterations endpoint. [Azure PR fields](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/update?view=azure-devops-rest-7.1) · [Azure PR iterations](https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-request-iterations/list?view=azure-devops-rest-7.1)
+
+**D. Three day-one blockers**
+
+1. Decide who reviews, completes and runs candidate code (D-B through D-D). Apply the actual Azure policies and permissions, then prove the developer denials and lead-only completion with the two identities.
+2. Make the corrected rehearsal executable. Record the initial full CHECK, confirm the kit self-check result, and dry-run the preview, clearance and revert steps before the real first task.
+3. Restore Development or name a tested substitute for §4.12. Supply the Oracle recipe and prove one developer PC can start the app with `Database__Oracle`.
+
+**Verdict — NO-GO for the full rehearsal as written.** Run the isolated Azure permission probes as preflight, but don’t start §4.12 on `sprint/01` until the rehearsal and deploy prerequisites are in place.

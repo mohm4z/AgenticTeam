@@ -1,0 +1,14 @@
+{
+ "artifact_type": "publication-record",
+ "schema_version": 1,
+ "item": 3272,
+ "generation": 1,
+ "branch": "feature/3272-move-the-orders-ci-into",
+ "head": "b75a13bd88bf1ff5c825d01f07d33617a8384893",
+ "tree": "933303540469f85fd4e87cd578d6243ffd89eede",
+ "verify_digest": "ef680f651195f3e959050ea252836042281f7a7a00f0c6d87784730fa9a97392",
+ "report_digest": "1794dc13189ef90396f52787af85d722518e08f49fee784ea7ba19aa4a79d660",
+ "target": "refs/heads/main",
+ "factory_release": "0.1.0-pilot",
+ "base": "1e7f88cb5920cb553cdf68c547837e606744aa7e"
+}

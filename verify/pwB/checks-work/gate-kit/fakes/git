@@ -1,0 +1,15 @@
+#!/bin/bash
+REAL_GIT='/ucrt64/bin/git'
+sub=; z=0; for a in "$@"; do case "$a" in diff|ls-files) [ -n "$sub" ] || sub=$a;; -z) z=1;; esac; done
+nul() { if [ $z = 1 ]; then tr '\n\t' '\0\0'; else cat; fi; }
+case "$sub" in
+  diff) echo diff >> "$STUB_GIT_CALLS"
+    [ "$STUB_GIT_FAIL" = diff ] && { printf 'M\tbackend/Partial/P.cs\n' | nul; exit 128; }
+    [ "$STUB_GIT_FAIL" = truncated ] && { printf 'M\0backend/Partial/P.cs\0M\0'; exit 0; }
+    printf '%b' "$STUB_GIT_DIFF" | nul; exit 0;;
+  ls-files) echo ls-files >> "$STUB_GIT_CALLS"
+    [ "$STUB_GIT_FAIL" = ls ] && { printf 'backend/Partial/Q.cs\n' | nul; exit 128; }
+    [ "$STUB_GIT_FAIL" = paths ] && mkdir "$STUB_O/change-paths.txt"
+    printf '%b' "$STUB_GIT_LS" | nul; exit 0;;
+  *) exec "$REAL_GIT" "$@";;
+esac
