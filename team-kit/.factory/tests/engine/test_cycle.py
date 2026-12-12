@@ -42,27 +42,22 @@ none
 
 
 class Api:
-    """The PR, the vote, the completer run and the PR's items, as data."""
+    """The PR and its items, as data; lead_merge stands in for gatekeeper.lead_merge (its own tests: test_gatekeeper)."""
 
     def __init__(self, completes=True):
-        self.votes, self.queued, self.completes = [], [], completes
+        self.merges, self.completes = [], completes
         self.state = "active"
 
     def pr(self, pr_id):
         commit = {"commitId": "c" * 40} if self.state == "completed" else None
         return {"pullRequestId": pr_id, "status": self.state, "repository": {"id": "repo"}, "lastMergeCommit": commit}
 
-    def vote(self, repo, pr_id, vote):
-        self.votes.append((pr_id, vote))
-
-    def queue(self, name, params, repo=None):
-        self.queued.append((name, params))
-        if self.completes:
-            self.state = "completed"
-        return 77
-
-    def build(self, run_id):
-        return {"status": "completed", "result": "succeeded" if self.completes else "failed"}
+    def lead_merge(self, api, pr_id, recheck):
+        self.merges.append(pr_id)
+        if not self.completes:
+            raise cycle.gatekeeper.Refused("CHECK failed on the PR's head")
+        self.state = "completed"
+        return {"head": "a" * 40}
 
     def pr_work_items(self, repo, pr_id):
         return self.items
@@ -316,29 +311,29 @@ class CycleTests(unittest.TestCase):
             return real(item_id, fields, rev)
         with mock.patch.object(self.boards, "update", flaky):
             with self.assertRaises(cycle.Refused) as half:
-                cycle.merge(api, self.boards, 5, wait_fn=lambda a, run: a.build(run))
+                cycle.merge(api, self.boards, 5, lead_merge=api.lead_merge)
             self.assertIn("not marked landed: %s" % two["id"], str(half.exception))
             self.assertEqual(self.boards.get(one["id"])["fields"][cycle.FIELD_LANDED], "PR 5 " + "c" * 40)
             self.assertNotIn(cycle.FIELD_LANDED, self.boards.get(two["id"])["fields"])
-            votes = list(api.votes)
-            result = cycle.merge(api, self.boards, 5, wait_fn=lambda a, run: a.build(run))
-        self.assertEqual((api.votes, sorted(result["landed"])), (votes, sorted([one["id"], two["id"]])))
+            merges = list(api.merges)
+            result = cycle.merge(api, self.boards, 5, lead_merge=api.lead_merge)
+        self.assertEqual((api.merges, sorted(result["landed"])), (merges, sorted([one["id"], two["id"]])))
         self.assertEqual(self.boards.get(two["id"])["fields"][cycle.FIELD_LANDED], "PR 5 " + "c" * 40)
 
-    def test_merge_votes_runs_the_completer_and_marks_the_prs_items_landed(self):
+    def test_merge_runs_the_leads_merge_and_marks_the_prs_items_landed(self):
         item = self.boards.create("Task", {"System.Title": "DB"})
         api = Api()
         api.items = [item["id"]]
-        result = cycle.merge(api, self.boards, 5, wait_fn=lambda a, run: a.build(run))
-        self.assertEqual((api.votes, result["status"], result["landed"]), ([(5, 10)], "completed", [item["id"]]))
+        result = cycle.merge(api, self.boards, 5, lead_merge=api.lead_merge)
+        self.assertEqual((api.merges, result["status"], result["landed"]), ([5], "completed", [item["id"]]))
         self.assertEqual(self.boards.get(item["id"])["fields"][cycle.FIELD_LANDED], "PR 5 " + "c" * 40)
 
-    def test_a_merge_the_completer_refused_marks_nothing(self):
+    def test_a_refused_merge_marks_nothing(self):
         item = self.boards.create("Task", {"System.Title": "DB"})
         api = Api(completes=False)
         api.items = [item["id"]]
-        with self.assertRaises(cycle.Refused):
-            cycle.merge(api, self.boards, 5, wait_fn=lambda a, run: a.build(run))
+        with self.assertRaises(cycle.gatekeeper.Refused):
+            cycle.merge(api, self.boards, 5, lead_merge=api.lead_merge)
         self.assertNotIn(cycle.FIELD_LANDED, self.boards.get(item["id"])["fields"])
 
 

@@ -169,28 +169,26 @@ if __name__ == "__main__":
 
 def _policy(kind, ref, match="Exact", repo="r1", blocking=True, **settings):
     names = {"reviewers": "Required reviewers", "workitems": "Work item linking", "comments": "Comment requirements",
-             "merge": "Require a merge strategy", "build": "Build", "status": "Status"}
+             "merge": "Require a merge strategy"}
     settings["scope"] = [{"repositoryId": repo, "refName": ref, "matchKind": match}]
     return {"isEnabled": True, "isBlocking": blocking, "type": {"displayName": names[kind]}, "settings": settings}
 
 
-def _branch(ref, match="Exact", squash_only=False):
-    merge = {"allowSquash": True, "allowNoFastForward": not squash_only, "allowRebase": False, "allowRebaseMerge": False}
+def _branch(ref, match="Exact", squash_only=False, squash=True):
+    merge = {"allowSquash": squash, "allowNoFastForward": not squash_only, "allowRebase": False, "allowRebaseMerge": False}
     return [_policy("reviewers", ref, match), _policy("workitems", ref, match), _policy("comments", ref, match),
-            _policy("merge", ref, match, **merge), _policy("build", ref, match)]
+            _policy("merge", ref, match, **merge)]
 
 
 SPRINT = "refs/heads/sprint/"
-PUBLICATION = dict(statusGenre="factory", statusName="publication", authorId="build-service-id")
-COMPLETION = dict(statusGenre="factory", statusName="completion", authorId="build-service-id")
 
 
 class BranchPolicies(unittest.TestCase):
-    """Read-only: what the lead still has to set on the main branches and the integration branches."""
+    """Read-only: what the lead still has to set on the main branches and the integration branches. No pipeline, no agent:
+    nothing is asked of a build, a status or a build service."""
 
     def complete(self):
-        return _branch("refs/heads/main") + _branch(SPRINT, "Prefix", squash_only=True) + \
-            [_policy("status", SPRINT, "Prefix", **PUBLICATION), _policy("status", SPRINT, "Prefix", **COMPLETION)]
+        return _branch("refs/heads/main") + _branch(SPRINT, "Prefix", squash_only=True)
 
     def test_a_project_with_every_policy_is_ok_and_names_the_branches(self):
         status, found, fix = doctor.branch_policy_verdict(self.complete(), "r1", ["main"])
@@ -198,29 +196,33 @@ class BranchPolicies(unittest.TestCase):
         self.assertIn("main", found)
         self.assertIn("sprint/", found)
 
-    def test_no_publication_policy_fails_because_the_completer_refuses(self):
-        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix", squash_only=True)
-        status, found, fix = doctor.branch_policy_verdict(configs, "r1", ["main"])
-        self.assertEqual(status, doctor.FAIL)
-        self.assertIn("factory/publication", found)
-        self.assertIn("Branches and policies", fix)
+    def test_no_build_status_or_build_service_is_asked_for(self):
+        status, found, _ = doctor.branch_policy_verdict(self.complete(), "r1", ["main"])
+        self.assertEqual(status, doctor.OK)
+        for word in ("Build", "publication", "completion", "author"):
+            self.assertNotIn(word, found)
 
-    def test_a_publication_policy_without_its_author_fails(self):
-        configs = self.complete()
-        configs[-2]["settings"].pop("authorId")
-        self.assertEqual(doctor.branch_policy_verdict(configs, "r1", ["main"])[0], doctor.FAIL)
-
-    def test_an_integration_branch_that_allows_more_than_squash_fails(self):
-        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix") + [_policy("status", SPRINT, "Prefix", **PUBLICATION)]
+    def test_an_integration_branch_whose_merge_strategy_refuses_squash_fails(self):
+        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix", squash=False)
         status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
         self.assertEqual(status, doctor.FAIL)
         self.assertIn("squash", found)
 
-    def test_a_main_branch_with_no_policy_warns_and_names_what_is_missing(self):
-        configs = _branch(SPRINT, "Prefix", squash_only=True) + [_policy("status", SPRINT, "Prefix", **PUBLICATION)]
+    def test_an_integration_branch_that_allows_more_than_squash_warns(self):
+        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix")
         status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
         self.assertEqual(status, doctor.WARN)
-        for name in ("main", "Required reviewers", "Work item linking", "Comment requirements", "Build"):
+        self.assertIn("squash only", found)
+
+    def test_no_integration_prefix_with_policies_warns(self):
+        status, found, _ = doctor.branch_policy_verdict(_branch("refs/heads/main"), "r1", ["main"])
+        self.assertEqual(status, doctor.WARN)
+        self.assertIn("integration", found)
+
+    def test_a_main_branch_with_no_policy_warns_and_names_what_is_missing(self):
+        status, found, _ = doctor.branch_policy_verdict(_branch(SPRINT, "Prefix", squash_only=True), "r1", ["main"])
+        self.assertEqual(status, doctor.WARN)
+        for name in ("main", "Required reviewers", "Work item linking", "Comment requirements", "Require a merge strategy"):
             self.assertIn(name, found)
 
     def test_a_policy_of_another_repository_or_not_blocking_does_not_count(self):
@@ -237,13 +239,6 @@ class BranchPolicies(unittest.TestCase):
         for c in configs:
             c["settings"]["scope"][0]["repositoryId"] = None
         self.assertEqual(doctor.branch_policy_verdict(configs, "r1", ["main"])[0], doctor.OK)
-
-    def test_an_integration_branch_without_the_completion_check_warns(self):
-        # the completer posts factory/completion itself; a blocking policy from its identity stops a completion by hand
-        configs = self.complete()[:-1]
-        status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
-        self.assertEqual(status, doctor.WARN)
-        self.assertIn("factory/completion", found)
 
     def test_no_release_targets_warns(self):
         self.assertEqual(doctor.branch_policy_verdict(self.complete(), "r1", [])[0], doctor.WARN)

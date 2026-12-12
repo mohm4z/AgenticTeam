@@ -6,7 +6,7 @@ description: "A developer takes one Azure Boards task from claim to an open pull
 # dev-task — one task, from claim to pull request
 
 **Who runs it:** the developer the task is assigned to, on their own PC, from their clone of the product repository.
-**Input:** the task id. **Output:** a pull request linked to the task, with the publisher's check posted.
+**Input:** the task id. **Output:** a pull request linked to the task, its description the report and the evidence.
 
 ## How
 
@@ -38,7 +38,7 @@ description: "A developer takes one Azure Boards task from claim to an open pull
    4000 characters at most: keep the report near 2500 (short sentences; name files by group, not one by one).
 7. **Commit** the files by name (`git add <file> …`, never `-A`), message `AB#<id> <what it does>`.
 8. **Finish** — the developer, in their own terminal after leaving the session (the guard refuses it inside):
-   `factory finish <id> --pc <my pc name>`: verify again, push, open the PR, queue the publisher. Refused without the report or
+   `factory finish <id> --pc <my pc name>`: verify again, push, open the PR. Refused without the report or
    with a failing verify. Tell the lead the PR number.
 9. **Review comments:** `factory open <id> --pc <my pc name>` again, fix in the same worktree, commit, leave, `factory finish`
    again (the same PR is refreshed).

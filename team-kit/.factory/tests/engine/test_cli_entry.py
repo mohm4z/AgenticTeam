@@ -64,12 +64,11 @@ class CliEntryTests(unittest.TestCase):
         self.assertEqual(len(json.loads(out)), 3)
         self.assertEqual(B.FakeBoards(self.bpath).children(feature), [])
 
-    def test_the_gates_refuse_to_run_outside_their_protected_pipeline(self):
-        for cmd in (["gate-publish", "--pr", "41", "--post"], ["gate-complete", "--pr", "41"]):
+    def test_no_command_runs_in_a_pipeline_any_more(self):
+        # no build agent and no Azure pipeline: the gate commands and the person's queued completion are gone
+        for cmd in (["gate-publish", "--pr", "41", "--post"], ["gate-complete", "--pr", "41"], ["complete", "41"]):
             with self.subTest(cmd=cmd[0]):
-                code, _, err = cli(*cmd)
-                self.assertEqual(code, 3)
-                self.assertIn("refuses to run: not inside a pipeline run", err)
+                self.assertEqual(cli(*cmd)[0], 2)
 
     def test_unknown_command_is_an_error(self):
         self.assertEqual(cli("deploy-everything")[0], 2)

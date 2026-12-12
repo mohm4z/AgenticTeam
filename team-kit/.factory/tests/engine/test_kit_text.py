@@ -167,8 +167,8 @@ class Rules(unittest.TestCase):
 
 
 class SetupSteps(unittest.TestCase):
-    """FACTORY.md «Adding the factory to a product»: the branches and their policies come first, because the cycle's gates
-    depend on them, and the pipelines step adds the CI build to them."""
+    """FACTORY.md «Adding the factory to a product»: the branches and their policies come first. Nothing needs a build agent
+    or an Azure pipeline: the lead's PC runs CHECK again at the merge, and the risk that leaves is written down."""
 
     def steps(self):
         part = text(".factory/FACTORY.md").split("## Adding the factory to a product", 1)[1].split("\n## ", 1)[0]
@@ -179,24 +179,35 @@ class SetupSteps(unittest.TestCase):
         self.assertEqual([int(n) for n, _, _ in steps], list(range(1, len(steps) + 1)))
         self.assertEqual(steps[0][1], "Branches and policies.")
 
-    def test_the_branch_step_names_every_policy_the_gates_read(self):
-        from factory import gatekeeper
+    def test_the_branch_step_names_every_policy_the_merge_reads(self):
         body = self.steps()[0][2]
-        for needed in ("%s/publication" % gatekeeper.GENRE, "Authorized identity", "Build Service", "Squash merge",
-                       "factory/completion", "Automatically included reviewers", "Check for linked work items",
-                       "Check for comment resolution", "Limit merge types", "/.factory/pipelines/", "release.targets",
-                       "Integration branch", "Main branches", "Branch security"):
+        for needed in ("Squash merge", "Automatically included reviewers", "Check for linked work items",
+                       "Check for comment resolution", "Limit merge types", "release.targets", "Integration branch",
+                       "Main branches", "Branch security", "factory doctor"):
             with self.subTest(needed=needed):
                 self.assertIn(needed, body)
 
-    def test_the_pipelines_step_adds_the_ci_build_to_the_branches(self):
-        body = [b for _, name, b in self.steps() if name == "Pipelines."][0]
-        for needed in ("factory-ci", ".factory/pipelines/ci.yml", "Build validation"):
-            with self.subTest(needed=needed):
-                self.assertIn(needed, body)
-        ci = text(".factory/pipelines/ci.yml")
-        self.assertIn("template: templates/protected.yml", ci)
-        self.assertRegex(ci, r"kind: ci\s")
+    def test_nothing_needs_a_build_agent_or_a_pipeline(self):
+        self.assertFalse(os.path.exists(os.path.join(KIT, ".factory", "pipelines")))
+        self.assertNotIn("Pipelines.", [name for _, name, _ in self.steps()])
+        gone = re.compile(r"factory-publisher|factory-completer|factory-ci\b|gate-publish|gate-complete|protected\.yml|"
+                          r"Required template|factory/publication|factory/completion|\.factory/pipelines")
+        files = list(kit_markdown())
+        for top in (".claude", ".factory/tools"):
+            for ext in ("json", "py"):
+                files += [os.path.relpath(p, KIT).replace("\\", "/")
+                          for p in glob.glob(os.path.join(KIT, *top.split("/"), "**", "*." + ext), recursive=True)]
+        for rel in files:
+            if rel in HISTORY:
+                continue
+            with self.subTest(file=rel):
+                self.assertIsNone(gone.search(text(rel)))
+
+    def test_the_risk_of_no_protected_run_is_the_leads_and_written_down(self):
+        risk = text(".factory/FACTORY.md").split("## Accepted risk: no protected run", 1)
+        self.assertEqual(len(risk), 2, "FACTORY.md names the accepted risk")
+        for needed in ("the lead", "factory merge", "CHECK"):
+            self.assertIn(needed, risk[1].split("\n## ", 1)[0])
 
 
 class AgentSentences(unittest.TestCase):

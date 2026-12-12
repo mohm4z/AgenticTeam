@@ -1,5 +1,5 @@
 # Organisation rules — every project, every role
-Managed: deployed by IT, changed only by a PR to the factory repo; the hooks, the managed settings, the launcher and the protected pipeline enforce what a machine can check.
+Managed: deployed by IT, changed only by a PR to the factory repo; the hooks, the managed settings, the launcher and the lead's merge enforce what a machine can check.
 ## Truth
 - Verify with a tool before you claim; a check that did not run is reported as UNVERIFIED — <check> — <why> — <what stands in>, never dropped.
 - Read the code before you assert anything about it; locate a named feature, endpoint or bug first.
@@ -23,10 +23,10 @@ Managed: deployed by IT, changed only by a PR to the factory repo; the hooks, th
 
 ## Delivery
 - One item, one branch per target landing, one reviewed PR per landing, each linked; the item id in the branch, every commit and every PR title, checked by pr-prep and the protected validation.
-- An agent never pushes to main, opens, votes on or completes a PR, deploys or changes its own permissions; a named person performs each: the developer the task PR, the SA the design PR, the lead the split items and the merges into shared branches, the deputy a PR the lead wrote; every completion, the lead's and the deputy's, goes through the protected completer.
+- An agent never pushes to main, opens, votes on or completes a PR, deploys or changes its own permissions; a named person performs each: the developer the task PR, the SA the design PR, the lead the split items and the merges into shared branches, the deputy a PR the lead wrote; every completion, the lead's and the deputy's, goes through `factory merge`, which runs CHECK again on the PR's head first.
 - A person never approves their own work. Another model family is required for the Feature baseline's argue, the hunt and the lead's slot on a risk-tagged diff; the other reviews may be the same family in a fresh run; a quota fallback is recorded as a fallback.
 - Conflicts are resolved hunk by hunk from both sides; a generated file is regenerated, never merged by hand.
-- Before the PR the protected runner passes on the exact tree; the frozen evidence report, or on a design PR the design attestation (the reviewed baseline and the argue verdict), is bound in the launcher's publication record, which the gates trust, and the PR description is its display copy.
+- Before the PR the developer's CHECK passes on the exact tree; the frozen evidence report, or on a design PR the design attestation (the reviewed baseline and the argue verdict), is bound in the launcher's publication record, and the PR description is its display copy; before the merge the lead's PC runs CHECK again on the PR's head.
 
 ## Discipline
 - Search before adding and reuse the shared component, service or type; a second copy is a defect; the report lists each new item and what was searched.

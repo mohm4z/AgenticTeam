@@ -5,7 +5,8 @@
   start    a developer claims a task and prepares its worktree and binding; refused while a task it depends on (code, data, order)
            has not landed. `factory open` then runs the bound Claude session in the developer's own terminal
   finish   the developer's verify, push and PR, in one go; refused without the report the developer wrote
-  merge    the lead approves, the completer merges, and every work item of the PR is marked landed
+  merge    on the lead's PC: CHECK again on the PR's head, the lead's vote, the squash, and every work item of the PR marked
+           landed
 """
 import html
 import json
@@ -448,33 +449,19 @@ def finish(bpath, api, boards, run_verify=verify.run, push=launcher.push, base_n
     return {"verify": "passed", "head": record["head"][:12], **opened}
 
 
-def wait_run(api, run_id, seconds=1500, poll=15, sleep=time.sleep):
-    deadline = time.monotonic() + seconds
-    while True:
-        b = api.build(run_id)
-        if b["status"] == "completed" or time.monotonic() > deadline:
-            return b
-        sleep(poll)
-
-
-def merge(api, boards, pr_id, wait=True, wait_fn=wait_run):
-    """The lead's vote, then the completer; once the PR is completed, its work items are marked landed. Running it again on a
-    completed PR only marks what is not marked yet, so a Boards failure after the merge is retried, never left half done."""
+def merge(api, boards, pr_id, recheck=None, lead_merge=None):
+    """On the lead's PC: gatekeeper.lead_merge (CHECK again on the PR's head in a fresh worktree, the lead's vote, the policies,
+    the squash), then the PR's work items are marked landed. Running it again on a completed PR only marks what is not marked
+    yet, so a Boards failure after the merge is retried, never left half done."""
     pr = api.pr(pr_id)
     repo = pr["repository"]["id"]
     result = {"pr": pr_id}
     if pr["status"] != "completed":
-        api.vote(repo, pr_id, 10)
-        run = gatekeeper.request_completion(api, pr_id)
-        result.update({"vote": 10, **run})
-        if not wait:
-            return result
-        build = wait_fn(api, run["completer_run"])
-        result["completer"] = "%s %s" % (build["status"], build.get("result"))
+        result.update((lead_merge or gatekeeper.lead_merge)(api, pr_id, recheck))
         pr = api.pr(pr_id)
     result["status"] = pr["status"]
     if pr["status"] != "completed":
-        raise Refused("PR %d is %s after the completer (%s): read its factory/completion status" % (pr_id, pr["status"], result.get("completer")))
+        raise Refused("PR %d is %s after the merge" % (pr_id, pr["status"]))
     landed = pr.get("lastMergeCommit")
     merged = landed.get("commitId") if isinstance(landed, dict) else None
     if not isinstance(merged, str) or not re.match(r"^[0-9a-f]{40}$", merged):

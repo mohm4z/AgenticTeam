@@ -54,7 +54,7 @@ The factory lives inside the product's repository (`.factory/FACTORY.md`), so th
 and the `factory` command. The first clone opens the browser once to sign you in (Git Credential Manager); later fetches and pushes use that sign-in.
 
 **Your token.** Create a personal access token in Azure DevOps (User settings → Personal access tokens) for the organisation, with
-three scopes: **Work Items** Read & write, **Code** Read & write, **Build** Read & execute. Save it in a file outside every
+two scopes: **Work Items** Read & write, **Code** Read & write. Save it in a file outside every
 repository, for example `%USERPROFILE%\.factory\factory.env`, written in Notepad (never typed on a command line):
 
 ```
@@ -159,21 +159,21 @@ Leave the session, then, in your terminal:
 factory finish 3280 --pc dev1
 ```
 
-`finish` verifies again, pushes exactly the verified commit, opens the PR linked to the task and queues the publisher check. Send
+`finish` verifies again, pushes exactly the verified commit, opens the PR linked to the task. Send
 the lead the PR number it prints. For review comments: `factory open` again, fix, commit, leave, `factory finish` again (the same PR
 is refreshed).
 
 ## 4. The lead: review and merge
 
 Say **"review PR 262"**. The `lead-merge` skill reads the PR and its task's acceptance, reviews the diff line by line, and writes
-each problem as a PR comment for the developer. When it is good and the PR's checks are green (its build and
-`factory/publication`):
+each problem as a PR comment for the developer. When it is good:
 
 ```powershell
 factory merge 262
 ```
 
-`merge` records your approval and runs the completer, which re-checks everything and squash-merges; every task the PR links is
+`merge` runs CHECK again on the PR's head in a fresh worktree on your PC (as long as a developer's CHECK), then records
+your approval and squash-merges exactly that head; every task the PR links is
 marked landed (`Custom.FactoryLanded`), so the tasks waiting for it can start. Tell those developers.
 
 **The release.** At the sprint's end, in the integration branch's worktree, pushed: `factory verify --full` (CHECK whole), then

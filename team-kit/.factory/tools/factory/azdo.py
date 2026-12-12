@@ -1,10 +1,8 @@
 """The factory's one Azure DevOps client: pinned to one project, the token never printed or logged.
 
 On a person's PC the token is the person's, read from the env file (FACTORY_ENV, or pilot/.secrets/pilot.env beside the factory
-folder). Inside a protected pipeline it is the run's own token, passed only by the protected template as FACTORY_PIPELINE_TOKEN,
-with the organisation and project the agent itself sets (SYSTEM_COLLECTIONURI, SYSTEM_TEAMPROJECT), so the calls are the project
-build service's. A token reaches the whole organisation, so
-the pin is the factory's: a call naming any other project is refused before anything is sent.
+folder); nothing runs in a pipeline. A token reaches the whole organisation, so the pin is the factory's: a call naming
+any other project is refused before anything is sent.
 """
 import base64
 import io
@@ -41,17 +39,10 @@ def _load():
     return vals
 
 
-if os.environ.get("FACTORY_PIPELINE_TOKEN"):
-    _uri = os.environ.get("SYSTEM_COLLECTIONURI", "")
-    if not _uri.startswith("https://dev.azure.com/"):
-        raise Refused("the pipeline's organisation %r is not on dev.azure.com" % _uri)
-    ORG, PROJECT = _uri.rstrip("/").split("/")[-1], os.environ["SYSTEM_TEAMPROJECT"]
-    _AUTH = "Bearer " + os.environ.pop("FACTORY_PIPELINE_TOKEN")
-else:
-    _ENV = _load()
-    ORG, PROJECT = _ENV["AZDO_ORG"], _ENV["AZDO_PROJECT"]
-    _AUTH = "Basic " + base64.b64encode((":" + _ENV["AZDO_PAT"]).encode()).decode()
-    del _ENV
+_ENV = _load()
+ORG, PROJECT = _ENV["AZDO_ORG"], _ENV["AZDO_PROJECT"]
+_AUTH = "Basic " + base64.b64encode((":" + _ENV["AZDO_PAT"]).encode()).decode()
+del _ENV
 
 
 def call(method, path, project=None, body=None, org_level=False, version=API, timeout=30, content_type=None):

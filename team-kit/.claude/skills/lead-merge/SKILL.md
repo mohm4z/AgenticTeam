@@ -22,8 +22,9 @@ comments for the developer.
    Optional second opinion: Codex on the diff, when the change is risky (`.claude/skills/argue-plan/codex.md`).
 3. **Problems:** write each as a PR comment (file, line, what is wrong, what would fix it) and tell the developer; they fix and run
    `factory finish` again. Review the new iteration the same way.
-4. **Good, and the PR's checks green** (its build and the `factory/publication` status): `factory merge <pr>` — your approval, then the completer re-checks everything and squash-merges; the PR's tasks are marked
-   landed. It prints the result; a refusal names its reason (read the PR's `factory/completion` status).
+4. **Good:** `factory merge <pr>` — on your PC it runs CHECK again on the PR's head in a fresh worktree, then records your
+   approval and squash-merges exactly that head; the PR's tasks are marked landed. It prints the result; a refusal names
+   its reason (a red step, a head without the integration branch's tip, a policy not approved).
 5. Tell the developers whose tasks waited for this one that they can start.
 
 ## Before the code: the plan

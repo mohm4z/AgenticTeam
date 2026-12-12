@@ -66,10 +66,9 @@ class PolicyTests(unittest.TestCase):
         for cmd, word in [("curl -X POST http://h", "curl"), ("az pipelines run --name x", "az"), ("kubectl apply -f a", "kubectl"),
                           ("npx some-tool", "npx"), ("dotnet ef migrations add X", "launcher"), ("dotnet ef database update", "launcher"),
                           ("factory publish split.json", "person"), ("factory claim 7", "person"), ("pwsh -c x", "pwsh"),
-                          ("factory open-pr 7 --pc dev1", "person"), ("factory complete 41", "person"),
+                          ("factory open-pr 7 --pc dev1", "person"),
                           ("factory merge 41", "person"), ("factory finish 7 --pc dev1", "person"),
-                          ("factory start 7 --pc dev1 --repo .", "person"), ("factory open 7 --pc dev1", "person"), ("factory doctor", "person"), ("factory request mail.txt", "person"),
-                          ("factory gate-publish --pr 41 --post", "person"), ("factory gate-complete --pr 41", "person")]:
+                          ("factory start 7 --pc dev1 --repo .", "person"), ("factory open 7 --pc dev1", "person"), ("factory doctor", "person"), ("factory request mail.txt", "person")]:
             with self.subTest(cmd=cmd):
                 self.assertDenied(self.decide("Bash", {"command": cmd}), word)
 

@@ -109,10 +109,10 @@ def check_azure(call=None):
         return FAIL, "Azure not reached (%s)" % str(e)[:80], "check the token's scopes and the org/project names"
     if status == 200:
         return OK, "Azure accepts the token for the pinned project", None
-    return FAIL, "Azure answered HTTP %s" % status, "a 401/203 is a refused token: make a new one with the three scopes"
+    return FAIL, "Azure answered HTTP %s" % status, "a 401/203 is a refused token: make a new one with the two scopes"
 
 
-BRANCH_POLICIES = ("Required reviewers", "Work item linking", "Comment requirements", "Require a merge strategy", "Build")
+BRANCH_POLICIES = ("Required reviewers", "Work item linking", "Comment requirements", "Require a merge strategy")
 POLICY_FIX = "the lead sets them in Azure Repos (FACTORY.md step 1 «Branches and policies»)"
 
 
@@ -122,26 +122,19 @@ def repo_from_remote(url):
     return tail.split("/_git/", 1)[1].split("/")[0] if "/_git/" in tail else tail.rsplit("/", 1)[-1]
 
 
-def _status_named(cfg, name):
-    s = cfg.get("settings") or {}
-    return cfg["type"].get("displayName") == "Status" and s.get("statusGenre") == "factory" and s.get("statusName") == name
-
-
 def branch_policy_verdict(configs, repo_id, targets):
     """What the cycle needs from Azure's branch policies, read, never set. Main branches (release.targets): the lead's
-    review, a linked item, resolved comments, a merge strategy and the CI build. Integration branches (each prefix that
-    carries the factory/publication status): the same, squash only, and that status with its author — without it the
-    completer refuses every pull request — and factory/completion from the same author, which only the completer posts, so
-    no one completes a pull request by hand."""
+    review, a linked item, resolved comments and a merge strategy. Integration branches (each prefix with a blocking
+    policy): the same, squash only, because factory merge completes a task's pull request with a squash. No build, status
+    or build service: nothing runs in a pipeline."""
     live = [c for c in configs if c.get("isEnabled") and c.get("isBlocking")]
 
+    def mine(s):
+        return s.get("repositoryId") in (None, repo_id)
+
     def scoped(ref, match):
-        out = []
-        for c in live:
-            for s in (c.get("settings") or {}).get("scope") or []:
-                if s.get("repositoryId") in (None, repo_id) and s.get("refName") == ref and s.get("matchKind", "Exact") == match:
-                    out.append(c)
-        return out
+        return [c for c in live for s in (c.get("settings") or {}).get("scope") or []
+                if mine(s) and s.get("refName") == ref and s.get("matchKind", "Exact") == match]
 
     def lacks(on):
         have = {c["type"].get("displayName") for c in on}
@@ -154,22 +147,18 @@ def branch_policy_verdict(configs, repo_id, targets):
         missing = lacks(scoped("refs/heads/" + t, "Exact"))
         if missing:
             warns.append("%s lacks %s" % (t, ", ".join(missing)))
-    publication = [c for c in live if _status_named(c, "publication")]
-    prefixes = sorted({s["refName"] for c in publication for s in c["settings"].get("scope") or []
-                       if s.get("matchKind") == "Prefix" and s.get("repositoryId") in (None, repo_id)})
+    prefixes = sorted({s["refName"] for c in live for s in (c.get("settings") or {}).get("scope") or []
+                       if s.get("matchKind") == "Prefix" and mine(s) and s.get("refName")})
     if not prefixes:
-        fails.append("no blocking factory/publication status policy on an integration branch prefix")
+        warns.append("no integration branch prefix has blocking policies")
     for p in prefixes:
         on = scoped(p, "Prefix")
-        if not any((c["settings"].get("authorId")) for c in on if _status_named(c, "publication")):
-            fails.append("%s: factory/publication names no author (the build service that runs factory-publisher)" % p)
         merge = [c["settings"] for c in on if c["type"].get("displayName") == "Require a merge strategy"]
-        if not merge or not all(m.get("allowSquash") and not any(m.get(k) for k in ("allowNoFastForward", "allowRebase",
-                                                                                      "allowRebaseMerge")) for m in merge):
-            fails.append("%s: the merge strategy is not squash only" % p)
-        missing = [x for x in lacks(on) if x != "Require a merge strategy"]
-        if not any(_status_named(c, "completion") and c["settings"].get("authorId") for c in on):
-            missing.append("the factory/completion status check with its author")
+        if merge and not all(m.get("allowSquash") for m in merge):
+            fails.append("%s: the merge strategy refuses squash, and factory merge completes with a squash" % p)
+        elif merge and any(m.get(k) for m in merge for k in ("allowNoFastForward", "allowRebase", "allowRebaseMerge")):
+            warns.append("%s: the merge strategy is not squash only" % p)
+        missing = lacks(on)
         if missing:
             warns.append("%s lacks %s" % (p, ", ".join(missing)))
     if fails or warns:

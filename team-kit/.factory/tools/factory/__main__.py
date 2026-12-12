@@ -1,10 +1,9 @@
-"""The factory CLI. Person's commands: claim, release, reassign, publish, launch, stop, push, open-pr, complete, deploy-gate,
+"""The factory CLI. Person's commands: claim, release, reassign, publish, launch, stop, push, open-pr, deploy-gate,
 update and resolved (a merge into the task branch); the cycle's one-command steps: request, approve-plan, start, open, finish,
 merge; the lead's sync, gate and gate-merge; and doctor (is this PC ready).
 Merge exits: 0 up to date, 5 merged (verify again), 4 conflict (finish it with resolved), 7 a generated file conflicts, 9 locked.
 Agent-allowed commands: verify, evidence, test-select, scope-check, spec-check, code-gate, journal, argue, hunt, cost,
-migration-gate.
-Protected-pipeline commands (refused anywhere else): gate-publish, gate-complete."""
+migration-gate. Nothing runs in an Azure pipeline or on a build agent: merge runs CHECK again on the lead's PC."""
 import argparse
 import json
 import os
@@ -107,8 +106,9 @@ def main(argv=None):
     s.add_argument("item", type=int); s.add_argument("--pc", required=True)
     s = sub.add_parser("finish", help="verify, push and open the PR, refused without the report")
     s.add_argument("item", type=int); s.add_argument("--pc", required=True)
-    s = sub.add_parser("merge", help="the lead approves and the completer merges; the PR's items are marked landed")
-    s.add_argument("pr", type=int); s.add_argument("--no-wait", action="store_true")
+    s = sub.add_parser("merge", help="the lead's PC runs CHECK again on the PR's head, votes and squash-merges it; the PR's "
+                                     "items are marked landed")
+    s.add_argument("pr", type=int)
     s = sub.add_parser("launch"); s.add_argument("item", type=int); s.add_argument("--pc", required=True)
     s.add_argument("--profile", default="coder"); s.add_argument("--repo", required=True); s.add_argument("--base", default="origin/main")
     s.add_argument("--feature", default="F"); s.add_argument("--dry-run", action="store_true"); s.add_argument("--auto-allow", action="store_true")
@@ -116,10 +116,6 @@ def main(argv=None):
     s = sub.add_parser("watch"); s.add_argument("item", type=int); s.add_argument("--pc", required=True)
     s = sub.add_parser("push"); s.add_argument("item", type=int); s.add_argument("--pc", required=True)
     s = sub.add_parser("open-pr"); s.add_argument("item", type=int); s.add_argument("--pc", required=True)
-    s = sub.add_parser("complete"); s.add_argument("pr", type=int)
-    s = sub.add_parser("gate-publish"); s.add_argument("--pr", type=int, required=True); s.add_argument("--stage")
-    s.add_argument("--post", action="store_true")
-    s = sub.add_parser("gate-complete"); s.add_argument("--pr", type=int, required=True)
     s = sub.add_parser("verify"); s.add_argument("--base", required=True); s.add_argument("--worktree", default=".")
     s.add_argument("--full", action="store_true", help="CHECK: the whole suite, whatever changed")
     s.add_argument("--at-base", choices=["tests", "plain"], help="also run at the base: with the change's tests (fail-first "
@@ -277,7 +273,8 @@ def main(argv=None):
             bpath = os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item)
             _print(cycle.finish(bpath, gatekeeper.AzureApi(), B.open_boards(BND.load(bpath)["boards"])))
         elif a.cmd == "merge":
-            _print(cycle.merge(gatekeeper.AzureApi(), B.open_boards(a.boards), a.pr, wait=not a.no_wait))
+            _print(cycle.merge(gatekeeper.AzureApi(), B.open_boards(a.boards), a.pr,
+                               recheck=lambda pr, head: gatekeeper.recheck_locally(launcher.PROJECT_ROOT, pr, head)))
         elif a.cmd == "launch":
             _print(launcher.launch(a.item, a.pc, a.profile, _pcs(a), a.repo, a.boards, base=a.base, feature=a.feature,
                                    dry_run=a.dry_run, auto_allow=a.auto_allow))
@@ -291,18 +288,6 @@ def main(argv=None):
             with open(os.path.join(b["state_dir"], "publication-record.json"), encoding="utf-8") as f:
                 record = json.load(f)
             _print(gatekeeper.open_pr(gatekeeper.AzureApi(), b, record, B.open_boards(b["boards"])))
-        elif a.cmd == "complete":
-            _print(gatekeeper.request_completion(gatekeeper.AzureApi(), a.pr))
-        elif a.cmd in ("gate-publish", "gate-complete"):
-            own = gatekeeper.check_pipeline("publisher" if a.cmd == "gate-publish" else "completer")
-            run_url = "%s%s/_build/results?buildId=%s" % (os.environ["SYSTEM_COLLECTIONURI"], os.environ["SYSTEM_TEAMPROJECT"],
-                                                          os.environ["BUILD_BUILDID"])
-            api = gatekeeper.AzureApi()
-            if a.cmd == "gate-publish":
-                _print(gatekeeper.publish(api, a.pr, os.environ.get("FACTORY_BUNDLE", ""), run_url, stage_dir=a.stage, post=a.post,
-                                          own_repo=own))
-            else:
-                _print(gatekeeper.complete(api, a.pr, run_url, own_repo=own))
         elif a.cmd == "verify":
             ev = verify.run(os.path.abspath(a.worktree), a.base, at_base_mode=a.at_base, full=a.full)
             print(verify.tests_section(ev))
