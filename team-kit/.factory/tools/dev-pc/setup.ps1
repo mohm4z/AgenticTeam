@@ -47,17 +47,39 @@ function Test-Tool([string]$Cmd) {
     return $true
 }
 
-function Install-Winget([string]$Id, [string]$Version) {
+# winget's first run asks to accept its source agreements: with nobody able to answer (a captured stream, a script) it waits
+# for ever. Every install accepts them on the command line and runs without a prompt.
+function Get-WingetArgs([string]$Id, [string]$Version) {
+    $a = @('install', '--exact', '--id', $Id)
+    if ($Version) { $a += @('--version', $Version) }
+    return ($a + @('--accept-source-agreements', '--accept-package-agreements', '--disable-interactivity', '--silent'))
+}
+
+# Installs one package and leaves winget's exit code in $script:wingetCode (-1: no winget). It returns nothing: its caller
+# never captures winget's stream, so the developer sees winget's own progress, and a question, if one ever came, would show.
+function Install-Winget([string]$Id, [string]$Version, [string]$Name) {
+    $script:wingetCode = -1
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Write-Output "     winget is missing: install «App Installer» from the Microsoft Store, then run this script again."
-        return $false
+        Write-Host "     winget is missing: install «App Installer» from the Microsoft Store, then run this script again."
+        return
     }
-    $wingetArgs = @('install', '--exact', '--id', $Id)
-    if ($Version) { $wingetArgs += @('--version', $Version) }
-    Write-Output ("     winget install --exact --id {0}{1}" -f $Id, $(if ($Version) { " --version $Version" } else { '' }))
-    & winget @wingetArgs
+    $wingetArgs = Get-WingetArgs $Id $Version
+    Write-Host (("     ... installing {0} ({1}): this can take a few minutes. A Windows permission window (UAC) may open " +
+                 "behind other windows: press Yes.") -f $Name, $Id)
+    Write-Host ("     winget " + ($wingetArgs -join ' '))
+    & winget @wingetArgs | Out-Host
+    $script:wingetCode = $LASTEXITCODE
     Update-SessionPath
-    return ($LASTEXITCODE -eq 0)
+}
+
+# The ✗ line of a failed install: winget's exit code and the one command to run by hand.
+function Get-WingetFailure([string]$Id, [string]$Name) {
+    $command = "winget " + ((Get-WingetArgs $Id $null) -join ' ')
+    if ($script:wingetCode -eq -1) { return "not installed: winget is missing (install «App Installer» from the Microsoft Store), then this script again" }
+    if ($script:wingetCode -ne 0) {
+        return ("not installed: winget exit {0} (0x{1:X8}); run «{2}» in PowerShell and read its message, then this script again" -f $script:wingetCode, $script:wingetCode, $command)
+    }
+    return "installed, but $Name is not on PATH yet: open a new PowerShell window and run this script again"
 }
 
 # factory.json names the solution (verify.build) and the client (client.root).
@@ -121,16 +143,17 @@ foreach ($t in $Manifest.tools) {
     if ($Check) { Show-Item $No $name $missing; continue }
     $want = $t.required -or (Ask ("Install the optional {0}, for {1}?" -f $name, $t.for))
     if (-not $want) { Show-Item $Ok $name "optional, not wanted on this PC"; continue }
-    $ready = (Install-Winget $t.winget $null) -and (Test-Tool $name)
+    Install-Winget $t.winget $null $name
+    $ready = ($script:wingetCode -eq 0) -and (Test-Tool $name)
     if ($ready -and $name -eq 'dotnet') { $ready = [bool](Get-ResolvedSdk) }
     if ($ready) { Show-Item $Ok $name "installed: $what" }
-    else { Show-Item $No $name ("not installed: run «winget install --exact --id {0}», then this script again" -f $t.winget) }
+    else { Show-Item $No $name (Get-WingetFailure $t.winget $name) }
 }
 
 # ---- 2. Claude Code: the native installer, then the developer's own sign-in.
 # doctor: claude
 if (-not (Test-Tool 'claude') -and -not $Check) {
-    Write-Output "     Installing Claude Code with its native installer (https://claude.ai/install.ps1)"
+    Write-Host "     ... installing Claude Code with its native installer (https://claude.ai/install.ps1): this can take a few minutes"
     Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
     Update-SessionPath
     $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
@@ -177,7 +200,8 @@ foreach ($t in $Manifest.dotnetTools) {
     if (-not $t.required -and -not (Ask ("Install the optional {0}, for {1}?" -f $t.id, $t.for))) {
         Show-Item $Ok $t.id 'optional, not wanted on this PC'; continue
     }
-    & dotnet tool install -g $t.id
+    Write-Host ("     ... installing {0}: this can take a minute" -f $t.id)
+    & dotnet tool install -g $t.id | Out-Host
     if ($LASTEXITCODE -eq 0) { Show-Item $Ok $t.id 'installed' } else { Show-Item $No $t.id "not installed: dotnet tool install -g $($t.id)" }
 }
 $npmList = ''
@@ -188,7 +212,8 @@ foreach ($t in $Manifest.npmGlobals) {
     if (-not $t.required -and -not (Ask ("Install the optional {0}, for {1}?" -f $t.id, $t.for))) {
         Show-Item $Ok $t.id 'optional, not wanted on this PC'; continue
     }
-    & npm install -g $t.id
+    Write-Host ("     ... installing {0}: this can take a minute" -f $t.id)
+    & npm install -g $t.id | Out-Host
     if ($LASTEXITCODE -eq 0) { Show-Item $Ok $t.id 'installed' } else { Show-Item $No $t.id "not installed: npm install -g $($t.id)" }
 }
 
@@ -342,7 +367,8 @@ if (-not $solution) { Show-Item $Skip 'dotnet restore' 'factory.json names no so
 elseif ($Check) { Show-Item $Skip 'dotnet restore' "not run in check mode ($solution)" }
 elseif (-not (Test-Tool 'dotnet')) { Show-Item $No 'dotnet restore' '.NET SDK is missing (item above)' }
 else {
-    Push-Location $Root; & dotnet restore $solution; $code = $LASTEXITCODE; Pop-Location
+    Write-Host ("     ... restoring {0}: this can take a few minutes on a new PC" -f $solution)
+    Push-Location $Root; & dotnet restore $solution | Out-Host; $code = $LASTEXITCODE; Pop-Location
     if ($code -eq 0) { Show-Item $Ok 'dotnet restore' $solution } else { Show-Item $No 'dotnet restore' "failed: run «dotnet restore $solution» in $Root and read its error" }
 }
 $client = $null
@@ -351,7 +377,8 @@ if (-not $client -or -not (Test-Path (Join-Path $client 'package-lock.json'))) {
 elseif ($Check) { Show-Item $Skip 'npm ci' "not run in check mode ($client)" }
 elseif (-not (Test-Tool 'npm')) { Show-Item $No 'npm ci' 'Node is missing (item above)' }
 else {
-    Push-Location $client; & npm ci; $code = $LASTEXITCODE; Pop-Location
+    Write-Host ("     ... installing the client's packages (npm ci in {0}): this can take a few minutes" -f $client)
+    Push-Location $client; & npm ci | Out-Host; $code = $LASTEXITCODE; Pop-Location
     if ($code -eq 0) { Show-Item $Ok 'npm ci' $client } else { Show-Item $No 'npm ci' "failed: run «npm ci» in $client and read its error" }
 }
 

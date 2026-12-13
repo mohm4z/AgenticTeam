@@ -186,6 +186,38 @@ class SetupScript(unittest.TestCase):
             self.skipTest("no PowerShell on this PC")
         return ps
 
+    def run_functions(self, body):
+        """The script's own functions, taken from its syntax tree, then <body>; a stand-in winget answers instead of the real one."""
+        ps = self.powershell()
+        script = ("$e=$null; $ast=[System.Management.Automation.Language.Parser]::ParseFile('%s',[ref]$null,[ref]$e); "
+                  "$ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false) | "
+                  "ForEach-Object { . ([scriptblock]::Create($_.Extent.Text)) }; "
+                  "function Update-SessionPath { }; "
+                  "function winget { $global:asked = $args; Write-Output 'stand-in winget progress'; $global:LASTEXITCODE = 7 }; "
+                  % SETUP.replace("'", "''")) + body
+        return subprocess.run([ps, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=120)
+
+    def test_winget_never_waits_on_a_hidden_prompt(self):
+        # dev1: winget's first-run «accept the source agreements?» went into a captured stream, and winget waited for ever
+        r = self.run_functions("(Get-WingetArgs 'Python.Python.3.13' $null) -join ' '")
+        self.assertEqual(r.stdout.strip(), "install --exact --id Python.Python.3.13 --accept-source-agreements "
+                                           "--accept-package-agreements --disable-interactivity --silent", r.stderr)
+
+    def test_the_install_is_never_captured_and_a_failure_names_its_exit_code(self):
+        r = self.run_functions("$got = Install-Winget 'Python.Python.3.13' $null 'python'; "
+                               "Write-Output ('captured=' + @($got).Count + ' code=' + $script:wingetCode); "
+                               "Write-Output ('asked=' + ($global:asked -join ' ')); Get-WingetFailure 'Python.Python.3.13' 'python'")
+        out = r.stdout
+        self.assertIn("captured=0 code=7", out, r.stderr)           # nothing of winget's stream lands in a variable
+        self.assertIn("stand-in winget progress", out)               # it reaches the developer's screen instead
+        self.assertIn("--accept-source-agreements", out)
+        self.assertIn("UAC", out)                                    # said before the long step
+        self.assertIn("winget exit 7", out)
+        self.assertIn("winget install --exact --id Python.Python.3.13 --accept-source-agreements", out)
+        text = self.script().decode("utf-8-sig")
+        self.assertNotRegex(text, r"=\s*\(?\s*Install-Winget")      # no caller captures it
+
     def test_it_parses_without_errors(self):
         ps = self.powershell()
         r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-Command",
