@@ -14,10 +14,10 @@ escalated to the lead. The release pull requests into the main branches are neve
 
 ## The auto loop: one task PR
 
-1. **`factory review-pr <pr> --pc <lead pc>`.** It refuses a PR that is not a task's (into a main branch, or not into the
+1. **`factory review-pr <pr>`.** It refuses a PR that is not a task's (into a main branch, or not into the
    integration branch). It reads the PR, its one task's acceptance and the story's acceptance, opens a worktree at the PR's
    head, runs the Codex hunt over the PR's diff (`SEAT hunt …`), and checks what only the lead decides. It writes
-   `packet.json` in `<lead pc>/.factory/reviews/<pr>/`: the files, the worktree, the hunt's answer file, the acceptance, the
+   `packet.json` in `<clone>-work/<this PC>/.factory/reviews/<pr>/`: the files, the worktree, the hunt's answer file, the acceptance, the
    escalations found so far. Nothing in Azure changes. This is the first time anyone sees the task's work: no plan came before.
 2. **Your review** in the packet's worktree, the diff against the acceptance, line by line:
    - every `AC-n` the task covers has a test that proves it, and the PR's evidence shows those tests ran and passed;
@@ -39,7 +39,7 @@ escalated to the lead. The release pull requests into the main branches are neve
    null | "back" | "bug" | "task"}`. A confirmed finding needs an outcome: **back** to the developer when the task is not done
    as asked; a **bug** (with a Severity) or a **task** for what can land later, assigned to the developer and linked to the PR.
    Never fix the developer's code yourself.
-5. **`factory review-pr <pr> --pc <lead pc> --apply`** acts on it, in this order:
+5. **`factory review-pr <pr> --apply`** acts on it, in this order:
    - **escalated** — a change beyond the task touching schema, API contract, permissions or exposure; a protected path; a
      conflict between tasks (another open PR into the same branch changes the same file, or the merge conflicts); a
      disagreement still disputed after the argue rounds. The PR is left open with a comment saying why: the lead decides it.
@@ -54,7 +54,7 @@ escalated to the lead. The release pull requests into the main branches are neve
 
 ## The lead's day
 
-`factory review-pr --summary --pc <lead pc> [--since <YYYY-MM-DD>]` prints what was merged, returned, held and escalated,
+`factory review-pr --summary [--since <YYYY-MM-DD>]` prints what was merged, returned, held and escalated,
 one line of why each. An escalated PR is the lead's: the lead merges it by hand with `factory merge <pr>` once it is ruled on,
 or sends it back with `factory activate` and `factory note`.
 
@@ -65,8 +65,8 @@ request per main branch, never completed by a command. The lead reviews and appr
 
 ## Several tasks together: the gate
 
-To check tasks together before merging their pull requests: `factory gate <name> --pc <pc> --repo <repo> --base origin/<integration>`
-cuts a gate worktree; `factory gate-merge <name> --pc <pc> --ref origin/<task branch>` merges one at a time (the commit
+To check tasks together before merging their pull requests: `factory gate <name> --repo <repo> --base origin/<integration>`
+cuts a gate worktree; `factory gate-merge <name> --ref origin/<task branch>` merges one at a time (the commit
 before each is recorded in `<name>.json`); then CHECK once in the gate. To bring the main branch
 into the integration branch: a pull request from it, completed with «Basic merge (no fast-forward)»; on a conflict,
 `factory sync --worktree <wt>` on a branch made from the integration branch, then that branch's pull request

@@ -101,9 +101,10 @@ class NoPythonHooks(unittest.TestCase):
         cmd, empty = self.hook("PreToolUse"), self.no_python()
         for tail, tool, expected in (("", "Bash", 0), (" -Check", "PowerShell", 0), (" && echo x", "Bash", 2),
                                      ("; rm -rf .", "Bash", 2), (None, "Bash", 2), ("", "Write", 2),
-                                     (" -Check -PcName dev1", "Bash", 0), (" -PcName lead -Install codex,gh", "PowerShell", 0),
-                                     (" -PcName dev1; rm -rf .", "Bash", 2), (" -PcName ../x", "Bash", 2),
-                                     (" -PcName $(whoami)", "Bash", 2), (" -WorkFolder C:\\", "Bash", 2)):
+                                     (" -Check -Install codex", "Bash", 0), (" -Install codex,gh", "PowerShell", 0),
+                                     (" -Install codex; rm -rf .", "Bash", 2), (" -Install ../x", "Bash", 2),
+                                     (" -Install $(whoami)", "Bash", 2), (" -WorkFolder C:\\", "Bash", 2),
+                                     (" -PcName dev1", "Bash", 2)):     # never a free path or a name: -PcName is gone
             with self.subTest(tail=tail, tool=tool):
                 call = (lambda setup, tail=tail, tool=tool: self.tool_call(
                     setup + tail if tail is not None else "winget install --exact --id Python.Python.3.13", tool))
@@ -175,21 +176,21 @@ class PcSetupSkill(unittest.TestCase):
     def test_claude_runs_the_setup_and_the_person_does_only_what_a_person_can(self):
         # the lead's ruling: never a script for the developer to press and answer y/N
         body = self.skill().split("---", 2)[2]
-        for needed in ("-Install", "-WorkFolder", "asked:", "setup mode", "UAC", "messages are now checked", "الجهاز جاهز",
+        for needed in ("-Install", "asked:", "setup mode", "UAC", "messages are now checked", "الجهاز جاهز",
                        "600000", "You run"):
             with self.subTest(needed=needed):
                 self.assertIn(needed, body)
         self.assertNotIn("copy it into PowerShell", body)
 
-    def test_the_pc_name_is_the_first_plain_question_and_the_move_is_proposed_in_one_line(self):
-        # dev1: «which folder do you consider the work folder?» confused the lead, and the recommended answer made a PC
-        # named after a projects folder
+    def test_nothing_is_asked_about_the_pc_or_a_folder(self):
+        # the lead's ruling: the person is the token's Azure identity, the PC the computer's own name, the clone stays put
         body = self.skill().split("---", 2)[2]
-        for needed in ("ما اسم هذا الجهاز؟", "-PcName", "dev1", "سأنقل المشروع من", "git clone"):
+        for gone in ("ما اسم هذا الجهاز؟", "-PcName", "-WorkFolder", "سأنقل المشروع من", "work folder", "<pc>"):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, body)
+        for needed in ("this PC:", "COMPUTERNAME", "never asked", "token"):
             with self.subTest(needed=needed):
                 self.assertIn(needed, body)
-        self.assertLess(body.index("ما اسم هذا الجهاز؟"), body.index("Do what the script can do"))
-        self.assertNotIn("ask where the developer keeps the work", body)
 
 
 class ProjectSetupSkill(unittest.TestCase):
@@ -300,50 +301,28 @@ class SetupScript(unittest.TestCase):
         text = self.script().decode("utf-8-sig")
         self.assertNotRegex(text, r"=\s*\(?\s*Install-Winget")      # no caller captures it
 
-    def layout(self, root, pcs="", pc=""):
-        r = self.run_functions("$l = Get-PcLayout '%s' '%s' '%s'; Write-Output ('ok=' + $l.Ok); Write-Output ('pc=' + $l.Pc); "
-                               "Write-Output ('work=' + $l.Work); Write-Output ('target=' + $l.Target); Write-Output ('line=' + $l.Line)"
-                               % (root, pcs, pc))
-        got = dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
-        self.assertIn("ok", got, r.stderr)
-        return got
+    def test_this_pc_is_the_computers_name_and_factory_pc_overrides(self):
+        r = self.run_functions("$env:FACTORY_PC = ''; $env:COMPUTERNAME = 'DESKTOP-S6UB0I5'; Get-ThisPc; "
+                               "$env:FACTORY_PC = 'lead-laptop'; Get-ThisPc")
+        self.assertEqual(r.stdout.split(), ["DESKTOP-S6UB0I5", "lead-laptop"], r.stderr)
 
-    def test_a_folder_that_is_no_pc_name_is_never_made_one(self):
-        # dev1: the clone sat at E:\ZatProjects\TestTeamWork and the setup recommended «PC name ZatProjects, work folder E:\»
-        for root in (r"E:\ZatProjects\TestTeamWork", r"E:\TestTeamWork", r"C:\Users\dev\source\repos\TestTeamWork"):
-            with self.subTest(root=root):
-                got = self.layout(root)
-                self.assertEqual(got["ok"], "False")
-                self.assertEqual(got["pc"], "")
-                self.assertIn("-PcName", got["line"])                     # the name is asked, never guessed
-                self.assertIn("dev1", got["line"])                        # with an example
+    def test_the_work_folder_is_beside_the_clone_unless_overridden(self):
+        r = self.run_functions(r"Get-WorkFolder 'E:\ZatProjects\TestTeamWork' ''; Get-WorkFolder 'E:\TestTeamWork\' ''; "
+                               r"Get-WorkFolder 'E:\TestTeamWork' 'D:\lanes\'")
+        self.assertEqual(r.stdout.split(), [r"E:\ZatProjects\TestTeamWork-work", r"E:\TestTeamWork-work", r"D:\lanes"], r.stderr)
 
-    def test_the_pc_name_given_derives_the_move_in_one_line(self):
-        got = self.layout(r"E:\ZatProjects\TestTeamWork", pc="dev1")
-        self.assertEqual((got["ok"], got["pc"], got["work"]), ("False", "dev1", r"E:\ZatProjects"))
-        self.assertEqual(got["target"], r"E:\ZatProjects\dev1\TestTeamWork")
-        self.assertIn(r"E:\ZatProjects\TestTeamWork", got["line"])
-        self.assertIn(r"E:\ZatProjects\dev1\TestTeamWork", got["line"])
-        got = self.layout(r"E:\TestTeamWork", pc="dev1")                 # a drive root is a work folder, never a PC
-        self.assertEqual(got["target"], r"E:\dev1\TestTeamWork")
+    def test_the_pc_line_names_the_pc_and_the_person_or_how_to_get_the_person(self):
+        r = self.run_functions("Get-PcLine 'DESKTOP-S6UB0I5' 'Dev One'")
+        self.assertEqual(r.stdout.strip(), "this PC: DESKTOP-S6UB0I5; you: Dev One", r.stderr)
+        r = self.run_functions("Get-PcLine 'DESKTOP-S6UB0I5' ''")
+        self.assertIn("this PC: DESKTOP-S6UB0I5; you: ", r.stdout)
+        self.assertIn("token file", r.stdout)
 
-    def test_a_clone_already_in_place_is_ready(self):
-        for pcs, pc in ((r"D:\work", ""), (r"D:\work", "dev1"), ("", "DEV1")):
-            with self.subTest(pcs=pcs, pc=pc):
-                got = self.layout(r"D:\work\dev1\Shop", pcs, pc)
-                self.assertEqual((got["ok"], got["pc"].lower(), got["work"]), ("True", "dev1", r"D:\work"))
-        got = self.layout(r"D:\work\dev1\Shop")                        # nothing set, no answer: the folder is only a guess
-        self.assertEqual(got["ok"], "False")
-        self.assertIn("«dev1»", got["line"])
-        got = self.layout(r"D:\work\dev1\Shop", r"F:\other", "dev1")     # FACTORY_PCS names another folder
-        self.assertEqual(got["ok"], "False")
-        self.assertEqual(got["target"], r"F:\other\dev1\Shop")
-
-    def test_a_pc_name_that_is_no_name_is_refused(self):
-        got = self.layout(r"E:\ZatProjects\TestTeamWork", pc=r"E:\ZatProjects")
-        self.assertEqual(got["ok"], "False")
-        self.assertEqual(got["target"], "")
-        self.assertIn("dev1", got["line"])
+    def test_no_layout_is_left(self):
+        text = self.script().decode("utf-8-sig")
+        for gone in ("Get-PcLayout", "Test-PcName", "PcName", "<work folder>\\<pc>"):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, text)
 
     def test_it_parses_without_errors(self):
         ps = self.powershell()
@@ -359,7 +338,7 @@ class SetupScript(unittest.TestCase):
             tools = [t["cmd"] for t in json.load(f)["tools"]]
         home = tempfile.mkdtemp(prefix="factory-setup-")
         self.addCleanup(shutil.rmtree, home, True)
-        env = dict(os.environ, FACTORY_PCS="", FACTORY_ENV="")
+        env = dict(os.environ, FACTORY_PCS="", FACTORY_PC="", FACTORY_ENV=os.path.join(home, "no-token.env"))   # no Azure call
         r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", SETUP, "-Check"],
                            capture_output=True, timeout=300, env=env, stdin=subprocess.DEVNULL)
         out = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
@@ -369,6 +348,7 @@ class SetupScript(unittest.TestCase):
                 self.assertIn("[%s]" % cmd, out)
         self.assertIn("check only", out)
         self.assertRegex(out, r"(?m)^\s*1\. [✓✗]")               # a numbered checklist
+        self.assertRegex(out, r"✓ \[pc name\] this PC: %s; you: " % os.environ.get("COMPUTERNAME", ""))   # this clone, anywhere
 
 
 def _user_env(name):
@@ -391,12 +371,12 @@ def _installed_sdks():
 @unittest.skipUnless(sys.platform == "win32", "setup.ps1 is for Windows PCs")
 @unittest.skipIf(_user_env("FACTORY_ENV") or _user_env("FACTORY_PCS"), "this PC sets FACTORY_ENV or FACTORY_PCS for the user")
 class SetupInAClone(unittest.TestCase):
-    """-Check in a made-up clone at <work folder>\pc1\repo: the script finds what dotnet, doctor and the layout find."""
+    """-Check in a made-up clone anywhere: the script finds what dotnet and doctor find, and asks no layout."""
 
     def clone(self, pin, build="backend/Shop.sln"):
         top = tempfile.mkdtemp(prefix="factory-pc-")
         self.addCleanup(shutil.rmtree, top, True)
-        repo = os.path.join(top, "pcs", "pc1", "repo")
+        repo = os.path.join(top, "anywhere", "repo")
         devpc = os.path.join(repo, ".factory", "tools", "dev-pc")
         os.makedirs(devpc)
         os.makedirs(os.path.join(repo, ".factory", "tools", "factory"))
@@ -413,7 +393,7 @@ class SetupInAClone(unittest.TestCase):
 
     def check(self, script, **env):
         ps = shutil.which("powershell") or shutil.which("pwsh")
-        full = dict(os.environ, FACTORY_PCS="", FACTORY_ENV="")
+        full = dict(os.environ, FACTORY_PCS="", FACTORY_PC="", FACTORY_ENV="")
         full.update(env)
         r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Check"],
                            capture_output=True, timeout=300, env=full, stdin=subprocess.DEVNULL)
@@ -443,10 +423,10 @@ class SetupInAClone(unittest.TestCase):
         os.makedirs(npm)
         with open(os.path.join(npm, "claude.cmd"), "w") as f:                               # a broken npm install of claude
             f.write("@echo off\r\necho Error: Cannot find module 'cli.js' 1>&2\r\nexit /b 1\r\n")
-        os.makedirs(os.path.join(top, "pcs", ".secrets"))
-        with open(os.path.join(top, "pcs", ".secrets", "pilot.env"), "w", encoding="utf-8") as f:
+        os.makedirs(os.path.join(top, "anywhere", ".secrets"))
+        with open(os.path.join(top, "anywhere", ".secrets", "pilot.env"), "w", encoding="utf-8") as f:
             f.write("AZDO_ORG=o\n")
-        out = self.check(script, FACTORY_PCS=os.path.join(top, "pcs"), PATH=npm + os.pathsep + os.environ["PATH"])
+        out = self.check(script, PATH=npm + os.pathsep + os.environ["PATH"])
         self.assertIn("✓", self.line(out, "dotnet"))
         claude = self.line(out, "claude")
         self.assertIn("✗", claude)
@@ -457,15 +437,19 @@ class SetupInAClone(unittest.TestCase):
         self.assertIn("pilot.env", token)
         pc = self.line(out, "pc name")
         self.assertIn("✓", pc)
-        self.assertIn("pc1", pc)
+        self.assertIn("this PC: %s; you: " % os.environ.get("COMPUTERNAME", ""), pc)
+        self.assertIn("✓", self.line(out, "work folder"))
+        self.assertIn(os.path.join(top, "anywhere", "repo-work"), self.line(out, "work folder"))
 
-    def test_a_missing_pin_names_the_sdk_and_an_unknown_layout_is_not_guessed(self):
+    def test_a_missing_pin_names_the_sdk_and_a_clone_anywhere_is_never_a_layout_failure(self):
         _, script = self.clone("99.0.100")
         out = self.check(script)
         dotnet = self.line(out, "dotnet")
         self.assertIn("✗", dotnet)
         self.assertIn("99.0.100 (or a later patch)", dotnet)
-        self.assertIn("✗", self.line(out, "pc name"))
+        pc = self.line(out, "pc name")
+        self.assertIn("✓", pc)                                       # never ✗ for a layout
+        self.assertIn("token file", pc)                              # the person: how to get it
         token = self.line(out, "token file")
         self.assertIn("✗", token)
         self.assertIn("FACTORY_ENV", token)

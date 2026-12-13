@@ -57,12 +57,12 @@ class DoctorTests(unittest.TestCase):
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(envfile, "find", lambda: None):
             self.assertEqual(doctor.check_env_file()[0], doctor.FAIL)
 
-    def test_an_unset_work_folder_warns_and_names_the_folder_used_instead(self):
+    def test_an_unset_work_folder_is_the_one_beside_the_clone(self):
         env = {k: v for k, v in os.environ.items() if k != "FACTORY_PCS"}
         with mock.patch.dict(os.environ, env, clear=True):
             status, text, _ = doctor.check_pcs()
-        self.assertEqual(status, doctor.WARN)
-        self.assertIn(os.path.join(os.getcwd(), "pcs"), text)
+        self.assertEqual(status, doctor.OK)
+        self.assertIn(launcher.PROJECT_ROOT + "-work", text)
 
     def test_a_credential_helper_set_for_the_whole_system_counts(self):
         def run(cmd, **k):

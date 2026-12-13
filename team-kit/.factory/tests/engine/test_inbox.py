@@ -143,12 +143,12 @@ class DeveloperTests(Base):
         out = self.collect(FakeAzure(self.bpath))
         self.assertEqual(out["role"], "developer")
         self.assertEqual([(e["kind"], e["id"]) for e in out["items"]], [("start", mine)])
-        self.assertEqual(out["items"][0]["next"], "factory start %d --pc dev1 --repo C:/src/shop" % mine)
+        self.assertEqual(out["items"][0]["next"], "factory start %d --repo C:/src/shop" % mine)
 
     def test_without_a_repo_the_start_command_names_the_clone_to_fill_in(self):
         mine = self.task("Add the cancel button", state="New")
         out = self.collect(FakeAzure(self.bpath), repo=None)
-        self.assertEqual(out["items"][0]["next"], "factory start %d --pc dev1 --repo <clone>" % mine)
+        self.assertEqual(out["items"][0]["next"], "factory start %d --repo <clone>" % mine)
 
     def test_a_task_waiting_for_an_unlanded_dependency_is_never_startable(self):
         first = self.task("The contract", key="T1", who=OTHER, state="Active")
@@ -177,7 +177,7 @@ class DeveloperTests(Base):
         self.assertEqual([(e["kind"], e["id"]) for e in out["items"]], [("returned", back)])
         self.assertIn("The Lead", out["items"][0]["why"])
         self.assertIn("the total is wrong", out["items"][0]["why"])
-        self.assertEqual(out["items"][0]["next"], "factory open %d --pc dev1" % back)
+        self.assertEqual(out["items"][0]["next"], "factory open %d" % back)
 
     def test_my_pr_into_the_sprint_with_review_comments_or_a_vote_is_listed(self):
         prs = [pr(262, votes=[(LEAD, -5)]), pr(263, source="refs/heads/task/3302-y"), pr(264, target="refs/heads/main"),
@@ -190,14 +190,14 @@ class DeveloperTests(Base):
         why = out["items"][0]["why"]
         self.assertIn("1 open review comment", why)
         self.assertIn("The Lead: waiting for the author", why)
-        self.assertEqual(out["items"][0]["next"], "factory open 3301 --pc dev1")
+        self.assertEqual(out["items"][0]["next"], "factory open 3301")
 
     def test_an_approved_pr_tells_the_developer_the_lead_merges_it(self):
         azure = FakeAzure(self.bpath, prs=[pr(270, votes=[(LEAD, 10)])], pr_items={270: [3301]})
         e = self.collect(azure)["items"][0]
         self.assertEqual((e["kind"], e["id"]), ("review", 270))
         self.assertIn("approved", e["why"])
-        self.assertEqual(e["next"], "factory inbox --pc dev1")
+        self.assertEqual(e["next"], "factory inbox")
 
     def test_order_startable_first_then_returned_review_and_waiting(self):
         waits = self.task("Waits", key="T2", depends="T9")
@@ -315,9 +315,11 @@ class SeenTests(Base):
                          [("start", second)])
         self.assertEqual(self.collect(azure, new=True, pcs_root=self.pcs)["items"], [])
 
-    def test_new_needs_the_pc(self):
-        with self.assertRaises(inbox.Refused):
+    def test_new_without_a_pc_keeps_the_seen_list_under_this_computers_name(self):
+        self.task("Add the cancel button")
+        with mock.patch.dict(os.environ, {"FACTORY_PC": "LAPTOP-2"}):
             self.collect(FakeAzure(self.bpath), new=True, pc=None, pcs_root=self.pcs)
+        self.assertTrue(os.path.exists(inbox.seen_path(self.pcs, "LAPTOP-2")))
 
 
 class ShapeTests(Base):
@@ -335,7 +337,7 @@ class ShapeTests(Base):
         text = inbox.render(self.collect(FakeAzure(self.bpath)))
         lines = [l for l in text.splitlines() if str(mine) in l]
         self.assertEqual(len(lines), 1)
-        self.assertTrue(lines[0].endswith("factory start %d --pc dev1 --repo C:/src/shop" % mine))
+        self.assertTrue(lines[0].endswith("factory start %d --repo C:/src/shop" % mine))
         self.assertIn("nothing waits", inbox.render({"role": "developer", "who": "Dev One", "items": []}))
 
 
@@ -374,9 +376,12 @@ class InboxCliTests(Base):
         code, out = self.run_main("--pc", "dev1", "--json", "--new")
         self.assertEqual((code, json.loads(out)), (0, []))
 
-    def test_new_without_a_pc_is_refused(self):
-        code, _ = self.run_main("--json", "--new")
-        self.assertEqual(code, 3)
+    def test_new_without_a_pc_uses_this_pc(self):
+        self.task("Add the cancel button")
+        with mock.patch.dict(os.environ, {"FACTORY_PC": "LAPTOP-2"}):
+            code, _ = self.run_main("--json", "--new")
+        self.assertEqual(code, 0)
+        self.assertTrue(os.path.exists(inbox.seen_path(self.pcs, "LAPTOP-2")))
 
 
 if __name__ == "__main__":

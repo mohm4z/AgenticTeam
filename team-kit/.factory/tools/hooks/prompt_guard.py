@@ -323,8 +323,9 @@ SETUP_NOTICE = ("⚠ هذا الجهاز لم يُجهَّز بعد: الرسا�
 SETUP_CONTEXT = ("This PC is not set up yet (the prompt guard's blocked-words list is missing or empty, or Python is missing), so "
                  "this message was not checked for blocked words (an accepted risk, FACTORY.md «Accepted risk: unchecked "
                  "prompts while a PC is not set up»). Start the pc-setup skill now, before anything else: run the setup "
-                 "script yourself and walk the developer through it one step at a time; if this PC's name is not known yet, ask it "
-                 "first in plain words (for example dev1 or lead), never about a work folder.")
+                 "script yourself and walk the developer through it one step at a time. Ask nothing about this PC's name, the "
+                 "person or a folder: the PC is this computer's own name, the person is the Azure token's, and the clone "
+                 "stays where it is.")
 
 
 class NotSetUp(Exception):

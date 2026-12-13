@@ -101,7 +101,7 @@ class Roster(Base):
         self.assertIn("Work Items", str(e.exception))
 
     def test_the_caller_is_connection_datas_user(self):
-        self.assertEqual(T.whoami(Azure()), {"id": ME, "name": "Dev One"})
+        self.assertEqual(T.whoami(Azure()), {"id": ME, "name": "Dev One", "mail": ""})
 
     def test_on_the_roster_by_id_then_by_name(self):
         roster = T.read_roster(Azure(), "p")
@@ -125,20 +125,6 @@ class Roster(Base):
         self.assertIn("Project settings → Teams", text)
 
 
-class PcName(unittest.TestCase):
-    def test_the_folder_between_the_work_folder_and_the_repository(self):
-        pcs = os.path.join("D:" + os.sep, "work")
-        root = os.path.join(pcs, "pc1", "shop")
-        self.assertEqual(T.pc_name(root, pcs), "pc1")
-        self.assertEqual(T.pc_name(root, pcs + os.sep), "pc1")
-
-    def test_no_name_without_the_layout_or_the_work_folder(self):
-        pcs = os.path.join("D:" + os.sep, "work")
-        self.assertIsNone(T.pc_name(os.path.join(pcs, "shop"), pcs))
-        self.assertIsNone(T.pc_name(os.path.join("E:" + os.sep, "x", "pc1", "shop"), pcs))
-        self.assertIsNone(T.pc_name(os.path.join(pcs, "pc1", "shop"), None))
-
-
 class Registry(Base):
     def test_the_registry_is_made_on_first_use_and_tagged(self):
         self.assertIsNone(T.registry(self.boards, create=False))
@@ -147,7 +133,7 @@ class Registry(Base):
         self.assertEqual(len(ids), 1)
         self.assertIn(T.REGISTRY_TAG, self.boards.get(ids[0])["fields"]["System.Tags"])
         self.assertEqual(self.lines(), [{"pc": "pc1", "name": "Dev One", "date": "2026-12-13", "kit": "abc1234",
-                                         "line": "pc1 — Dev One — ready — 2026-12-13, kit abc1234"}])
+                                         "line": "Dev One — pc1 — ready — 2026-12-13, kit abc1234"}])
 
     def test_a_line_is_updated_in_place_never_added_twice(self):
         T.record(self.boards, "pc1", "Dev One", "2026-12-10", "aaa1111")
@@ -261,7 +247,7 @@ class DoctorTeam(Base):
         status, found, fix = self.check()
         self.assertEqual(status, doctor.WARN)
         self.assertIn("written", found)
-        self.assertEqual(self.lines()[0]["line"], "pc1 — Dev One — ready — 2026-12-13, kit abc1234")
+        self.assertEqual(self.lines()[0]["line"], "Dev One — pc1 — ready — 2026-12-13, kit abc1234")
 
     def test_a_current_line_on_the_roster_is_ok(self):
         self.check()
@@ -281,11 +267,30 @@ class DoctorTeam(Base):
         self.assertIn("FAIL", found)
         self.assertEqual(self.boards.find("Task", T.REGISTRY_TITLE), [])
 
-    def test_no_pc_name_writes_nothing_and_says_why(self):
-        status, found, fix = self.check(pc=None)
+    def test_the_pc_is_this_computers_name_never_asked(self):
+        with mock.patch.dict(os.environ, {"FACTORY_PC": "LAPTOP-2"}):
+            status, found, fix = self.check(pc=None)
         self.assertEqual(status, doctor.WARN)
-        self.assertIn("<pc>", found + (fix or ""))
-        self.assertEqual(self.boards.find("Task", T.REGISTRY_TITLE), [])
+        self.assertIn("written", found)
+        self.assertEqual(self.lines()[0]["line"], "Dev One — LAPTOP-2 — ready — 2026-12-13, kit abc1234")
+
+    def test_this_pcs_old_line_is_rewritten_and_another_pcs_old_line_kept(self):
+        # lines written before the ruling read «<folder pc> — <name>»
+        item = T.registry(self.boards)
+        old = "dev1 — Dev One — ready — 2026-12-01, kit aaa1111\nlead — Dev One — ready — 2026-12-02, kit aaa1111"
+        self.boards.update(item["id"], {"System.Description": old}, item["rev"])
+        self.assertEqual(T.record(self.boards, "DESKTOP-1", "Dev One", "2026-12-13", "abc1234", old_pcs=("dev1",)), "updated")
+        self.assertEqual([l["line"] for l in self.lines()], ["Dev One — DESKTOP-1 — ready — 2026-12-13, kit abc1234",
+                                                             "Dev One — lead — ready — 2026-12-02, kit aaa1111"])
+
+    def test_an_old_line_is_read_by_the_member_it_names(self):
+        item = T.registry(self.boards)
+        self.boards.update(item["id"], {"System.Description": "pc7 — Dev Two — ready — 2026-12-01, kit aaa1111"}, item["rev"])
+        T.record(self.boards, "DESKTOP-1", "Dev One", "2026-12-13", "abc1234")
+        t = T.team_table(T.read_roster(Azure(), "p"), self.lines())
+        self.assertEqual({m["name"]: [p["pc"] for p in m["pcs"]] for m in t["members"]},
+                         {"Dev One": ["DESKTOP-1"], "Dev Two": ["pc7"]})
+        self.assertEqual(t["not_on_roster"], [])
 
     def test_off_the_roster_warns_but_the_pc_is_still_recorded(self):
         self.check()

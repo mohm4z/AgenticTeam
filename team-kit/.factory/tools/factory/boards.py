@@ -92,6 +92,11 @@ class AzureBoards:
             raise Unreadable("the current iteration could not be read: HTTP %s, %d found" % (s, len(values)))
         return values[0]["path"]
 
+    def whoami(self):
+        """The token's person (connectionData), {"id", "name"}: the one who claims, never asked."""
+        from . import team
+        return team.whoami(self.azdo.call)
+
 
 class FakeBoards:
     """A JSON file of items; a lock file makes each read-check-write atomic across processes."""
@@ -127,6 +132,10 @@ class FakeBoards:
         finally:
             os.close(fd)
             os.remove(lock)
+
+    def whoami(self):
+        """The stand-in's answer to «who is calling»: the file's "me", or None when it names nobody."""
+        return self._locked(lambda: self._load().get("me"))
 
     def get(self, item_id):
         if os.environ.get("FACTORY_FAKE_UNREADABLE") == "1":

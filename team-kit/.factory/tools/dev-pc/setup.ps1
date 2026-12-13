@@ -2,14 +2,14 @@
 #   powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1          set up what is missing
 #   powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1 -Check   report only: changes nothing, asks nothing
 # Claude runs it for the developer (the pc-setup skill), with no keyboard: each question is then printed as an «asked:» line
-# and answered on the next run, -Install <key>[,<key>…] for a yes (the key the line names), -PcName <name> for this PC's
-# name (asked first, e.g. dev1 or lead: the clone belongs at <work folder>\<pc>\<repository>), -WorkFolder <folder> to
-# choose the work folder instead of the one derived.
+# and answered on the next run, -Install <key>[,<key>…] for a yes (the key the line names). Nothing else is asked: the person
+# is the token's Azure identity, the PC is this computer's own name (FACTORY_PC overrides it), and the clone stays where it is.
+# Lanes and sessions go beside the clone, <clone>-work; -WorkFolder <folder> (or FACTORY_PCS) is an override nobody is asked for.
 # Each item is done by the script, or printed as the exact step for the developer and checked again on the next run.
 # The list is dev-pc.manifest.json (tools, dotnetTools, npmGlobals, userSettings), the same file `factory doctor` reads; each of
 # doctor's checks is named below («# doctor: <check>»), done here or doctor's alone. It never reads or prints the token.
 [CmdletBinding()]
-param([switch]$Check, [string[]]$Install = @(), [string]$WorkFolder, [string]$PcName)
+param([switch]$Check, [string[]]$Install = @(), [string]$WorkFolder)
 
 $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
@@ -239,58 +239,40 @@ if (Test-Tool 'git') {
     else { & git config --global credential.helper manager; Show-Item $Ok 'git credential.helper' 'set to manager (Git Credential Manager)' }
 } else { Show-Item $No 'git config' 'Git is missing (item above)' }
 
-# ---- 5. The work folder and the PC name: the clone lives at <work folder>\<pc>\<repository>.
-# The PC's name is the developer's answer (dev1, lead), never a folder's: a drive root or a projects folder above the clone is
-# no PC name, so the layout is then «not set up yet» and the name is asked first.
-function Test-PcName([string]$Name) {
-    return ($Name -match '^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$') -and
-           ($Name -notmatch '(?i)project|repo|source|src|work|code|git|clone|desktop|document|download|users|home')
+# ---- 5. The work folder: lanes and sessions go beside the clone, wherever it is (tools/factory/identity.py derives the same).
+# FACTORY_PCS, or -WorkFolder which sets it, is an override; nothing asks for it and no folder layout is required.
+function Get-WorkFolder([string]$Root, [string]$Pcs) {
+    if ($Pcs) { return $Pcs.TrimEnd('\') }
+    return ($Root.TrimEnd('\') + '-work')
 }
 
-function Get-PcLayout([string]$Root, [string]$Pcs, [string]$PcName) {
-    $repo = Split-Path -Leaf $Root
-    $above = Split-Path -Parent $Root
-    $aboveLeaf = Split-Path -Leaf $above
-    $isDrive = $above -match '^[A-Za-z]:\\?$'
-    $aboveParent = $(if ($isDrive) { '' } else { (Split-Path -Parent $above).TrimEnd('\') })
-    $pcsT = $(if ($Pcs) { $Pcs.TrimEnd('\') } else { '' })
-    $out = [pscustomobject]@{ Ok = $false; Pc = ''; Work = ''; Target = ''; Line = '' }
-    $ask = "this PC's name is not known yet: ask it (for example dev1 or lead), then run this script again with -PcName <name>"
-    if ($PcName -and -not (Test-PcName $PcName)) {
-        $out.Line = "«$PcName» is no PC name: a short name such as dev1 or lead, letters, digits, - or _. $ask"
-        return $out
-    }
-    $inPlace = (-not $isDrive) -and (Test-PcName $aboveLeaf) -and ((-not $PcName) -or ($aboveLeaf -ieq $PcName))
-    if ($inPlace -and (($pcsT -ieq $aboveParent) -or ((-not $pcsT) -and $PcName))) {
-        $out.Ok = $true; $out.Pc = $aboveLeaf; $out.Work = $aboveParent; $out.Target = $Root
-        $out.Line = "$aboveLeaf (give it as --pc $aboveLeaf)"
-        return $out
-    }
-    $pc = $PcName
-    if (-not $pc) {
-        $out.Line = $ask + $(if (Test-PcName $aboveLeaf) { " (the folder above this clone is «$aboveLeaf»: if that is this PC's name, give it)" } else { '' })
-        return $out
-    }
-    $work = $(if ($pcsT) { $pcsT } elseif ($isDrive) { $above.TrimEnd('\') } elseif (Test-PcName $aboveLeaf) { $aboveParent } else { $above.TrimEnd('\') })
-    $out.Pc = $pc; $out.Work = $work; $out.Target = Join-Path (Join-Path $work $pc) $repo
-    $out.Line = "this clone is at $Root; for the PC $pc it belongs at $($out.Target): move it there (clone it again there), then run this script from it"
-    return $out
+# This PC's name: FACTORY_PC (an override), else the computer's own name. Never asked.
+function Get-ThisPc {
+    if ($env:FACTORY_PC -and $env:FACTORY_PC.Trim()) { return $env:FACTORY_PC.Trim() }
+    if ($env:COMPUTERNAME) { return $env:COMPUTERNAME }
+    return [System.Net.Dns]::GetHostName().Split('.')[0]
+}
+
+# The «pc name» line: this PC and the person the token names, or how to get the person.
+function Get-PcLine([string]$Pc, [string]$You) {
+    if ($You) { return "this PC: $Pc; you: $You" }
+    return ("this PC: $Pc; you: not known yet: your name comes from your Azure token, so finish the «token file» item, " +
+            "then run this script again")
 }
 
 # doctor: work folder
 $pcs = $env:FACTORY_PCS
 if (-not $pcs) { $pcs = [Environment]::GetEnvironmentVariable('FACTORY_PCS', 'User') }
-if ($WorkFolder) { $pcs = $WorkFolder }
-$layout = Get-PcLayout $Root $pcs $PcName
-if (-not $Check -and $layout.Work -and $layout.Work -ne [Environment]::GetEnvironmentVariable('FACTORY_PCS', 'User')) {
-    [Environment]::SetEnvironmentVariable('FACTORY_PCS', $layout.Work, 'User')
-    $env:FACTORY_PCS = $layout.Work
+if ($WorkFolder -and -not $Check) {
+    New-Item -ItemType Directory -Force -Path $WorkFolder | Out-Null
+    [Environment]::SetEnvironmentVariable('FACTORY_PCS', $WorkFolder.TrimEnd('\'), 'User')
+    $env:FACTORY_PCS = $WorkFolder.TrimEnd('\')
+    $pcs = $env:FACTORY_PCS
 }
-$shownPcs = $(if ($Check) { $pcs } else { $layout.Work })
-if (-not $shownPcs) { Show-Item $No 'FACTORY_PCS' "not set: it follows from this PC's name (asked first)" }
-elseif (-not (Test-Path $shownPcs)) { Show-Item $No 'FACTORY_PCS' "names a missing folder: $shownPcs" }
-else { Show-Item $Ok 'FACTORY_PCS' $shownPcs }
-if ($layout.Ok) { Show-Item $Ok 'pc name' $layout.Line } else { Show-Item $No 'pc name' $layout.Line }
+$work = Get-WorkFolder $Root $pcs
+if ($pcs -and -not (Test-Path $work)) { Show-Item $No 'work folder' "FACTORY_PCS names a missing folder: $work (create it, or remove FACTORY_PCS so lanes go beside the clone)" }
+elseif ($pcs) { Show-Item $Ok 'work folder' "$work (FACTORY_PCS): lanes and sessions go there" }
+else { Show-Item $Ok 'work folder' "$work, beside the clone: lanes and sessions go there (made on first use)" }
 
 # ---- 6. The factory command on PATH (the user's own PATH, read and written whole: never cut at 1024 characters).
 $bin = Join-Path $Kit 'tools\bin'
@@ -348,6 +330,19 @@ if ($Check -and $foundBy -eq 'new') { }   # said above
 elseif (-not (Test-Path $envFile)) { Show-Item $No 'token file' "missing: $envFile with AZDO_ORG, AZDO_PROJECT, AZDO_PAT (scopes: Work Items and Code, Read & write)" }
 elseif ($foundBy -eq 'search') { Show-Item $Ok 'token file' "$envFile, found the way factory doctor finds it (FACTORY_ENV is not set: run this script without -Check to set it)" }
 else { Show-Item $Ok 'token file' "$envFile (factory doctor checks its keys; the token is never shown)" }
+
+# This PC and its person: the person is read by the factory's own command (the token stays in its file, never read here),
+# only when Python answers and the token file exists. Never ✗: no layout is checked.
+$you = ''
+if ((Test-Path $envFile) -and (Test-Tool 'python') -and (Test-Path (Join-Path $Kit 'tools\factory\__main__.py'))) {
+    $keep = $env:PYTHONPATH; $keepEnv = $env:FACTORY_ENV
+    try {
+        $env:PYTHONPATH = Join-Path $Kit 'tools'; $env:FACTORY_ENV = $envFile
+        $who = (& python -B -m factory whoami 2>$null) -join "`n"
+        if ($LASTEXITCODE -eq 0 -and $who) { $you = "$(($who | ConvertFrom-Json).you)" }
+    } catch { $you = '' } finally { $env:PYTHONPATH = $keep; $env:FACTORY_ENV = $keepEnv }
+}
+Show-Item $Ok 'pc name' (Get-PcLine (Get-ThisPc) $you)
 
 # ---- 8. The prompt guard's blocked words: until the list holds one word, the PC is in setup mode and messages are not
 # checked (the lead's accepted risk, FACTORY.md). Words are never printed.

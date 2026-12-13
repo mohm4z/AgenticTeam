@@ -5,9 +5,9 @@ description: "Resume a task after a stop, a failure or the PC going off: read th
 
 # resume — start again where the task stopped
 
-The task's journal is `<pc>\.factory\journal\<item>.jsonl` on the PC, outside the worktree; it outlives sessions and claims.
+The task's journal is `<clone>-work\<this PC>\.factory\journal\<item>.jsonl` on the PC, outside the worktree; it outlives sessions and claims.
 
-1. `factory journal` in the task's session (or `factory journal <item> --pc <pc>` from a terminal) prints what is done, the
+1. `factory journal` in the task's session (or `factory journal <item>` from a terminal) prints what is done, the
    fix rounds used and left, every reviewer seat, the stops, and `next`: the first stage with no `done` line. A small task
    (the tag `small`) skips argue, hunt and refute.
 2. Start at `next`. A stage with a `done` line is never run again in this run; a new run is a new session, never a

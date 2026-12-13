@@ -12,15 +12,15 @@ description: "A developer takes one Azure Boards task from claim to an open pull
 
 ## How
 
-0. **No id given** («bring me my tasks», «هات التاسكات اللي عليّ»): run `factory inbox --pc <my pc name> --repo <my clone>` and
+0. **No id given** («bring me my tasks», «هات التاسكات اللي عليّ»): run `factory inbox --repo <my clone>` and
    show its list as it is: tasks to start, tasks the lead sent back with a note, your pull requests with review comments or a
    vote, tasks that wait for another task to land. A task that waits is never started: say what it waits for. Then take the
    first `start` line: its command is step 1, then `factory open`, then steps 2–7 (a `returned` or `review` line is step 9 on that
    task). Nothing listed: say so and stop.
-1. **Start.** `factory start <id> --pc <my pc name> --repo <my clone>` (fetch first: `git -C <my clone> fetch origin`).
+1. **Start.** `factory start <id> --repo <my clone>` (fetch first: `git -C <my clone> fetch origin`).
    It claims the task and prepares a worktree on `<kind>/<id>-<slug>` (`task/`, `bug/`, `story/`, `enhancement/`) from the
    sprint's branch `origin/sprint/NN`, its PR's target, with its binding. Refused while a task it
-   waits for has not landed: say which, and stop. Then `factory open <id> --pc <my pc name>` runs Claude in that worktree, bound to
+   waits for has not landed: say which, and stop. Then `factory open <id>` runs Claude in that worktree, bound to
    the task: the guard holds it to the task's paths and refuses a person's commands. Steps 2–7 run in that session.
 2. **Read the task.** Its acceptance and paths (Boards), and the parent item's spec (its acceptance field): the `AC-n` this task
    covers are the definition of done. Read the code the paths name before writing.
@@ -48,9 +48,9 @@ description: "A developer takes one Azure Boards task from claim to an open pull
    4000 characters at most: keep the report near 2500 (short sentences; name files by group, not one by one).
 7. **Commit** the files by name (`git add <file> …`, never `-A`), message `AB#<id> <what it does>`.
 8. **Finish** — the developer, in their own terminal after leaving the session (the guard refuses it inside):
-   `factory finish <id> --pc <my pc name>`: verify again, push, open the PR. Refused without the report or
+   `factory finish <id>`: verify again, push, open the PR. Refused without the report or
    with a failing verify. Tell the lead the PR number.
-9. **Review comments:** `factory open <id> --pc <my pc name>` again, fix in the same worktree, commit, leave, `factory finish`
+9. **Review comments:** `factory open <id>` again, fix in the same worktree, commit, leave, `factory finish`
    again (the same PR is refreshed).
 
 ## Never

@@ -53,7 +53,13 @@ run changes nothing that is right. The steps below are the same work by hand.
 **The team.** The roster is the Azure team's members: the team `factory.json` names (`"team"`), else the project's default
 team. It is read through the current sprint's capacities (the Work Items scope answers them), else the team's members API;
 `factory init`'s team step and `factory team` read it the same way. The PC registry is one Task, «Team PCs», tagged
-`factory-pcs`: one line per person and PC, written by `factory doctor` on a PC with no FAIL. `factory team` reads both.
+`factory-pcs`: one line per person and PC, «<display name> — <COMPUTERNAME> — ready — <date>, kit <commit>», written by
+`factory doctor` on a PC with no FAIL. `factory team` reads both.
+
+**Who and where.** The person is the Azure identity of the token, and the PC is the computer's own name (`COMPUTERNAME`;
+`FACTORY_PC` overrides it); neither is ever asked, and `factory whoami` prints both. The clone stays wherever it was cloned:
+lanes and sessions go to `<clone>-work` beside it (`FACTORY_PCS` overrides it). A claim holds «<display name> — <pc>» in
+Custom.FactoryClaimPC; `tools/factory/claims.py` says how it is matched and how a claim from before (a bare PC name) is honoured.
 
 1. **Branches and policies.** First, because the lead's merge reads them. The repository comes before it: the lead creates
    it in Azure Repos with its main branch. The lead decides the branches: the main
