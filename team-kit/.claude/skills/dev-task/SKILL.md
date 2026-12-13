@@ -38,7 +38,10 @@ paths and code gate; while this session works on a task, nothing else in the clo
    covers are the definition of done. Read the code the paths name before writing.
 2b. **Spec, argue, gate.** Write the task's lane spec at `specs/<feature>/tasks/<id>/SPEC.md` (`spec-feature`, from the
    scout's `SCOUT.md`) until `factory spec-check <SPEC.md> --kind lane --root <worktree>` passes; argue it (`factory argue`,
-   `argue-plan`; a task tagged `small` skips it) and answer each finding in the spec. Then `factory code-gate` in the session:
+   `argue-plan`; a task tagged `small` skips it) and answer each finding in the spec. If it prints `stopped: …` (the
+   reviewer is missing or signed out on this PC), stop there: tell the developer that line as it is, the setup step to
+   finish (the PC setup's «reviewer» step: `pc-setup`, then `codex login`), and run `factory argue` again once they say it
+   is done. Never skip the argue and never argue it with another model of the same family. Then `factory code-gate` in the session:
    until it passes, the guard refuses every source write, and a spec changed afterwards closes the gate until you run it again.
    No plan goes to the lead: he reviews the pull request. The task's split leaves nothing to guess; a point it truly leaves
    open goes to the lead as one question on the task (`factory note`), never a guess. Something you add beyond the task is

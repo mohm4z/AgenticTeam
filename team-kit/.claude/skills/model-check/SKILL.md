@@ -9,7 +9,7 @@ The models and their efforts are Project values: Main model and reviewer models.
 
 ## Ping before trusting
 
-- **Codex:** `"$CODEX" exec -s read-only -m "<model id>" -c 'model_reasoning_effort="<effort>"' --skip-git-repo-check - <<< "Reply with exactly: OK"` — a non-empty `OK` means live. A catalogue or registry is not proof: it has listed models that were gone or never existed.
+- **Codex:** `codex exec -s read-only -m "<model id>" -c 'model_reasoning_effort="<effort>"' --skip-git-repo-check - <<< "Reply with exactly: OK"` — a non-empty `OK` means live. `codex` is the npm global the PC setup installs at the manifest's pin; the setup's «reviewer» item and `factory doctor` run this same ping. A catalogue or registry is not proof: it has listed models that were gone or never existed.
 - **A Claude sub-agent:** one Agent call with the model named and the prompt «Reply with exactly: OK».
 - Record the date, the CLI version and the answer time beside the project value when a check passes.
 

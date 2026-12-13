@@ -7,7 +7,7 @@ description: Set up this PC for the developer — Claude runs .factory/tools/dev
 
 You run the setup; the developer never runs a script or answers y/N in a terminal. You run the script, read its checklist,
 explain each line, and ask the developer only for what only a person can do: press Yes on a Windows permission window (UAC),
-type the token in Notepad, sign in (Claude, Azure, codex). Answer in the project's answer
+type the token in Notepad, sign in (Claude, Azure, the reviewer Codex). Answer in the project's answer
 language («Project values: Answer language»), short and plain, one step at a time. Paths and commands stay as
 written.
 
@@ -62,7 +62,12 @@ Run it with a long timeout (600000 ms): an install can take minutes, and the scr
      `claude auth status`. A line that says the npm install is broken: ask, then `-Install claude-native`.
    - **Azure Repos.** You run `git -C <clone> fetch origin`: the browser opens once; the developer signs in with the Azure
      account.
-   - **codex** (only if installed): the developer runs `codex login` and signs in.
+   - **The reviewer** (`[reviewer]`): Codex, the second-family reviewer every task's argue needs. The script installs it
+     itself (`@openai/codex`, at the one version `dev-pc.manifest.json` pins), then the person's one step is the sign-in: «open
+     a new terminal, run `codex login` and sign in in the browser with your own account»; on their «done» you run `-Check`
+     again, which pings it the `model-check` way (a one-word answer at the project's model and effort). Never read, open or
+     print Codex's credential: `codex login status` answers for it. The PC is not ready while `[reviewer]` is `✗`: read its
+     reason out as it is (not installed, another version, not signed in, no model in factory.json, no answer).
    - **The person.** Once the token is in, run `-Check` again: the `pc name` line now names the developer as Azure knows them.
 4. **Finish.** When `-Check` shows no `✗`: a **new terminal** sees the new PATH and variables, so ask the developer to open
    Claude again in the clone if `factory` is not found; then you run `factory doctor`. No FAIL: say «الجهاز جاهز» (the PC is

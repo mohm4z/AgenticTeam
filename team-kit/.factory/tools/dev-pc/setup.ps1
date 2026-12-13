@@ -217,6 +217,7 @@ foreach ($t in $Manifest.dotnetTools) {
 $npmList = ''
 if (Test-Tool 'npm') { $npmList = ((& npm ls -g --depth=0 2>$null) -join "`n").ToLower() }
 foreach ($t in $Manifest.npmGlobals) {
+    if ($t.reviewer) { continue }           # the reviewer is its own item, below: pinned, signed in and pinged
     if ($npmList.Contains($t.id.ToLower())) { Show-Item $Ok $t.id "already here ($($t.for))"; continue }
     if ($Check -or -not (Test-Tool 'npm')) { Show-Item $No $t.id "missing: npm install -g $($t.id)"; continue }
     if (-not $t.required -and -not (Ask ("Install the optional {0}, for {1}?" -f $t.id, $t.for) $t.id)) {
@@ -226,6 +227,87 @@ foreach ($t in $Manifest.npmGlobals) {
     & npm install -g $t.id | Out-Host
     if ($LASTEXITCODE -eq 0) { Show-Item $Ok $t.id 'installed' } else { Show-Item $No $t.id "not installed: npm install -g $($t.id)" }
 }
+
+# ---- 3b. The second-family reviewer (item 32): the manifest's npmGlobals entry marked «reviewer», installed at the version
+# the kit pins there, signed in once by the person (codex login: the browser opens; the script never reads, prints or holds
+# the credential, Codex's own «login status» answers), then pinged the model-check skill's way with the model and effort of
+# factory.json «reviewer» on the command line. A ✗ is an item left: the argue of every task needs it, so the PC is not ready.
+# The same steps, in the same order, are tools/factory/review.py reviewer_state, which factory doctor and factory argue use.
+# doctor: reviewer
+function Get-ReviewerEntry($Manifest) {
+    return @($Manifest.npmGlobals | Where-Object { $_.reviewer })[0]
+}
+
+# Where the reviewer stands: @{ step = install | signin | config | ping | ok; mark; text }. Never asks, never installs.
+function Get-ReviewerState($Entry, $Reviewer) {
+    $tick = [string][char]0x2713; $cross = [string][char]0x2717      # its own marks: it is also run on its own
+    $cmd = $Entry.cmd; $pin = $Entry.version
+    $install = "npm install -g {0}@{1}" -f $Entry.id, $pin
+    if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
+        return @{ step = 'install'; mark = $cross; text = "not installed: $install, then run this script again" }
+    }
+    $v = ((& $cmd --version 2>$null) -join ' ').Trim(); $code = $LASTEXITCODE
+    if ($code -ne 0 -or -not $v) {
+        return @{ step = 'install'; mark = $cross; text = "the $cmd on PATH does not answer «$cmd --version»: $install" }
+    }
+    if ($v -notmatch ('(?<![\d.])' + [regex]::Escape($pin) + '(?![\d.])')) {
+        return @{ step = 'install'; mark = $cross; text = "$v here; the kit pins ${pin}: $install" }
+    }
+    & $cmd login status *> $null
+    if ($LASTEXITCODE -ne 0) {
+        return @{ step = 'signin'; mark = $cross; text = ("installed, not signed in: open a new terminal, run «codex login» and " +
+                                                         "sign in in the browser with your own account, then run this script again") }
+    }
+    if (-not $Reviewer -or -not $Reviewer.model -or -not $Reviewer.effort) {
+        return @{ step = 'config'; mark = $cross; text = ("Codex $pin, signed in; factory.json names no reviewer model and effort " +
+                                                         "(«reviewer»): the lead's project setup writes them") }
+    }
+    $answer = Join-Path ([IO.Path]::GetTempPath()) ("factory-reviewer-ping-{0}.txt" -f [guid]::NewGuid().ToString('N'))
+    $effort = 'model_reasoning_effort="{0}"' -f $Reviewer.effort
+    'Reply with exactly: OK' | & $cmd exec -s read-only -m $Reviewer.model -c $effort --skip-git-repo-check -o $answer - *> $null
+    $code = $LASTEXITCODE
+    $got = ''
+    if (Test-Path $answer) { $got = "$(Get-Content -Raw $answer)".Trim(); Remove-Item $answer -ErrorAction SilentlyContinue }
+    $said = "{0} at effort {1}" -f $Reviewer.model, $Reviewer.effort
+    if ($got -match '^OK\b') { return @{ step = 'ok'; mark = $tick; text = "Codex $pin, signed in; $said answered OK" } }
+    return @{ step = 'ping'; mark = $cross; text = ("Codex $pin, signed in; $said did not answer OK (codex exit $code): run the " +
+                                                  "model-check skill's ping by hand and read its message (a quota, or a model this account lacks)") }
+}
+
+# The state, again after each fix $Fix makes (install, then the person's sign-in), each fix tried once.
+function Get-ReviewerResult($Entry, $Reviewer, [scriptblock]$Fix) {
+    $state = Get-ReviewerState $Entry $Reviewer
+    $tried = @()
+    while ($state.step -ne 'ok' -and $tried -notcontains $state.step -and (& $Fix $state)) {
+        $tried += $state.step
+        $state = Get-ReviewerState $Entry $Reviewer
+    }
+    return $state
+}
+
+function Show-Reviewer($State) { Show-Item $State.mark 'reviewer' $State.text }
+
+$reviewerEntry = Get-ReviewerEntry $Manifest
+$reviewerConfig = $null
+if ($config -and $config.reviewer) { $reviewerConfig = $config.reviewer }
+$reviewerFix = {
+    param($s)
+    if ($Check) { return $false }
+    if ($s.step -eq 'install') {
+        if (-not (Test-Tool 'npm')) { return $false }
+        Write-Host ("     ... installing the reviewer, {0}@{1}: this can take a minute" -f $reviewerEntry.id, $reviewerEntry.version)
+        & npm install -g ("{0}@{1}" -f $reviewerEntry.id, $reviewerEntry.version) | Out-Host
+        Update-SessionPath
+        return $true
+    }
+    if ($s.step -eq 'signin' -and -not [Console]::IsInputRedirected) {
+        Write-Host '     Sign in to Codex, the second-family reviewer: your browser opens; sign in there with your own account.'
+        & $reviewerEntry.cmd login | Out-Host
+        return $true
+    }
+    return $false
+}
+Show-Reviewer (Get-ReviewerResult $reviewerEntry $reviewerConfig $reviewerFix)
 
 # ---- 4. Git: long paths and the credential manager.
 # doctor: git config
@@ -424,17 +506,13 @@ function Get-BlockedWords([string]$Kit) {
 $blocked = Get-BlockedWords $Kit
 Show-Item $blocked[0] 'blocked words' $blocked[1]
 
-# ---- 9. Sign-ins: Azure Repos (Git Credential Manager opens the browser once) and the second-family reviewer.
+# ---- 9. Sign-ins: Azure Repos (Git Credential Manager opens the browser once); the reviewer's is its own item (3b).
 # doctor: azure — doctor also checks the token against the project
 if ($Check) { Show-Item $Skip 'azure repos' 'sign-in not checked in check mode' }
 elseif (Test-Tool 'git') {
     & git -C $Root ls-remote --heads origin *> $null
     if ($LASTEXITCODE -eq 0) { Show-Item $Ok 'azure repos' 'signed in: the clone reads origin' }
     else { Show-Item $No 'azure repos' "not signed in: run «git -C $Root fetch origin» and sign in in the browser" }
-}
-if (Test-Tool 'codex') {
-    & codex login status *> $null
-    if ($LASTEXITCODE -eq 0) { Show-Item $Ok 'codex' 'signed in' } else { Show-Item $No 'codex' 'not signed in: run «codex login»' }
 }
 
 # ---- 10. Claude Code's own settings that save tokens (manifest «userSettings»), in <home>\.claude\settings.json.

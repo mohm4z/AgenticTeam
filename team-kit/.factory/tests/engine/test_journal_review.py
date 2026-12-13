@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import unittest
+from unittest import mock
 
 import _util
 from factory import cost, journal, review
@@ -103,6 +104,9 @@ class Reviewer(unittest.TestCase):
         with open(self.codex, "w") as f:
             f.write("")
         self.config = {"model": "m", "effort": "high"}
+        signed = mock.patch.object(review, "signed_in", lambda binary, run=None: True)   # never the real Codex
+        signed.start()
+        self.addCleanup(signed.stop)
 
     def fake(self, answer=None, log_text="", code=0, timeout=False):
         calls = []
@@ -161,6 +165,64 @@ class Reviewer(unittest.TestCase):
         self.assertEqual(line, "SEAT argue codex=not-asked asked=0 answered=0")
         with open(os.path.join(self.folder, "argue-codex.log"), encoding="utf-8") as f:
             self.assertEqual(f.read().count("SEAT "), 1)
+
+    # ---- item 32: a reviewer missing anyway stops the argue before the spec is argued, with the setup step to finish.
+
+    def test_a_missing_reviewer_stops_the_argue_and_names_the_setup_step(self):
+        said = []
+        runner = self.fake(answer="SOUND")
+        code, line = review.run("argue", self.binding, self.jpath, self.folder, self.config, lane_check,
+                                os.path.join(self.dir, "no-codex-here.exe"), runner, say=said.append)
+        self.assertEqual((code, line), (1, "SEAT argue codex=not-asked asked=0 answered=0"))
+        self.assertEqual(runner.calls, [])                              # no model asked
+        self.assertEqual(len(said), 1)
+        self.assertIn("not installed", said[0])
+        self.assertIn("«reviewer»", said[0])                            # the setup step to finish
+        self.assertIn("setup.ps1", said[0])
+        self.assertIn("not argued", said[0])
+        self.assertEqual(journal.state(self.jpath)["seats"][0]["status"], "not-asked")   # the code gate stays closed
+
+    def test_a_reviewer_not_signed_in_stops_the_argue_with_the_persons_step(self):
+        said = []
+        runner = self.fake(answer="SOUND")
+        with mock.patch.object(review, "signed_in", lambda binary, run=None: False):
+            code, line = review.run("argue", self.binding, self.jpath, self.folder, self.config, lane_check, self.codex,
+                                    runner, say=said.append)
+        self.assertEqual((code, runner.calls), (1, []))
+        self.assertIn("codex login", said[0])
+        self.assertIn("«reviewer»", said[0])
+
+    def test_the_reviewer_is_checked_before_the_spec(self):
+        # the developer learns it at once, before the spec is worked over for an argue that cannot run
+        with open(os.path.join(self.wt, "specs", "F", "tasks", "7", "SPEC.md"), "w", encoding="utf-8") as f:
+            f.write("<!-- spec-template: 3 -->\n")
+        said = []
+        review.run("argue", self.binding, self.jpath, self.folder, self.config, lane_check,
+                   os.path.join(self.dir, "no-codex-here.exe"), self.fake(), say=said.append)
+        self.assertIn("«reviewer»", said[0])
+
+    def test_the_reviewer_is_the_manifests_pinned_command_on_path(self):
+        entry = review.reviewer_entry()
+        self.assertEqual(review.codex_binary(which=lambda c: "C:/npm/%s.cmd" % c if c == entry["cmd"] else None),
+                         "C:/npm/codex.cmd")
+        self.assertIsNone(review.codex_binary(which=lambda c: None))
+
+    def test_factory_argue_prints_the_stop_line_before_its_seat_line(self):
+        import io
+        import contextlib
+        from factory import __main__ as cli
+        b = dict(self.binding)
+        out = io.StringIO()
+        with mock.patch.object(cli, "_binding_of", lambda a: b), \
+                mock.patch.object(cli, "_task_paths", lambda b: (self.jpath, self.folder)), \
+                mock.patch.object(review, "codex_binary", lambda explicit=None, which=None: None), \
+                contextlib.redirect_stdout(out):
+            code = cli.main(["argue"])
+        lines = out.getvalue().splitlines()
+        self.assertEqual(code, 1)
+        self.assertTrue(lines[0].startswith("stopped: "), lines)
+        self.assertIn("«reviewer»", lines[0])
+        self.assertEqual(lines[-1], "SEAT argue codex=not-asked asked=0 answered=0")
 
     def test_the_hunt_leaves_secret_files_out_of_the_diff(self):
         git = lambda *a: subprocess.run(["git", "-C", self.wt] + list(a), capture_output=True, text=True, check=True).stdout.strip()

@@ -117,7 +117,8 @@ write in the clone while the session works on a task (dev-cycle.md §3).
    makes, opens or fills its own. Words are counted, never printed.
 5. **Path rules.** In `.claude/rules/`, replace each file's example paths (`frontend/…`, `src/Orders/…`) with the product's. Keep each file's `Rules:` line: it names rules sections, never a number, and a kit test checks it. `code-rules.md` is the exception: it holds the code sections themselves, and its `paths:` cast a wide net on purpose; add the product's own code folders and file kinds, never remove one.
 6. **The engine.** Write `factory.json` at the root (shape: `.factory/tests/engine/fixtures/factory.json`): its `reviewer` block names the
-   second-family reviewer's model and effort for `factory argue` and `factory hunt`; `verify` may add `typecheck`, `lint`
+   second-family reviewer's model and effort for `factory argue` and `factory hunt` (`factory init` shows a `✗` until both
+   are set: every PC's setup pings the reviewer with them); `verify` may add `typecheck`, `lint`
    (`{"command", "baseline"}` for the ESLint count ratchet), `client_build` and `vuln` (`[{"command", "fail_when",
    "environments"}]`); the client test command carries its worker bound and may write a JSON report to `{report}`;
    `generated` lists the generated files a merge never resolves by hand; `release.targets` lists the main branches
@@ -134,7 +135,9 @@ write in the clone while the session works on a task (dev-cycle.md §3).
    User Story and Enhancement, and creates Enhancement on the Requirements backlog when the process lacks it. A second run
    keeps everything; a refusal shows Azure's own message.
 8. **Each PC.** Install Git, clone the product, then run `.factory\tools\dev-pc\setup.ps1` from the clone (`.factory/docs/dev-cycle.md`
-   §1): it needs no Python and does every step a PC needs, or names the step left. The blocked words are not one of them:
+   §1): it needs no Python and does every step a PC needs, or names the step left. One of them is the second-family
+   reviewer (`[reviewer]`): installed at the kit's pin (`dev-pc.manifest.json`), signed in once by the person (`codex login`)
+   and pinged; the PC is not ready without it, and `factory doctor` shows the same. The blocked words are not one of them:
    the PC gets the project's list (step 4) with the clone and each pull, and the script shows it as information only. Without
    Python the clone's hooks are in setup mode (below, «Accepted risk: unchecked prompts while a PC is not set up»).
 

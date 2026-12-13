@@ -104,7 +104,7 @@ def main(argv=None):
     s = sub.add_parser("code-gate", help="open the coder's gate: the lane spec passes and the reviewer argued it (a small task: the spec)")
     s.add_argument("item", type=int, nargs="?"); s.add_argument("--pc", help=PC_HELP)
     for name, hlp in (("journal", "the task's stage journal: read it, or record a stage done, stopped or reported"),
-                      ("argue", "the second-family reviewer argues the lane spec (the spec check runs first); one SEAT line"),
+                      ("argue", "the second-family reviewer argues the lane spec (its readiness, then the spec check, first); one SEAT line"),
                       ("hunt", "the second-family reviewer hunts the change against the launch commit; one SEAT line"),
                       ("cost", "the task's token use from its sessions' transcripts, recorded in the journal"),
                       ("result", "the task's run result from its journal and evidence, written by the factory, never a model")):
@@ -324,7 +324,7 @@ def main(argv=None):
                     config = (selection.load_config(b["worktree"]) or {}).get("reviewer") or {}
                 except (OSError, ValueError):
                     config = {}
-                code, line = review.run(a.cmd, b, jpath, folder, config, lane_check=lane_check)
+                code, line = review.run(a.cmd, b, jpath, folder, config, lane_check=lane_check, say=print)
                 print(line)
                 return code
         elif a.cmd == "release-prs":

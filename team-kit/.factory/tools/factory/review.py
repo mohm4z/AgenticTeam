@@ -8,11 +8,19 @@ findings from its final message (`-o`), a time limit. A refusal (balance, quota,
 the reviewer is then not asked again in this run. The hunt sends the diff against the task's launch commit, with every
 secret file left out. Codex writes no code and no file of the repository. hunt_pr is the same hunt over a pull request on the
 lead's PC (factory review-pr), with the task's and the story's acceptance in place of the spec and no journal.
+
+The reviewer is the manifest's one «reviewer» entry (tools/dev-pc/dev-pc.manifest.json, npmGlobals): the command on PATH that
+setup.ps1 installs at the kit's pinned version and the person signs in to once. reviewer_state is the one readiness check, the
+same steps in the same order as setup.ps1's «reviewer» item (installed, the pinned version, signed in, the project's model and
+effort, a ping the model-check skill's way); factory doctor shows it, and a call stops on it before any model is asked, with
+the setup step to finish. The reviewer's credential is never read here: `codex login status` answers for it.
 """
-import glob
+import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 
 from . import journal
 from .policy import SECRET_GLOBS
@@ -25,12 +33,98 @@ PROMPTS = {"argue": os.path.join(KIT, ".claude", "skills", "argue-plan", "PROMPT
 ANSWERS = {"argue": "ARGUE-codex.md", "hunt": "HUNT-codex.md"}
 
 
-def codex_binary(explicit=None):
+MANIFEST = os.path.join(KIT, ".factory", "tools", "dev-pc", "dev-pc.manifest.json")
+SETUP = r".factory\tools\dev-pc\setup.ps1"
+STEP = "the PC setup's «reviewer» step"
+PING = "Reply with exactly: OK"
+
+
+def reviewer_entry(manifest=None):
+    """The manifest's one reviewer entry: its package, the version the kit pins, its command."""
+    if manifest is None:
+        with open(MANIFEST, encoding="utf-8") as f:
+            manifest = json.load(f)
+    found = [e for e in manifest.get("npmGlobals", []) if e.get("reviewer")]
+    if len(found) != 1:
+        raise ValueError("dev-pc.manifest.json needs exactly one npmGlobals entry marked \"reviewer\", not %d" % len(found))
+    return found[0]
+
+
+def codex_binary(explicit=None, which=shutil.which):
+    """The reviewer's command: an explicit path, else the manifest's command on PATH (setup.ps1 installs it), else None."""
     if explicit:
         return explicit if os.path.isfile(explicit) else None
-    root = os.environ.get("LOCALAPPDATA", "")
-    found = sorted(glob.glob(os.path.join(root, "OpenAI", "Codex", "bin", "*", "codex.exe")))
-    return found[-1] if found else None
+    return which(reviewer_entry()["cmd"])
+
+
+def signed_in(binary, run=subprocess.run):
+    """Codex's own answer, `codex login status`: exit 0 when signed in. Its credential file is never opened here."""
+    try:
+        return run([binary, "login", "status"], capture_output=True, text=True, timeout=60).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _flags(config):
+    """The flags of every call: read-only, the model and its effort on the command line (never a default)."""
+    return ["-s", "read-only", "-m", config["model"], "-c", 'model_reasoning_effort="%s"' % config["effort"],
+            "--skip-git-repo-check"]
+
+
+def ping(binary, config, run=subprocess.run):
+    """The model-check skill's ping: (the final message, codex's exit code)."""
+    with tempfile.TemporaryDirectory(prefix="factory-ping-") as d:
+        answer = os.path.join(d, "ping.txt")
+        try:
+            r = run([binary, "exec"] + _flags(config) + ["-o", answer, "-"], input=PING, capture_output=True, text=True,
+                    encoding="utf-8", errors="replace", timeout=300)
+            code = r.returncode
+        except subprocess.TimeoutExpired:
+            return "", "timeout"
+        except (OSError, subprocess.SubprocessError):
+            return "", "not run"
+        if not os.path.isfile(answer):
+            return "", code
+        with open(answer, encoding="utf-8", errors="replace") as f:
+            return f.read().strip(), code
+
+
+def reviewer_state(config, codex=None, run=subprocess.run, which=shutil.which, pinged=True, pinned=True):
+    """The reviewer on this PC: (ready, what was found, the fix). The order is setup.ps1's: installed, the kit's pinned version
+    (pinned), signed in, the project's model and effort, a ping (pinged). A call needs only the first three it checks."""
+    entry = reviewer_entry()
+    install = "npm install -g %s@%s" % (entry["id"], entry["version"])
+    binary = codex_binary(codex, which)
+    if not binary:
+        return False, None, "the second-family reviewer (Codex) is not installed on this PC", \
+            "finish %s: run %s (it runs «%s»), then sign in with «codex login»" % (STEP, SETUP, install)
+    if pinned:
+        try:
+            r = run([binary, "--version"], capture_output=True, text=True, timeout=60)
+            version = (r.stdout or "").strip() if r.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            version = ""
+        if not version:
+            return False, binary, "the %s at %s does not answer «--version»" % (entry["cmd"], binary), \
+                "finish %s: %s" % (STEP, install)
+        if not re.search(r"(?<![\d.])%s(?![\d.])" % re.escape(entry["version"]), version):
+            return False, binary, "%s here; the kit pins %s" % (version, entry["version"]), "finish %s: %s" % (STEP, install)
+    if not signed_in(binary, run):
+        return False, binary, "Codex is installed but not signed in", \
+            ("finish %s: open a new terminal, run «codex login» and sign in in the browser with your own account" % STEP)
+    if not (config or {}).get("model") or not config.get("effort"):
+        return False, binary, "factory.json names no reviewer model and effort", \
+            ("the lead's project setup writes «reviewer»: {\"model\", \"effort\"} in factory.json "
+             "(Project values: Main model and reviewer models)")
+    said = "Codex %s, signed in" % (entry["version"] if pinned else "at %s" % binary)
+    if not pinged:
+        return True, binary, said, None
+    answer, code = ping(binary, config, run)
+    if not re.match(r"OK\b", answer):
+        return False, binary, "%s; %s at effort %s did not answer OK (codex exit %s)" % (said, config["model"], config["effort"],
+                                                                                       code), \
+            "run the model-check skill's ping by hand and read its message (a quota, or a model this account lacks)"
+    return True, binary, "%s; %s at effort %s answered OK" % (said, config["model"], config["effort"]), None
 
 
 def seat_line(stage, reviewer, status, asked):
@@ -52,9 +146,10 @@ def _diff(worktree, base):
     return out, len(names) - len(keep)
 
 
-def run(stage, binding, journal_path, folder, config, lane_check=None, codex=None, runner=subprocess.run):
+def run(stage, binding, journal_path, folder, config, lane_check=None, codex=None, runner=subprocess.run, say=None):
     """stage is argue or hunt. Returns (exit code, the SEAT line). config is factory.json's "reviewer" block:
-    {"model": <id>, "effort": <effort>, "argue_timeout": 600, "hunt_timeout": 900}."""
+    {"model": <id>, "effort": <effort>, "argue_timeout": 600, "hunt_timeout": 900}. A reviewer not ready stops the call
+    first, before the spec is checked or argued: say(<one plain line naming the setup step to finish>), then not-asked."""
     reviewer = "codex"
     os.makedirs(folder, exist_ok=True)
     log = os.path.join(folder, "%s-codex.log" % stage)
@@ -71,6 +166,12 @@ def run(stage, binding, journal_path, folder, config, lane_check=None, codex=Non
     spec = os.path.join(wt, *binding.get("spec", "specs/F/tasks/%d/SPEC.md" % binding["item"]).split("/"))
     with open(log, "w", encoding="utf-8") as f:
         f.write("%s of item %s\n" % (stage, binding["item"]))
+    binary, why = _ready(config, codex)
+    if not binary:
+        if say:
+            say("stopped: %s — the spec is not %s and the code gate stays closed until it is" % (
+                why, "argued" if stage == "argue" else "hunted"))
+        return close("not-asked", 0, 1, why)
     if stage == "argue":
         failures = lane_check(spec, wt) if lane_check else None
         if failures is None or failures:
@@ -81,9 +182,6 @@ def run(stage, binding, journal_path, folder, config, lane_check=None, codex=Non
     if any(s["stage"] == stage and s["reviewer"] == reviewer and s["status"] == "refused"
            for s in journal.state(journal_path)["seats"]):
         return close("not-asked", 0, 1, "the reviewer refused earlier in this run (balance or quota): not asked again")
-    binary, why = _ready(config, codex)
-    if not binary:
-        return close("not-asked", 0, 1, why)
     if not os.path.isfile(spec):
         return close("not-asked", 0, 1, "no spec at %s" % spec)
     with open(spec, encoding="utf-8") as f:
@@ -102,13 +200,10 @@ def run(stage, binding, journal_path, folder, config, lane_check=None, codex=Non
 
 
 def _ready(config, codex):
-    """(the codex binary, None), or (None, why the reviewer cannot be asked)."""
-    if not (config or {}).get("model") or not config.get("effort"):
-        return None, "factory.json names no reviewer model and effort (\"reviewer\": {\"model\", \"effort\"})"
-    binary = codex_binary(codex)
-    if not binary:
-        return None, "codex.exe not found under %LOCALAPPDATA%/OpenAI/Codex/bin/"
-    return binary, None
+    """(the codex binary, None), or (None, why the reviewer cannot be asked and the setup step to finish): installed, signed
+    in, the model and effort named. No model is asked here: the ping is setup's and doctor's."""
+    ready, binary, found, fix = reviewer_state(config, codex, pinged=False, pinned=False)
+    return (binary, None) if ready else (None, "%s: %s" % (found, fix))
 
 
 def _hunt_message(worktree, base, spec_text):
@@ -156,8 +251,7 @@ def _ask(stage, binary, message, wt, folder, config, runner):
     with open(prompt_file, "w", encoding="utf-8") as f:
         f.write(message)
     timeout = int(config.get("%s_timeout" % stage) or (600 if stage == "argue" else 900))
-    cmd = [binary, "exec", "-C", wt, "-s", "read-only", "-m", config["model"], "-c",
-           'model_reasoning_effort="%s"' % config["effort"], "--skip-git-repo-check", "-o", answer, "-"]
+    cmd = [binary, "exec", "-C", wt] + _flags(config) + ["-o", answer, "-"]
     if os.path.exists(answer):
         os.remove(answer)
     try:

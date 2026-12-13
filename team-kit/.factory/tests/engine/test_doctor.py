@@ -120,7 +120,8 @@ class DoctorTests(unittest.TestCase):
                 mock.patch.object(doctor, "check_scopes", lambda: (doctor.FAIL, "stub", "fix")),                 mock.patch.object(doctor, "check_branch_policies", lambda: (doctor.WARN, "stub", "fix")), \
                 mock.patch.object(doctor, "check_team", lambda others_failed: (doctor.WARN, "stub", "fix")):
             rows = doctor.run_all(run=boom)
-        self.assertEqual(len(rows), 19)
+        self.assertEqual(len(rows), 20)
+        self.assertIn("reviewer", [r["check"] for r in rows])
         self.assertTrue(all(r["status"] in (doctor.OK, doctor.WARN, doctor.FAIL) for r in rows))
         json.dumps(rows)
         with mock.patch.object(doctor, "check_hooks", lambda run=None: (doctor.OK, "stub", None)):
@@ -129,6 +130,7 @@ class DoctorTests(unittest.TestCase):
         self.assertNotIn("branch policies", [r["check"] for r in offline])
         self.assertNotIn("token scopes", [r["check"] for r in offline])
         self.assertNotIn("team", [r["check"] for r in offline])
+        self.assertIn("reviewer", [r["check"] for r in offline])
 
 
 class BlockedWords(unittest.TestCase):
@@ -192,7 +194,8 @@ class BlockedWords(unittest.TestCase):
         self.assertNotIn("zebrafish", found)
 
     def test_run_all_has_the_check(self):
-        with mock.patch.object(doctor, "check_blocked_words", lambda *a: (doctor.OK, "x", None)):
+        with mock.patch.object(doctor, "check_blocked_words", lambda *a: (doctor.OK, "x", None)), \
+                mock.patch.object(doctor, "check_reviewer", lambda *a, **k: (doctor.OK, "x", None)):
             names = [r["check"] for r in doctor.run_all(offline=True)]
         self.assertIn("blocked words", names)
 
@@ -360,3 +363,91 @@ class BranchPolicies(unittest.TestCase):
                     "git@ssh.dev.azure.com:v3/Org/Proj/Product"):
             with self.subTest(url=url):
                 self.assertEqual(doctor.repo_from_remote(url), "Product")
+
+
+class Reviewer(unittest.TestCase):
+    """Item 32: doctor shows the reviewer as setup.ps1 does — installed at the kit's pin, signed in, and answering OK at the
+    project's model and effort — and FAILs with the setup step to finish. A stand-in answers; Codex is never called."""
+
+    CONFIG = {"model": "gpt-made-up", "effort": "xhigh"}
+
+    def pin(self):
+        from factory import review
+        return review.reviewer_entry()["version"]
+
+    def stand_in(self, version=None, signed_in=True, ping="OK"):
+        calls = []
+
+        def run(cmd, **kw):
+            calls.append(cmd)
+            if cmd[1:] == ["--version"]:
+                return subprocess.CompletedProcess(cmd, 0, "codex-cli %s\n" % (version or self.pin()), "")
+            if cmd[1:] == ["login", "status"]:
+                return subprocess.CompletedProcess(cmd, 0 if signed_in else 1,
+                                                   "Logged in using ChatGPT\n" if signed_in else "Not logged in\n", "")
+            if cmd[1] == "exec":
+                calls.append(kw.get("input"))
+                with open(cmd[cmd.index("-o") + 1], "w", encoding="utf-8") as f:
+                    f.write(ping)
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            raise AssertionError("unexpected call %s" % cmd)
+        run.calls = calls
+        return run
+
+    def check(self, run, which=lambda c: "C:/npm/%s.cmd" % c, config=CONFIG, offline=False):
+        return doctor.check_reviewer(run=run, which=which, config=config, offline=offline)
+
+    def test_missing_fails_naming_the_setup_step_and_the_pinned_install(self):
+        run = self.stand_in()
+        status, found, fix = self.check(run, which=lambda c: None)
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("not installed", found)
+        self.assertIn("«reviewer»", fix)
+        self.assertIn("@openai/codex@%s" % self.pin(), fix)
+        self.assertEqual(run.calls, [])
+
+    def test_not_signed_in_fails_with_the_persons_one_step(self):
+        run = self.stand_in(signed_in=False)
+        status, found, fix = self.check(run)
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("not signed in", found)
+        self.assertIn("codex login", fix)
+        self.assertFalse(any(isinstance(c, list) and c[1] == "exec" for c in run.calls), "no model asked before the sign-in")
+
+    def test_another_version_fails_naming_the_pin(self):
+        status, found, fix = self.check(self.stand_in(version="0.1.0"))
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("0.1.0", found)
+        self.assertIn(self.pin(), found)
+
+    def test_an_answer_is_ok_and_the_ping_is_the_model_checks(self):
+        run = self.stand_in()
+        status, found, fix = self.check(run)
+        self.assertEqual((status, fix), (doctor.OK, None), found)
+        self.assertIn("gpt-made-up at effort xhigh answered OK", found)
+        ping = [c for c in run.calls if isinstance(c, list) and c[1] == "exec"][0]
+        for flag in ("-s", "read-only", "-m", "gpt-made-up", 'model_reasoning_effort="xhigh"', "--skip-git-repo-check", "-o"):
+            self.assertIn(flag, ping)
+        self.assertEqual(ping[-1], "-")
+        self.assertIn("Reply with exactly: OK", run.calls)
+
+    def test_no_answer_or_no_model_fails(self):
+        status, found, fix = self.check(self.stand_in(ping="sorry"))
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("did not answer OK", found)
+        self.assertIn("model-check", fix)
+        status, found, fix = self.check(self.stand_in(), config={})
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("factory.json names no reviewer model and effort", found)
+
+    def test_offline_asks_no_model(self):
+        run = self.stand_in()
+        status, found, fix = self.check(run, offline=True)
+        self.assertEqual(status, doctor.OK)
+        self.assertIn("not pinged offline", found)
+        self.assertFalse(any(isinstance(c, list) and c[1] == "exec" for c in run.calls))
+
+    def test_the_pc_tools_row_leaves_the_reviewer_to_its_own_check(self):
+        m = {"tools": [], "dotnetTools": [], "npmGlobals": [{"id": "@openai/codex", "version": "1.2.3", "cmd": "codex",
+                                                              "required": True, "reviewer": True}]}
+        self.assertEqual(doctor.check_manifest_tools(m, which=lambda c: c, run=lambda *a, **k: Out(""))[0], doctor.OK)

@@ -4,18 +4,16 @@ The rules (who argues, what may reach it, the round limit) are `CLAUDE.md` «The
 
 ## Where it is
 
-The desktop app's bundled CLI is not on PATH: `%LOCALAPPDATA%\OpenAI\Codex\bin\<build>\codex.exe`. The `<build>` folder changes with every app update, so glob it, never write it down:
-
-```bash
-CODEX=$(ls -d "$LOCALAPPDATA"/OpenAI/Codex/bin/*/codex.exe | head -1)
-```
-
-Ping it before trusting a run (the `model-check` skill): a one-word prompt that must answer `OK`.
+`codex` on PATH: the npm global `@openai/codex` that the PC setup installs at the one version `dev-pc.manifest.json` pins
+(its npmGlobals entry marked «reviewer»), signed in once by the person with `codex login`. Its credential is never read:
+`codex login status` answers for it. The PC setup's «reviewer» item and `factory doctor` ping it (the `model-check` skill: a
+one-word prompt that must answer `OK`); `factory argue` and `factory hunt` stop before any model is asked when it is missing
+or signed out, naming that setup step.
 
 ## The command
 
 ```bash
-timeout 600 "$CODEX" exec -C "<the task's folder>" -s read-only -m "<model id>" -c 'model_reasoning_effort="<effort>"' \
+timeout 600 codex exec -C "<the task's folder>" -s read-only -m "<model id>" -c 'model_reasoning_effort="<effort>"' \
   --skip-git-repo-check -o ./ARGUE-codex.md - < ./codex-prompt.txt > ./codex.log 2>&1
 echo "codex exit=$?"
 ```

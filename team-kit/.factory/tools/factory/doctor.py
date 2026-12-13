@@ -7,7 +7,7 @@ point twice with an unbound event, so a hook that cannot start on this PC shows 
 
 It also reads tools/dev-pc/dev-pc.manifest.json (the tools, the user settings that save tokens, the plugins that conflict) and
 the skills: a personal copy in <home>/.claude/skills shadows the kit's, and every description loads at every session start.
---offline skips what needs the network (Azure, the Claude sign-in).
+--offline skips what needs the network (Azure, the Claude sign-in, the reviewer's ping).
 """
 import glob
 import json
@@ -66,6 +66,21 @@ def check_claude(run=subprocess.run, find=None, offline=False):
         signed_in = False
     found = "Claude Code %s at %s" % (".".join(map(str, v)), path)
     return (OK, found + ", signed in", None) if signed_in else (FAIL, found + ", not signed in", "run claude once and sign in")
+
+
+def check_reviewer(run=subprocess.run, which=shutil.which, config=None, offline=False):
+    """The second-family reviewer, the same steps as setup.ps1's «reviewer» item (review.reviewer_state): installed at the
+    kit's pin, signed in, and answering OK at factory.json's model and effort; offline, no model is asked."""
+    from . import review, selection
+    if config is None:
+        try:
+            config = (selection.load_config(launcher.PROJECT_ROOT) or {}).get("reviewer") or {}
+        except (OSError, ValueError, selection.ConfigError):
+            config = {}
+    ready, _, found, fix = review.reviewer_state(config, run=run, which=which, pinged=not offline)
+    if ready and offline:
+        found += " (not pinged offline)"
+    return (OK, found, None) if ready else (FAIL, found, fix)
 
 
 def check_env_file():
@@ -409,9 +424,11 @@ def check_manifest_tools(manifest=None, which=shutil.which, run=subprocess.run):
         for t in m["dotnetTools"]:
             if t["id"].lower() not in have:
                 (missing_req if t.get("required") else missing_opt).append("%s (dotnet tool install -g %s)" % (t["id"], t["id"]))
-    if m.get("npmGlobals"):
+    if [t for t in m.get("npmGlobals", []) if not t.get("reviewer")]:
         have = listed(["npm.cmd" if os.name == "nt" else "npm", "ls", "-g", "--depth=0"])
         for t in m["npmGlobals"]:
+            if t.get("reviewer"):            # its own check, «reviewer»: the pinned version, the sign-in, the ping
+                continue
             if t["id"].lower() not in have:
                 (missing_req if t.get("required") else missing_opt).append("%s (npm install -g %s)" % (t["id"], t["id"]))
     if missing_req:
@@ -555,6 +572,7 @@ def run_all(run=subprocess.run, offline=False):
         ("dotnet", lambda: check_tool(".NET SDK", ["dotnet", "--version"], MIN_DOTNET, "install the .NET %d SDK" % MIN_DOTNET, run)),
         ("node", lambda: check_tool("Node", ["node", "--version"], MIN_NODE, "install Node %d LTS or later" % MIN_NODE, run)),
         ("claude", (lambda: check_claude(run, offline=True)) if offline else (lambda: check_claude(run))),
+        ("reviewer", lambda: check_reviewer(run, offline=offline)),
         ("work folder", check_pcs),
         ("token file", check_env_file),
         ("blocked words", check_blocked_words),
@@ -567,9 +585,9 @@ def run_all(run=subprocess.run, offline=False):
         ("skill cost", check_skill_descriptions),
     ]
     if not offline:
-        checks.insert(7, ("azure", check_azure))
-        checks.insert(8, ("token scopes", check_scopes))
-        checks.insert(9, ("branch policies", check_branch_policies))
+        checks.insert(8, ("azure", check_azure))
+        checks.insert(9, ("token scopes", check_scopes))
+        checks.insert(10, ("branch policies", check_branch_policies))
         # last, so it knows whether any other check FAILed: only a PC with none writes its registry line
         checks.append(("team", lambda: check_team(any(r["status"] == FAIL for r in rows))))
     rows = []

@@ -270,6 +270,11 @@ def check_config(root):
         problems.append("branches.integration is not set")
     if not (config.get("verify") or {}).get("build"):
         problems.append("verify.build is not set")
+    reviewer = config.get("reviewer") or {}
+    unset = ["reviewer.%s" % k for k in ("model", "effort") if not reviewer.get(k)]
+    if unset:                       # item 32: every PC's argue and hunt need both (Project values: Main model and reviewer models)
+        problems.append("%s %s not set (Project values: Main model and reviewer models)" % (
+            " and ".join(unset), "is" if len(unset) == 1 else "are"))
     if problems:
         return LEFT_MARK, "; ".join(problems) + " (FACTORY.md step 6)"
     said = "main branches %s, integration %s" % (", ".join(targets), pattern)

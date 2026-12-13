@@ -10,10 +10,11 @@ import re
 import subprocess
 import unittest
 import urllib.parse
+from unittest import mock
 
 import _util
 from factory import boards as B
-from factory import cycle, gatekeeper as G, prreview, register
+from factory import cycle, gatekeeper as G, prreview, register, review
 
 REPO, PROJECT, PR, OTHER_PR, STORY, ITEM = "repo-1", "proj-1", 41, 42, 1200, 1212
 PERSON, LEAD = "person-id", "lead-id"
@@ -159,6 +160,9 @@ class ReviewPrTests(unittest.TestCase):
         with open(self.codex, "w") as f:
             f.write("")
         self.answer = "CLEAN — no defects found."
+        signed = mock.patch.object(review, "signed_in", lambda binary, run=None: True)   # never the real Codex (item 32)
+        signed.start()
+        self.addCleanup(signed.stop)
         self.ev = {"ok": True, "tree": TREE, "selection": {"full": True}, "counts": {"passed": 9, "failed": 0, "skipped": 0},
                    "commands": []}
         self.rechecked = []

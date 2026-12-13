@@ -120,7 +120,8 @@ class Clone:
         test.addCleanup(shutil.rmtree, self.root, True)
         cfg = {"branches": {"integration": "sprint/{sprint}"},
                "release": {"targets": ["main"]},
-               "verify": {"build": ["dotnet", "build", "Shop.slnx"]}}
+               "verify": {"build": ["dotnet", "build", "Shop.slnx"]},
+               "reviewer": {"model": "gpt-made-up", "effort": "high"}}
         cfg.update(config or {})
         self.write("factory.json", json.dumps(cfg))
         rows = values if values is not None else {n: "the shop's own %s" % n.lower() for n in PI.project_value_rows()}
@@ -275,6 +276,16 @@ class Init(unittest.TestCase):
         line = self.item(lines, "factory.json")                     # an old release.merge is not read, and said so
         self.assertIn("release.merge", line)
         self.assertIn("!", line.split("[")[0])
+
+    def test_factory_json_without_the_reviewers_model_and_effort_is_a_step_left(self):
+        # item 32: the argue needs both, on every PC; the lead's setup names them once in factory.json
+        clone = Clone(self, config={"reviewer": {"model": "gpt-made-up"}})
+        code, lines = self.run_init(FakeAzure(), clone=clone)
+        line = self.item(lines, "factory.json")
+        self.assertIn("✗", line)
+        self.assertIn("reviewer.effort", line)
+        self.assertIn("Main model and reviewer models", line)
+        self.assertEqual(code, 1)
 
     def test_a_missing_repository_or_main_branch_is_the_leads_step(self):
         code, lines = self.run_init(FakeAzure(repo=False), apply=True)
