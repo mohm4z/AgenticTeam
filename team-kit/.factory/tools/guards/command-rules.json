@@ -25,7 +25,7 @@
     "_about": "Commands the main session may run by itself although a rule below would give them to a worker: asking again whether the tracker accepts the token, and the factory's own steps that build or test nothing (the journal, the argue and the hunt, a merge resolved by hand, the register's commands).",
     "commands": [
       "(^|/)token_probe\\.py\\b",
-      "^(python3?\\s+-m\\s+)?factory\\s+(journal|argue|hunt|result|cost|resolved|update|sync|gate|gate-merge|code-gate|approve-plan|request|show|note|add|activate|close|boundary-check)\\b"
+      "^(python3?\\s+-m\\s+)?factory\\s+(journal|argue|hunt|result|cost|resolved|update|sync|gate|gate-merge|code-gate|request|show|note|add|activate|close|boundary-check)\\b"
     ]
   },
   "tool_rules": [
@@ -190,7 +190,7 @@
     "push_elsewhere": "(?:^|[;&|(\\n])\\s*(?:[\\w.]+\\\\)?(?i:cd|pushd|popd|chdir|Set-Location|Push-Location|Pop-Location|sl)(?:\\s|$|[;&|)])|\\bgit\\b[^;&|\\n]*?\\s(?:-C|--git-dir|--work-tree)(?:\\s|=)",
     "push_reason": "a developer pushes only their own task branch (CLAUDE.md «Workers»)",
     "lead_commands": [
-      "\\bfactory\\s+(merge|release-prs|sync|sync-pr|sprint-start|init|setup|request|approve-plan|gate|gate-merge)\\b"
+      "\\bfactory\\s+(merge|release-prs|sync|sync-pr|sprint-start|init|setup|request|gate|gate-merge)\\b"
     ],
     "lead_reason": "the lead's step"
   }

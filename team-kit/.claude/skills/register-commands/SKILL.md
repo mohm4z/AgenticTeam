@@ -13,7 +13,7 @@ with nothing sent.
 | Command | What it does |
 |---|---|
 | `python -m factory show <id> [<id> …]` | Prints each item as JSON: id, kind, state, title, description, acceptance criteria, tags and parent, as plain text. Read only. Exit 1 when an id cannot be read. |
-| `python -m factory add <rows.json>` | Creates the rows of a JSON list. Each row: `type` (Epic, Feature, User Story, Task, Bug, Enhancement), `title`; optional `description`, `acceptance`, `parent` (an id), `tags` (`a; b`), `severity` (`1 - Critical` … `4 - Low`), `iteration` (a path, or `current`), `area`. Every row is checked before any is sent; a row whose kind and title already exist is kept, so running it twice creates nothing. |
+| `python -m factory add <rows.json>` | Creates the rows of a JSON list. Each row: `type` (Epic, Feature, User Story, Task, Bug, Enhancement), `title`; optional `description`, `acceptance`, `parent` (an id), `tags` (`a; b`), `severity` (`1 - Critical` … `4 - Low`), `iteration` (a path, or `current`), `area`, `assigned` (the person the item goes to), `pr` (the pull request a review finding came from: named at the head of the description). Every row is checked before any is sent; a row whose kind and title already exist is kept, so running it twice creates nothing. |
 | `python -m factory note <id> --file <note.md>` | Adds the file's text to the item's history. |
 | `python -m factory activate <id>` | Moves the item to Active. A Closed item is not reopened here: that is the lead's step on the board. |
 | `python -m factory close <id> --file <note.md>` | Moves the item to Closed with the note, which says where it was verified (Project values: Environments). |

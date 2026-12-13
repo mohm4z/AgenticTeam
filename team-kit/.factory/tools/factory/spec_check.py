@@ -8,6 +8,7 @@ import re
 
 from . import paths as P
 from .policy import PROTECTED
+from .publish import AC, OPEN_POINT, WHOLE_REPO
 
 SECTIONS = ["Story", "Acceptance", "Scenarios", "Paths", "Non-goals", "Reuse", "Tests", "Risks"]
 
@@ -28,6 +29,10 @@ def check(text, kind="story"):
     acs = set(re.findall(r"\bAC-(\d+)\b", body("Acceptance")))
     if not acs and "acceptance" in heads:
         problems.append("no acceptance criterion (AC-n) listed")
+    for line in body("Acceptance").splitlines():         # the split is coded from without asking: nothing left open
+        m = OPEN_POINT.search(line)
+        if m and AC.search(line):
+            problems.append("%s leaves an open point («%s»): decide it" % (AC.search(line).group(0), m.group(0)))
     tagged = {}
     for m in re.finditer(r"((?:@AC-\d+\s*)+)\s*\n\s*Scenario(?: Outline)?:\s*(.+)", body("Scenarios")):
         for ac in re.findall(r"AC-(\d+)", m.group(1)):
@@ -44,6 +49,9 @@ def check(text, kind="story"):
     globs = [l.strip().lstrip("-* ").strip("`") for l in body("Paths").splitlines() if l.strip().startswith(("-", "*"))]
     if not globs and "paths" in heads:
         problems.append("no path listed")
+    listed = [l.strip()[1:].strip().strip("`") for l in body("Paths").splitlines() if l.strip().startswith(("-", "*"))]
+    if any(g in WHOLE_REPO for g in listed):                # «- **» strips to nothing above: read the item as written
+        problems.append("a listed path is the whole repository: name the folders the change may touch")
     for g in globs:
         probe = g.replace("**", "x").replace("*", "x")
         if P.matches(probe, PROTECTED):

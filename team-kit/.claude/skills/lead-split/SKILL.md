@@ -22,6 +22,10 @@ branch and its pull request goes back to it.
   screen developers. Then each task's `description` says what the whole feature is and what the other half does (who builds it,
   its key), so neither developer works on a half they cannot understand.
 - **Every `AC-n` is covered by at least one task**, named in that task's acceptance ("covers AC-1, AC-3"), plus the task's own checks (its tests, its migration, its contract entry).
+- **Precise enough to code from without asking.** No plan comes back to the lead before the pull request: the developer's agent
+  codes from this split. Each task's acceptance is observable, its paths complete, every decision taken, its developer named
+  (`assigned_to`). `factory publish` refuses an acceptance naming no `AC-n`, an open point (TBD, «etc.», «if needed»,
+  «appropriately», a question mark), a path that is the whole repository, and a task assigned to no one.
 - **Paths do not overlap** between tasks unless one waits for the other (`order`): two developers never edit the same file at once. The guard refuses any write outside a task's paths, so list everything it needs (tests and fixtures included; for a screen task,
   the styles folder too; for a server task, the files its guards regenerate — the contract and the client's generated constants).
 - **Check what your own guards pin.** A guard folder is yours alone: if a guard calls a class the task must change (a constructor,

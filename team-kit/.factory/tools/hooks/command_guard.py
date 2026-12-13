@@ -605,7 +605,7 @@ def check_team_push(call, rules):
     """a work item (R15): on a developer's PC — KIT_ROLE=developer — a direct `git push` is refused unless it is their own task branch,
     any config that changes what a push sends and any git global option before the push are refused with it, as is a push run in another checkout than the call's own folder (a
     folder change before it on the line, `git -C`, `--git-dir`, `--work-tree`), and the lead's steps (the `factory` commands
-    `lead_commands` lists: merge, release, sync, request, approve-plan and the gates) are refused. With KIT_ROLE unset or `lead` nothing changes."""
+    `lead_commands` lists: merge, release, sync, request, init, sprint-start and the gates) are refused. With KIT_ROLE unset or `lead` nothing changes."""
     block = team_block(call, rules)
     if not block: return
     line = str((call.get("tool_input") or {}).get("command") or "")

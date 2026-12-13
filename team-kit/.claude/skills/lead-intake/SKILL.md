@@ -17,7 +17,9 @@ description: "The team lead turns a hand-written request (an email, a message, a
 4. **Ask the lead, never guess.** One AskUserQuestion per point, 2–4 options each, the recommended option first and marked "(Recommended)", each option one concrete example. Points about the business go to the lead; technical points you decide yourself and say why in the spec. If the lead does not know, the point stays open and the spec is not filed.
 5. **Write `SPEC.md`** beside the request file, in exactly these sections (spec-check reads them):
    - `## Story` — the request quoted, the date it was read (yyyy-mm-dd), then each answer as `- yyyy-mm-dd · question → answer (lead)`.
-   - `## Acceptance` — numbered criteria `AC-1`, `AC-2`… each one observable (an answer, a state, a screen state).
+   - `## Acceptance` — numbered criteria `AC-1`, `AC-2`… each one observable (an answer, a state, a screen state), each decided:
+     the developers' agents code from it without asking, and no plan comes back before the pull request. `spec-check` refuses a
+     criterion with an open point (TBD, «etc.», «if needed», «appropriately», a question mark).
    - `## Scenarios` — Gherkin; every scenario preceded by its `@AC-n` tag(s); include every refusal and the screen's states.
    - `## Paths` — the repository globs the whole change may touch, one per line (`- src/Orders.Api/**`).
    - `## Non-goals` — what is out (or `none`).

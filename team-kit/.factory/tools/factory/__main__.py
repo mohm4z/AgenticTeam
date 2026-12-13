@@ -1,5 +1,5 @@
 """The factory CLI. Person's commands: claim, release, reassign, publish, launch, stop, push, open-pr, deploy-gate,
-update and resolved (a merge into the task branch); the cycle's one-command steps: request, approve-plan, start, open, finish,
+update and resolved (a merge into the task branch); the cycle's one-command steps: request, start, open, finish,
 merge; the lead's sync, gate and gate-merge; and doctor (is this PC ready).
 The lead's project setup: init, sprint-start, sync-pr. Merge exits: 0 up to date, 5 merged (verify again), 4 conflict (finish it with resolved), 7 a generated file conflicts, 9 locked.
 Agent-allowed commands: verify, evidence, test-select, scope-check, spec-check, code-gate, journal, argue, hunt, cost,
@@ -80,9 +80,7 @@ def main(argv=None):
     s.add_argument("item", type=int); s.add_argument("--pc", required=True); s.add_argument("--repo", required=True)
     s.add_argument("--profile", default="coder"); s.add_argument("--feature", default="F")
     s.add_argument("--base", help="origin/<branch>; by default the integration branch factory.json names (branches.integration)")
-    s = sub.add_parser("approve-plan", help="the lead records a reviewed plan's approval on the item, bound to its spec")
-    s.add_argument("item", type=int); s.add_argument("--spec", required=True); s.add_argument("--by", required=True)
-    s = sub.add_parser("code-gate", help="open the coder's gate: the lane spec passes and its plan is approved (a Bug: the spec)")
+    s = sub.add_parser("code-gate", help="open the coder's gate: the lane spec passes and the reviewer argued it (a small task: the spec)")
     s.add_argument("item", type=int, nargs="?"); s.add_argument("--pc")
     for name, hlp in (("journal", "the task's stage journal: read it, or record a stage done, stopped or reported"),
                       ("argue", "the second-family reviewer argues the lane spec (the spec check runs first); one SEAT line"),
@@ -194,8 +192,6 @@ def main(argv=None):
             _print(cycle.file_request(B.open_boards(a.boards), a.text, a.title, a.spec, a.type, a.iteration, a.area))
         elif a.cmd == "start":
             _print(cycle.start(B.open_boards(a.boards), a.item, a.pc, _pcs(a), a.repo, a.boards, a.profile, a.base, a.feature))
-        elif a.cmd == "approve-plan":
-            _print(codegate.approve(B.open_boards(a.boards), a.item, a.spec, a.by))
         elif a.cmd == "code-gate":
             if a.item is not None and a.pc:
                 b = BND.load(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))
@@ -207,7 +203,7 @@ def main(argv=None):
             if not b:
                 print("no binding: run it inside the task's session or give the item and --pc", file=sys.stderr)
                 return 2
-            _print(codegate.open_gate(B.open_boards(b["boards"]), b, lane_check))
+            _print(codegate.open_gate(b, lane_check, _task_paths(b)[0]))
         elif a.cmd in ("update", "resolved", "sync", "gate", "gate-merge"):
             from . import merge
             try:

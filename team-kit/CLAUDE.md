@@ -194,7 +194,7 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 
 ## No enhancement without the lead's approval
 - An enhancement (anything not a defect) is suggested, never done on one's own initiative; it waits for the lead's approval after a plain explanation per row. A spec decision beyond the row is one too.
-- Every lane's plan is reviewed by the lead before its coder starts, except a Bug's; change exactly what was asked.
+- No plan waits for the lead: his split is precise enough to code from, the developer's agent writes and argues the task's spec, and the lead approves at the pull request. A developer's addition beyond the task is allowed only listed under SCOPE in the pull request's report, so the lead's review sees it; otherwise change exactly what was asked.
 - Details: `.factory/rules-details/how-work-is-done.md`.
 
 ## Every task is registered first

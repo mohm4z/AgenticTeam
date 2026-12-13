@@ -133,7 +133,7 @@ class Clone:
 
 def ok_setup(call, apply=False, project=None):
     assert project == "p", "init passes the pinned project, never a stand-in"
-    return {"process": "Team", "applied": apply, "steps": ["field Custom.FactoryPlan: kept"]}
+    return {"process": "Team", "applied": apply, "steps": ["field Custom.FactoryLanded: kept"]}
 
 
 def no_doctor():

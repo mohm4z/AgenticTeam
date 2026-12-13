@@ -17,11 +17,13 @@ description: "A developer takes one Azure Boards task from claim to an open pull
    the task: the guard holds it to the task's paths and refuses a person's commands. Steps 2–7 run in that session.
 2. **Read the task.** Its acceptance and paths (Boards), and the parent item's spec (its acceptance field): the `AC-n` this task
    covers are the definition of done. Read the code the paths name before writing.
-2b. **Spec, argue, approval, gate.** Write the task's lane spec at `specs/<feature>/tasks/<id>/SPEC.md` (`spec-feature`, from the
-   scout's `SCOUT.md`) until `factory spec-check <SPEC.md> --kind lane --root <worktree>` passes; argue it (`argue-plan`). The lead
-   reviews the plan and records it: `factory approve-plan <id> --spec <SPEC.md> --by <name>` (a Bug needs no approval). Then
-   `factory code-gate` in the session: until it passes, the guard refuses every source write, and a spec changed afterwards closes
-   the gate again.
+2b. **Spec, argue, gate.** Write the task's lane spec at `specs/<feature>/tasks/<id>/SPEC.md` (`spec-feature`, from the
+   scout's `SCOUT.md`) until `factory spec-check <SPEC.md> --kind lane --root <worktree>` passes; argue it (`factory argue`,
+   `argue-plan`; a task tagged `small` skips it) and answer each finding in the spec. Then `factory code-gate` in the session:
+   until it passes, the guard refuses every source write, and a spec changed afterwards closes the gate until you run it again.
+   No plan goes to the lead: he reviews the pull request. The task's split leaves nothing to guess; a point it truly leaves
+   open goes to the lead as one question on the task (`factory note`), never a guess. Something you add beyond the task is
+   allowed: list it under SCOPE in the report.
 3. **Test first.** For each criterion, write the test that fails today; run it and see it fail.
 4. **Code** until those tests pass. A schema change: restore once in the new worktree (`dotnet restore`), then generate the
    migration with the repository's own command (its rules file names it, e.g. `dotnet ef migrations add <Name> …`), never by hand,

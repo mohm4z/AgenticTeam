@@ -30,6 +30,16 @@ class Register(unittest.TestCase):
         again = register.add(self.boards, self.file("rows.json", rows))
         self.assertTrue(all("kept" in r for r in again["rows"]))
 
+    def test_a_review_finding_is_assigned_to_the_developer_and_names_its_pull_request(self):
+        rows = [{"type": "Bug", "title": "the cancel button stays enabled", "description": "x", "assigned": "dev1@example.com",
+                 "pr": 41, "parent": None}]
+        made = register.add(self.boards, self.file("rows.json", rows))["rows"][0]["created"]
+        f = self.boards.get(made)["fields"]
+        self.assertEqual(f["System.AssignedTo"], "dev1@example.com")
+        self.assertIn("pull request 41", f["System.Description"])
+        with self.assertRaises(register.Refused):
+            register.add(self.boards, self.file("bad.json", [{"type": "Task", "title": "t", "pr": "forty-one"}]))
+
     def test_a_bad_row_sends_nothing(self):
         rows = [{"type": "Task", "title": "fine"}, {"type": "Bug", "title": "a finding", "tags": "finding"},
                 {"type": "Story", "title": "x", "colour": "red"}]
@@ -131,7 +141,7 @@ class Setup(unittest.TestCase):
         call, calls = self.azure()
         out = register.setup(call=call)
         self.assertFalse(self.posts(calls))
-        self.assertIn("field Custom.FactoryPlan: would be created", out["steps"])
+        self.assertIn("field Custom.FactoryLanded: would be created", out["steps"])
 
     def test_apply_creates_the_missing_and_a_second_run_keeps_everything(self):
         call, calls = self.azure(type_custom="system")

@@ -25,7 +25,8 @@ FIELD_ACCEPTANCE = "Microsoft.VSTS.Common.AcceptanceCriteria"
 FIELD_SEVERITY = "Microsoft.VSTS.Common.Severity"
 FIELD_HISTORY = "System.History"
 SEVERITIES = ("1 - Critical", "2 - High", "3 - Medium", "4 - Low")
-ROW_KEYS = {"type", "title", "description", "acceptance", "parent", "tags", "severity", "iteration", "area", "_note"}
+ROW_KEYS = {"type", "title", "description", "acceptance", "parent", "tags", "severity", "iteration", "area", "assigned", "pr",
+            "_note"}
 MAX_TITLE = 255
 STATE_ACTIVE, STATE_CLOSED = "Active", "Closed"
 
@@ -37,7 +38,6 @@ KIT_FIELDS = [
     ("Custom.FactoryPaths", "plainText", "the paths the task may change"),
     ("Custom.FactoryOpenPR", "string", "the task's open pull request"),
     ("Custom.FactoryLanded", "string", "the landing receipt: PR <n> <sha>"),
-    ("Custom.FactoryPlan", "plainText", "the lead's plan approval, bound to the spec's hash"),
 ]
 KIT_TYPES = ("Task", "Bug", "User Story", "Enhancement")
 # A kit type setup creates when the process lacks it (the lead, 2026-12-12): its look, and the backlog level it goes on, a behavior id
@@ -175,6 +175,8 @@ def check_rows(rows):
             problems.append("row %d: severity must be one of %s" % (n, ", ".join(SEVERITIES)))
         if r.get("parent") is not None and not str(r["parent"]).isdigit():
             problems.append("row %d: parent is an item id" % n)
+        if r.get("pr") is not None and not str(r["pr"]).isdigit():
+            problems.append("row %d: pr is a pull request number" % n)
         for key in ("title", "description", "acceptance", "tags"):
             try:
                 _scan(r.get(key) or "", "row %d's %s" % (n, key))
@@ -200,8 +202,11 @@ def add(boards, path):
             out.append({"title": r["title"], "kept": existing[0]})
             continue
         fields = {"System.Title": r["title"].strip()}
-        if r.get("description"):
-            fields[FIELD_DESCRIPTION] = as_html(r["description"])
+        found = "Found at the lead's review of pull request %d." % int(r["pr"]) if r.get("pr") else ""
+        if r.get("description") or found:
+            fields[FIELD_DESCRIPTION] = as_html("\n\n".join(x for x in (found, r.get("description") or "") if x))
+        if r.get("assigned"):
+            fields["System.AssignedTo"] = r["assigned"]
         if r.get("acceptance"):
             fields[FIELD_ACCEPTANCE] = as_html(r["acceptance"])
         if r.get("tags"):

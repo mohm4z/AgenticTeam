@@ -9,8 +9,7 @@ release's pull requests. The analysts' steps and deployments are not part of thi
 | Team lead | files the request, clarifies it, writes the spec | `lead-intake` | `factory request`, `factory spec-check` |
 | Team lead | splits it into tasks with paths and dependencies | `lead-split` | `factory publish` |
 | Developer | takes one task to an open pull request | `dev-task` | `factory start`, `factory open`, `factory spec-check --kind lane`, `factory code-gate`, `factory verify`, `factory finish` |
-| Team lead | reviews each task's plan before its code | `lead-merge` | `factory approve-plan` |
-| Team lead | reviews and merges | `lead-merge` | `factory merge` |
+| Team lead | reviews each pull request with his own agent: merge it, or send it back | `lead-merge` | `factory merge`, `factory activate`, `factory note`, `factory add` |
 | Team lead | releases at the sprint's end | `lead-merge` | `factory verify --full`, `factory release-prs` |
 | Anyone | reads, adds and moves register rows | `register-commands` | `factory show`, `factory add`, `factory note`, `factory activate`, `factory close`; the lead's `factory init` once (it runs `factory setup`), `factory sprint-start` each sprint |
 
@@ -175,9 +174,10 @@ factory open 3280 --pc dev1
 ```
 
 `open` runs Claude in the worktree, bound to the task. Say **"work on 3280"**: the `dev-task` skill reads the task, writes its lane
-spec (`specs/<feature>/tasks/3280/SPEC.md`) until `factory spec-check --kind lane` passes, and has it argued. The lead reviews the
-plan and runs `factory approve-plan 3280 --spec <the spec> --by <name>` (a Bug needs none); then `factory code-gate` opens the
-coder's gate — before it, the guard refuses every source write. The skill then writes the failing tests first, codes inside the task's paths, runs `factory verify --base <sha>`, writes `.verify/report.md`
+spec (`specs/<feature>/tasks/3280/SPEC.md`) until `factory spec-check --kind lane` passes, and has it argued (`factory argue`;
+a task tagged `small` skips it); then `factory code-gate` opens the coder's gate — before it, the guard refuses every source
+write. Nothing goes back to the lead before the code is finished: he reviews the pull request. Something you add beyond the
+task is allowed: list it under SCOPE in the report, so his review sees it. The skill then writes the failing tests first, codes inside the task's paths, runs `factory verify --base <sha>`, writes `.verify/report.md`
 (keep it near 2,500 characters: it becomes the PR's description, and Azure takes 4,000) and commits by name. The guard refuses a
 write outside the task's paths and any person's command.
 
@@ -193,8 +193,10 @@ is refreshed).
 
 ## 4. The lead: review and merge
 
-Say **"review PR 262"**. The `lead-merge` skill reads the PR and its task's acceptance, reviews the diff line by line, and writes
-each problem as a PR comment for the developer. When it is good:
+Say **"review PR 262"**. The `lead-merge` skill reads the PR, its task's acceptance and the story's spec, reviews the diff line
+by line, and names every addition beyond the task. A problem: you pick one of three — send the task back (a PR comment per
+problem, the task Active again with a note saying what to fix), or open a Bug, or a new Task, assigned to the developer and
+naming the PR. When it is good:
 
 ```powershell
 factory merge 262
@@ -223,8 +225,9 @@ items not landed, which stay; `--apply` removes the listed ones.
 | `a merge in the branch is not recorded` | merge only with `factory update`; a hand-finished merge goes through `factory resolved` |
 | `locked: …` (exit 9) | another worktree creation or merge runs on this PC: wait; remove the lock only when its holder is gone |
 | `item X is in '…', not the current sprint '…'` | ask the lead to move it into the sprint |
-| `no code before the lane spec passes and its plan is approved` | run `factory spec-check --kind lane`, fix it, have the lead approve the plan, then `factory code-gate` |
-| `the lane spec changed after its gate` | the plan changed: the lead approves it again, then `factory code-gate` |
+| `no code before the lane spec passes and is argued` | run `factory spec-check --kind lane`, fix it, `factory argue`, answer each finding in the spec, then `factory code-gate` |
+| `the second-family reviewer has not argued it` | `factory argue`, then `factory code-gate` again |
+| `the lane spec changed after its gate` | `factory code-gate` again: your own check, no one else's word |
 | `the branch name … is taken` · `item X already has the branch …` | one branch per task: ask the lead which branch is the task's |
 | `no env file: set FACTORY_ENV` · `no token in the env file` | §1 «Your token» and «Environment», in a new terminal |
 | `the claude command is not on PATH` | install Claude Code (§1) and sign in |

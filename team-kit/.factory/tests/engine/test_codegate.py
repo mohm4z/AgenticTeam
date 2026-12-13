@@ -1,4 +1,5 @@
-"""The code gate: no coder write before the lane spec passes and its plan is approved; a Bug needs the spec only."""
+"""The code gate: no coder write before the developer's own lane spec passes and the second-family reviewer argued it. The
+lead reviews nothing before the code: he reviews the pull request (CLAUDE.md «No enhancement without the lead's approval»)."""
 import json
 import os
 import shutil
@@ -6,7 +7,7 @@ import unittest
 
 import _util
 from factory import boards as B
-from factory import codegate, policy
+from factory import codegate, journal, policy
 from factory.lane_spec import check_file as lane_check
 
 GOOD = os.path.join(_util.FIXTURES, "lane-spec", "good-v3.md")
@@ -20,13 +21,19 @@ class CodeGate(unittest.TestCase):
         rel = os.path.relpath(EXCERPT, _util.PROJECT)          # the fixture's excerpts name this path from the worktree's root
         os.makedirs(os.path.join(self.wt, os.path.dirname(rel)))
         shutil.copy(EXCERPT, os.path.join(self.wt, rel))
-        self.boards = B.FakeBoards(os.path.join(self.dir, "boards.json"))
-        self.item = self.boards.create("Task", {"System.Title": "x"})["id"]
+        self.item = 41
         self.binding = {"item": self.item, "generation": 1, "worktree": self.wt, "state_dir": os.path.join(self.dir, "state"),
                         "feature": "F", "code_gate": True, "profile": "coder", "paths": ["src/**"], "pc": "dev1"}
         self.spec = os.path.join(self.wt, "specs", "F", "tasks", str(self.item), "SPEC.md")
         os.makedirs(os.path.dirname(self.spec))
         shutil.copy(GOOD, self.spec)
+        self.journal = os.path.join(self.dir, "journal", "%d.jsonl" % self.item)
+
+    def argued(self, status="answered"):
+        journal.seat(self.journal, "argue", "codex", status, 0 if status == "not-asked" else 1)
+
+    def open(self, binding=None):
+        return codegate.open_gate(binding or self.binding, lane_check, self.journal)
 
     def write_event(self):
         return {"tool_name": "Write", "tool_input": {"file_path": os.path.join(self.wt, "src", "A.cs")}, "cwd": self.wt}
@@ -39,63 +46,69 @@ class CodeGate(unittest.TestCase):
     def test_a_binding_without_the_gate_flag_is_unchanged(self):
         self.assertIsNone(codegate.refusal(dict(self.binding, code_gate=False)))
 
-    def test_no_approved_plan_refuses_then_the_leads_approval_opens_the_gate(self):
+    def test_the_spec_and_its_argue_open_the_gate_with_no_approval_asked(self):
         with self.assertRaises(codegate.Refused) as cm:
-            codegate.open_gate(self.boards, self.binding, lane_check)
-        self.assertIn("no approved plan", str(cm.exception))
-        codegate.approve(self.boards, self.item, self.spec, "lead")
-        gate = codegate.open_gate(self.boards, self.binding, lane_check)
+            self.open()
+        self.assertIn("factory argue", str(cm.exception))
+        self.argued()
+        gate = self.open()
         self.assertEqual(gate["spec_digest"], codegate.digest(self.spec))
+        self.assertEqual(gate["argue"], "answered")
+        self.assertNotIn("approval", gate)
         self.assertIsNone(codegate.refusal(self.binding))
         self.assertEqual(policy.decide(self.write_event(), self.binding).decision, policy.ALLOW)
         with open(os.path.join(self.binding["state_dir"], "spec-check.log"), encoding="utf-8") as f:
             self.assertEqual(f.read(), "exit=0\n")
 
-    def test_a_spec_changed_after_its_gate_closes_it(self):
-        codegate.approve(self.boards, self.item, self.spec, "lead")
-        codegate.open_gate(self.boards, self.binding, lane_check)
+    def test_an_argue_that_never_reached_the_reviewer_does_not_count(self):
+        for status in ("not-asked", "silent"):
+            with self.subTest(status=status):
+                self.argued(status)
+                with self.assertRaises(codegate.Refused):
+                    self.open()
+
+    def test_a_reviewer_that_refused_for_its_balance_opens_the_gate_and_says_so(self):
+        self.argued("refused")
+        self.assertEqual(self.open()["argue"], "refused")         # the evidence report carries it as UNVERIFIED
+
+    def test_a_small_task_needs_the_spec_only(self):
+        self.assertEqual(self.open(dict(self.binding, small=True))["argue"], "skipped: small")
+
+    def test_a_spec_changed_after_its_gate_closes_it_until_the_developer_runs_it_again(self):
+        self.argued()
+        self.open()
         with open(self.spec, "a", encoding="utf-8") as f:
             f.write("\n")
         self.assertIn("changed after its gate", codegate.refusal(self.binding))
-        with self.assertRaises(codegate.Refused) as cm:          # the approval names the old digest
-            codegate.open_gate(self.boards, self.binding, lane_check)
-        self.assertIn("another version of the spec", str(cm.exception))
+        self.open()                                               # no one else's word: the developer's own check again
+        self.assertIsNone(codegate.refusal(self.binding))
 
     def test_a_failing_spec_never_opens_the_gate_and_keeps_its_log(self):
         with open(self.spec, "w", encoding="utf-8") as f:
             f.write("<!-- spec-template: 3 -->\n## STORY\n")
-        codegate.approve(self.boards, self.item, self.spec, "lead")
+        self.argued()
         with self.assertRaises(codegate.Refused) as cm:
-            codegate.open_gate(self.boards, self.binding, lane_check)
+            self.open()
         self.assertIn("fails", str(cm.exception))
         with open(os.path.join(self.binding["state_dir"], "spec-check.log"), encoding="utf-8") as f:
             log = f.read()
         self.assertTrue(log.startswith("FAIL ") and log.endswith("exit=1\n"))
         self.assertIsNotNone(codegate.refusal(self.binding))
 
-    def test_a_bug_needs_the_spec_but_no_approval(self):
-        bug = self.boards.create("Bug", {"System.Title": "y"})["id"]
-        spec = os.path.join(self.wt, "specs", "F", "tasks", str(bug), "SPEC.md")
-        os.makedirs(os.path.dirname(spec))
-        shutil.copy(GOOD, spec)
-        b = dict(self.binding, item=bug)
-        self.assertEqual(codegate.open_gate(self.boards, b, lane_check)["approval"], "bug")
-        self.assertIsNone(codegate.refusal(b))
-
     def test_a_gate_of_another_claim_does_not_count(self):
-        codegate.approve(self.boards, self.item, self.spec, "lead")
-        codegate.open_gate(self.boards, self.binding, lane_check)
+        self.argued()
+        self.open()
         self.assertIn("another claim", codegate.refusal(dict(self.binding, generation=2)))
 
     def test_the_spec_is_read_from_the_worktree_never_the_main_tree(self):
         os.remove(os.path.join(self.wt, os.path.relpath(EXCERPT, _util.PROJECT)))
-        codegate.approve(self.boards, self.item, self.spec, "lead")
+        self.argued()
         with self.assertRaises(codegate.Refused):
-            codegate.open_gate(self.boards, self.binding, lane_check)
+            self.open()
 
-    def test_the_approver_is_one_word(self):
-        with self.assertRaises(codegate.Refused):
-            codegate.approve(self.boards, self.item, self.spec, "the lead")
+    def test_the_plan_approval_is_gone(self):
+        self.assertFalse(hasattr(codegate, "approve"))
+        self.assertFalse(hasattr(codegate, "FIELD_PLAN"))
 
 
 class Sprint(unittest.TestCase):

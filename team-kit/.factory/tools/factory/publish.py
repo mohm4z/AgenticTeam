@@ -18,6 +18,12 @@ FIELDS = {"title": "System.Title", "description": "System.Description", "accepta
           "assigned_to": "System.AssignedTo"}
 REQUIRED = ("key", "title", "acceptance", "paths", "dependency_kind")
 DEPENDENCY_KINDS = {"none", "code", "contract", "data", "order"}
+# The split is precise enough to code from: no plan comes back to the lead before the pull request (CLAUDE.md «No enhancement
+# without the lead's approval»). A task's acceptance names the story's AC-n it covers; no text of it leaves a point open.
+AC = re.compile(r"\bAC-[0-9]+\b")
+OPEN_POINT = re.compile(r"(?i)\b(tbd|todo|tbc|etc|and so on|as needed|if needed|where needed|if possible|maybe|perhaps|"
+                        r"or similar|something like|to be decided|to be confirmed|properly|appropriate(?:ly)?)\b|\?|\.\.\.|…")
+WHOLE_REPO = {"*", "**", "**/*", "./**", "/**"}
 
 
 class PublishRefused(Exception):
@@ -45,11 +51,30 @@ def load_split(path):
         for d in t.get("depends_on") or []:
             if d not in {x.get("key") for x in split["tasks"]}:
                 errs.append("task %s depends on unknown key %s" % (t.get("key"), d))
+        errs.extend("task %s: %s" % (t.get("key"), e) for e in vague(t, split))
     if not split.get("tasks"):
         errs.append("the split has no tasks")
     if errs:
         raise PublishRefused(errs)
     return split
+
+
+def vague(task, split):
+    """What would leave the developer's agent guessing: an acceptance naming no AC-n, an open point in the title, the
+    acceptance or the description, a path that is the whole repository, a task assigned to no one."""
+    out = []
+    acceptance = str(task.get("acceptance") or "")
+    if acceptance and not AC.search(acceptance):
+        out.append("its acceptance names no AC-n of the story («covers AC-1, AC-3: …»)")
+    for field in ("title", "acceptance", "description"):
+        m = OPEN_POINT.search(str(task.get(field) or ""))
+        if m:
+            out.append("its %s leaves an open point («%s»): decide it before publishing" % (field, m.group(0)))
+    if any(str(p).strip() in WHOLE_REPO for p in task.get("paths") or []):
+        out.append("a path is the whole repository: name the folders the task may change")
+    if not (task.get("assigned_to") or split.get("assigned_to")):
+        out.append("assigned to no one (assigned_to: the developer, by name)")
+    return out
 
 
 def payload(task, split):

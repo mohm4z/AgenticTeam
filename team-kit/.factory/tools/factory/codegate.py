@@ -1,23 +1,22 @@
-"""The code gate: a coder writes no source before the task's lane spec passes and its plan is approved.
+"""The code gate: a coder writes no source before the developer's own lane spec passes and the second-family reviewer argued it.
 
-  approve(...)  the lead records the plan's approval on the work item, bound to the spec's digest (`factory approve-plan`)
-  open_gate(...) the session's check (`factory code-gate`): the spec passes lane_spec against the task's worktree, and the item is a
-                 Bug or its recorded approval names this spec's digest; it writes code-gate.json in the session's state folder
+  open_gate(...) the session's check (`factory code-gate`): the spec passes lane_spec against the task's worktree, and the task's
+                 journal records the argue (answered; or refused, the reviewer out of balance, which the evidence report carries
+                 as UNVERIFIED); a task tagged small needs the spec only. It writes code-gate.json in the session's state folder
   refusal(...)  what the guard asks before a coder's write: None when the gate is open for the spec as it is now
 
-The gate file lives in the binding's state folder, outside the worktree, where no agent writes; a spec changed after its gate
-closes it again until the check runs anew. Bugs are exempt from the approval (CLAUDE.md «No enhancement without the lead's
-approval»), never from the spec check.
+The lead reviews no plan: the split he publishes is precise enough to code from, and he reviews the pull request (CLAUDE.md
+«No enhancement without the lead's approval»). The gate file lives in the binding's state folder, outside the worktree, where no
+agent writes; a spec changed after its gate closes it again until the developer runs the check anew.
 """
-import datetime
 import hashlib
 import json
 import os
 
-from . import boards as B
+from . import journal
 
-FIELD_PLAN = "Custom.FactoryPlan"
 GATE_FILE = "code-gate.json"
+ARGUED = ("answered", "refused")
 
 
 class Refused(Exception):
@@ -33,19 +32,16 @@ def digest(path):
         return "sha256:" + hashlib.sha256(f.read()).hexdigest()
 
 
-def approve(boards, item_id, spec_path, by):
-    """The lead's record: «sha256:<digest> <date> <by>» in the item's plan field, revision-checked."""
-    if not by or any(c.isspace() for c in by):
-        raise Refused("name the approver as one word (--by)")
-    if not os.path.isfile(spec_path):
-        raise Refused("no spec at %s" % spec_path)
-    item = boards.get(item_id)
-    value = "%s %s %s" % (digest(spec_path), datetime.date.today().isoformat(), by)
-    boards.update(item_id, {FIELD_PLAN: value}, item["rev"])
-    return {"item": int(item_id), "plan": value}
+def argue_status(journal_path, small=False):
+    """What the gate records of the argue: «skipped: small», or the last argue seat's status; None when none counts."""
+    if small:
+        return "skipped: small"
+    seats = [s for s in journal.state(journal_path)["seats"] if s["stage"] == "argue"] if journal_path else []
+    last = seats[-1]["status"] if seats else None
+    return last if last in ARGUED else None
 
 
-def open_gate(boards, binding, lane_check):
+def open_gate(binding, lane_check, journal_path):
     """lane_check(path, root) -> failures or None (unreadable). Writes the gate file and its spec-check log; raises Refused."""
     wt, state = binding["worktree"], binding["state_dir"]
     spec = os.path.join(wt, *spec_rel(binding.get("feature", "F"), binding["item"]).split("/"))
@@ -62,20 +58,12 @@ def open_gate(boards, binding, lane_check):
     if failures:
         raise Refused("the lane spec fails %d check(s), the first: %s (log: %s)" % (len(failures), failures[0], log))
     d = digest(spec)
-    item = boards.get(binding["item"])
-    fields = item["fields"]
-    if fields.get("System.WorkItemType") == "Bug":
-        approval = "bug"
-    else:
-        recorded = str(fields.get(FIELD_PLAN) or "").split()
-        if not recorded:
-            raise Refused("item %s has no approved plan: the lead runs factory approve-plan once the plan is reviewed" % binding["item"])
-        if recorded[0] != d:
-            raise Refused("the lead approved another version of the spec (%s…, this one is %s…): ask for approval again"
-                          % (recorded[0][:19], d[:19]))
-        approval = " ".join(recorded)
+    argued = argue_status(journal_path, binding.get("small"))
+    if not argued:
+        raise Refused("the spec passes, but the second-family reviewer has not argued it: run `factory argue`, answer each finding "
+                      "in the spec, then `factory code-gate` again")
     gate = {"item": int(binding["item"]), "generation": binding["generation"], "spec": spec_rel(binding.get("feature", "F"),
-            binding["item"]), "spec_digest": d, "approval": approval}
+            binding["item"]), "spec_digest": d, "argue": argued}
     os.makedirs(state, exist_ok=True)
     tmp = os.path.join(state, GATE_FILE + ".tmp")
     with open(tmp, "w", encoding="utf-8") as f:
@@ -93,7 +81,7 @@ def refusal(binding):
         with open(path, encoding="utf-8") as f:
             gate = json.load(f)
     except (OSError, ValueError):
-        return "no code before the lane spec passes and its plan is approved: run `factory code-gate`"
+        return "no code before the lane spec passes and is argued: run `factory code-gate`"
     if gate.get("item") != binding.get("item") or gate.get("generation") != binding.get("generation"):
         return "the code gate belongs to another claim: run `factory code-gate` again"
     spec = os.path.join(binding["worktree"], *str(gate.get("spec", "")).split("/"))
@@ -102,7 +90,7 @@ def refusal(binding):
     except OSError:
         return "the lane spec is gone: run `factory code-gate` again"
     if now != gate.get("spec_digest"):
-        return "the lane spec changed after its gate: run `factory code-gate` again (and ask the lead again for a plan's change)"
+        return "the lane spec changed after its gate: run `factory code-gate` again"
     return None
 
 

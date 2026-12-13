@@ -180,7 +180,7 @@ def _write_refusal(target, root, prof, binding):
     if not P.matches(rel, allowed):
         return "write outside the item's paths: %s" % rel
     if prof["cls"] == "W":
-        from . import codegate                           # no source before the lane spec passes and its plan is approved
+        from . import codegate                           # no source before the lane spec passes and is argued
         return codegate.refusal(binding)
     return None
 

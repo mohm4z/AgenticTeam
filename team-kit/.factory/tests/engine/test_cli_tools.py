@@ -83,6 +83,37 @@ class PublishTests(unittest.TestCase):
         for words in ("misses paths", "dependency kind maybe", "unknown key T404"):
             self.assertIn(words, msg)
 
+    def test_a_split_that_leaves_the_developer_guessing_is_refused(self):
+        # the lead's split is precise enough to code from: no plan comes back to him before the pull request
+        cases = [("acceptance", "works properly", "names no AC-n"),
+                 ("acceptance", "AC-1, AC-2 (TBD)", "open point"),
+                 ("acceptance", "AC-1: the list shows the order etc.", "open point"),
+                 ("acceptance", "AC-1 — which status? ask", "open point"),
+                 ("description", "the API, if needed", "open point"),
+                 ("paths", ["**"], "whole repository"),
+                 ("assigned_to", None, "assigned to no one")]
+        for field, value, words in cases:
+            with self.subTest(field=field, value=value):
+                bad = json.loads(load("split.json"))
+                if value is None:
+                    bad["tasks"][0].pop(field)
+                else:
+                    bad["tasks"][0][field] = value
+                p = os.path.join(self.dir, "vague.json")
+                with open(p, "w") as f:
+                    json.dump(bad, f)
+                with self.assertRaises(publish.PublishRefused) as cm:
+                    publish.load_split(p)
+                self.assertIn(words, str(cm.exception))
+        good = json.loads(load("split.json"))
+        good["feature"] = 7
+        good["assigned_to"] = "dev3@example.com"                # a split-level owner covers a task with none
+        good["tasks"][0].pop("assigned_to")
+        p = os.path.join(self.dir, "good.json")
+        with open(p, "w") as f:
+            json.dump(good, f)
+        self.assertEqual(len(publish.load_split(p)["tasks"]), 3)
+
     def test_html_and_tag_order_are_not_differences(self):
         self.assertEqual(publish._canon("System.Tags", "b; a"), publish._canon("System.Tags", "a;b"))
         self.assertEqual(publish._canon("System.Description", "<div>x<br>y</div>"), publish._canon("System.Description", "x\ny"))
@@ -190,6 +221,15 @@ class SpecCheckTests(unittest.TestCase):
     def test_good_spec_passes(self):
         self.assertEqual(spec_check.check(load("spec_good.md")), [])
         self.assertEqual(spec_check.paths_of(load("spec_good.md")), ["src/Orders.Api/Cancel/**", "tests/Orders.Api.Tests/Cancel/**"])
+
+    def test_an_acceptance_or_path_left_open_fails_the_story_spec(self):
+        good = load("spec_good.md")
+        vague = good.replace("## Acceptance\n", "## Acceptance\n- AC-9: the screen handles errors appropriately, etc.\n", 1)
+        self.assertIn("## Acceptance\n- AC-9", vague)
+        problems = spec_check.check(vague)
+        self.assertTrue(any("open point" in p for p in problems), problems)
+        whole = good.replace("## Paths\n", "## Paths\n- **\n", 1)
+        self.assertTrue(any("whole repository" in p for p in spec_check.check(whole)))
 
     def test_bad_spec_lists_every_problem(self):
         problems = spec_check.check(load("spec_bad.md"), kind="defect")

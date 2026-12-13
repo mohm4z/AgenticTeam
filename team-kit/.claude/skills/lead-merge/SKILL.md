@@ -10,28 +10,29 @@ comments for the developer.
 
 ## How
 
-1. **Read the PR** (title `AB#<id> …`, the description is the developer's report and the evidence) and its task's acceptance on Boards.
+1. **Read the PR** (title `AB#<id> …`, the description is the developer's report and the evidence), its task's acceptance on
+   Boards and the story's spec (the parent's acceptance). This is the first time you see the task's work: no plan came before.
 2. **Review the diff** against the acceptance, line by line:
    - every `AC-n` the task covers has a test that proves it, and the evidence shows those tests ran and passed;
    - nothing outside the task's paths; no file left unused; no copy of something that already exists;
+   - every addition beyond the task: it must be listed under SCOPE in the report; name each one, listed or not, and rule on it
+     (keep it, or one of the outcomes below);
    - refusals answer with the right status and code; the screen shows loading, empty, error and success;
    - no secret, no personal value in code, tests or logs; a contract change is additive;
    - before reading changed `.cs` files, run `.claude/skills/analyzing-dotnet-performance/SKILL.md` and
      `.claude/skills/optimizing-ef-core-queries/SKILL.md` over them;
    - no client content hidden instead of removed (markup kept behind `hidden`, `display: none` or `aria-hidden`).
    Optional second opinion: Codex on the diff, when the change is risky (`.claude/skills/argue-plan/codex.md`).
-3. **Problems:** write each as a PR comment (file, line, what is wrong, what would fix it) and tell the developer; they fix and run
-   `factory finish` again. Review the new iteration the same way.
+3. **Problems:** write each as a PR comment (file, line, what is wrong, what would fix it), then ask the lead which of three:
+   - **back to the developer**: `factory activate <task>` and `factory note <task> <file>` saying what to fix; they fix and run
+     `factory finish` again, and you review the new iteration the same way;
+   - **a Bug**, or **a new Task**, for what can land later: `factory add <rows.json>` with `"assigned"` (the developer) and
+     `"pr"` (this PR's number), in the current sprint; this PR may then merge.
+   Never fix the developer's code yourself.
 4. **Good:** `factory merge <pr>` — on your PC it runs CHECK again on the PR's head in a fresh worktree, then records your
    approval and squash-merges exactly that head; the PR's tasks are marked landed. It prints the result; a refusal names
    its reason (a red step, a head without the integration branch's tip, a policy not approved).
 5. Tell the developers whose tasks waited for this one that they can start.
-
-## Before the code: the plan
-
-A developer sends the task's lane spec when it passes `factory spec-check --kind lane` and has been argued. Read what a user would
-see, and the AMENDMENTS. Good: `factory approve-plan <id> --spec <SPEC.md> --by <your name>` records your approval bound to that
-exact spec; any later change to the spec closes the coder's gate until you approve again. A Bug needs no plan approval.
 
 ## Several tasks together: the gate
 

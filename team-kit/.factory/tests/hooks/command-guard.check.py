@@ -575,7 +575,7 @@ team("T8 the lead's step refused on a developer's PC: factory merge", "python -m
 team("T8b factory release-prs refused", "python -m factory release-prs --worktree X:/int --repo-name r", "refused")
 team("T8b2 a developer releases their own claim", "python -m factory release 9 --pc dev1", "allowed")
 team("T8c factory sync refused", "python -m factory sync", "refused")
-team("T8d factory approve-plan refused", "python -m factory approve-plan 9999", "refused")
+team("T8d factory request refused", "python -m factory request mail.txt", "refused")
 team("T8d2 factory init refused", "python -m factory init --apply", "refused")
 team("T8d3 factory sprint-start refused", "python -m factory sprint-start 02", "refused")
 team("T8d4 factory sync-pr refused", "python -m factory sync-pr 02", "refused")
