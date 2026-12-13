@@ -23,7 +23,7 @@ class AgentFiles(unittest.TestCase):
         self.assertTrue(self.files)
 
     def test_every_agent_lists_its_tools_and_no_wildcard(self):
-        # A lean tool list cut an agent's start context by 47 % (docs/RULES-RATIONALE.md «Keep the cost down»).
+        # A lean tool list cut an agent's start context by 47 % (rules-details/how-work-is-done.md «Keep the cost down»).
         for path in self.files:
             with self.subTest(agent=os.path.basename(path)):
                 fields, _ = front(path)

@@ -21,7 +21,7 @@ its value.
 | the module's contract — its only door | `backend/<Module>.Contracts/` — `Interfaces/`, `Records/`, `Enums/` per folder |
 | the tests that hold the boundaries | `tests/Project.Tests/ModuleKeysTests.cs`, `tests/Project.Tests/Architecture/DomainBoundaryTests.cs`, `tests/Project.Tests/DataAccessOwnershipTests.cs`, `tests/Project.Tests/OneTypePerFileTests.cs` |
 | a module's own schema owner | `backend/Project.Data/Infrastructure/Records/OwnedSchema.cs` and its registrations |
-| decisions and their dates | `CLAUDE.md` (the section by name), `.factory/docs/RULES-RATIONALE.md`, the register's rows |
+| decisions and their dates | `CLAUDE.md` and `.factory/rules-details/` (the section by name), the register's rows |
 | open questions already asked | `docs/OPEN-QUESTIONS.md` |
 
 ## Data (HLD §8, LLD «Data»)

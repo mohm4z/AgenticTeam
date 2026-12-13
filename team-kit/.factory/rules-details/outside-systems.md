@@ -1,12 +1,18 @@
 # Outside systems — the full rules
 
 ## No simulation in the code
-- Nothing in the code composes an answer an outside system should give: no stub, twin or null object.
+- Nothing in the code composes an answer an outside system should give: no stub, twin or null object. A simulation never fails: it answers with invented data that a person reads as real, which is why none is in the binary.
 - A pretend answer comes from the internal mock server through the real adapter, so the adapter's code is tested as it runs in production.
 - The mocked systems are declared in one setting. A server outside the environments that may simulate (Project values: Environments) with that setting non-empty refuses to start.
+- Where the transport is not HTTP (a database, a queue, a file), the mock is a stand-in on that transport, owned by the test environment and outside the product's schema and migrations, so the same adapter and query run. A visible marker shows which systems are mocked.
+- Where a system can be neither mocked nor served, the code refuses with an explicit failure; it never answers «accepted» for something nobody received.
 
 ## An integration and its mock move together
 - A new or changed integration updates, in the same change: the mock's contract and one example per case, the case-aware test script, and a run against the mock reported in numbers.
+- An adapter is written from the partner's actual contract or recorded exchange, kept beside the mock, never from memory. A test proves only that the mock's examples agree with the adapter; whether they still match the partner is checked against that contract. A contract change moves the port, the adapter, the settings it reads, the seed, the endpoint, the screen, the mock and the operations note together.
+- An example taken from a real exchange gets synthetic values of the same shape (names, identifiers, document numbers, images) before it is saved, and tests assert the synthetic value. The real exchanges stay outside the repository.
+- Every payload an outside system sends in is validated, authenticated, deduplicated and recorded with a reference to the raw event and its processing status.
+- A database another party owns is an outside contract: the product never creates, alters or drops anything in it, never re-reads or repairs a record it has sent, and keeps what it must remember of the exchange in its own database.
 - If the project keeps a catalogue of outside systems, a new outside system also gets its catalogue row, so the monitoring screen shows its calls, errors, average time and last failure. An adapter without its row is unfinished.
 - Developer tooling (the work tracker's client, the pipeline) is not an outside system: no catalogue row and no mock case.
 - Where no real answer exists, write a realistic example from the contract, say so in its description and the work item's note, and close the item on it. Never wait for the partner.

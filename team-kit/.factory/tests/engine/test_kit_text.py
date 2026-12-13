@@ -11,7 +11,7 @@ import _util
 from factory import verify
 
 KIT = _util.PROJECT   # paths in the kit's text are written from the product's root
-HISTORY = {".factory/docs/RULES-RATIONALE.md", ".claude/skills/PROVENANCE.md"}      # history may name what was removed
+HISTORY = {".claude/skills/PROVENANCE.md"}      # history may name what was removed
 # The method removed with tools/pipeline (comparison report §9): no file outside HISTORY names it.
 STALE = re.compile(r"tools/pipeline/|pipeline-manual|\bipush\b|ipush-to-main-branches|ipush-pr\.py|lane-job\.md|lane-run\.js|"
                    r"\b(cut_lane|port_locked|lane_state|main_sync|make_lane_flow|run_wait|make_gate|task_branch|task_pr|gate_check)\.(sh|py)\b")
@@ -140,6 +140,31 @@ class Rules(unittest.TestCase):
         for rel in files:
             with self.subTest(file=rel):
                 self.assertIsNone(old.search(text(rel).replace("\\", "/")))
+
+    def test_no_kit_file_names_the_removed_rule_files_or_cites_a_section_number(self):
+        # The old master-rules draft and another project's rules file were folded into rules-details and removed: a rule is
+        # cited by its CLAUDE.md section name, never by a § number. A guide's or a template's own numbered sections
+        # (dev-cycle.md §1, the HLD template's §10) are not rules; the rules and the code cite only dev-cycle.md that way.
+        removed = ("MASTER" + "-RULES", "RULES" + "-RATIONALE")
+        for name in removed:
+            self.assertFalse(os.path.exists(os.path.join(KIT, ".factory", "docs", name + ".md")), name)
+        rules_text = re.compile(r"^(CLAUDE\.md|AGENTS\.md|\.factory/rules-details/.+|\.claude/rules/.+|\.claude/agents/.+|"
+                                r"\.factory/tools/.+\.py)$")
+        files = [rel for rel in ("CLAUDE.md", "AGENTS.md") if os.path.exists(os.path.join(KIT, rel))]
+        for top in (".claude", ".factory", ".azuredevops"):
+            for here, dirs, names in os.walk(os.path.join(KIT, top)):
+                dirs[:] = [d for d in dirs if d not in ("__pycache__", "worktrees")]
+                files += [os.path.relpath(os.path.join(here, n), KIT).replace("\\", "/") for n in names]
+        self.assertIn(".factory/tools/factory/boundary.py", files)
+        for rel in files:
+            body = text(rel)
+            with self.subTest(file=rel):
+                for name in removed:
+                    self.assertNotIn(name, body)
+                if rules_text.match(rel):
+                    for line in body.split("\n"):
+                        if "§" in line:
+                            self.assertIn("dev-cycle.md", line, "a rule is cited by its section name, never by a § number")
 
     def test_no_text_names_the_removed_method(self):
         for rel in kit_markdown():

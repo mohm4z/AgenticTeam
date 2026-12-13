@@ -392,5 +392,6 @@ def _identifier_check(tin, binding):
         if ident and ident.lower() in text:
             return deny("a research call naming a project identifier is not sent")
     if boundary.hits(raw, []):
-        return deny("a research call carrying a date stamp or a board id is not sent (docs/MASTER-RULES.md §4.2)")
+        return deny("a research call carrying a date stamp or a board id is not sent "
+                    "(«The pipeline — plan, argue, code, verify, hunt, gate»)")
     return Decision(ALLOW, "research call with no project identifier")

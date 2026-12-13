@@ -1,5 +1,5 @@
-"""The identifier check before text leaves the PC for a class B worker (docs/MASTER-RULES.md §4.2), and the strip that makes
-an excerpt pass it.
+"""The identifier check before text leaves the PC for a class B worker (CLAUDE.md «The pipeline — plan, argue,
+code, verify, hunt, gate», the boundary), and the strip that makes an excerpt pass it.
 
 IDS = the distinct type names (`class|interface|enum|record|struct|type Name`, 4 or more characters, starting upper-case) in
 the project's source, plus every table of a `CREATE TABLE` in its scripts; sorted, the first 300. MATCHES = the IDS entries
