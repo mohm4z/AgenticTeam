@@ -86,10 +86,12 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 ## Settings — general and business, one default and a scope's override
 - If the project keeps settings in a table: a setting has a level (general: one value; business: one default and an optional override per scope), category, name, description, type, secret and required flags. The API returns the effective value with its source; removing an override restores the default.
 - A secret is stored encrypted, shown masked, revealed only with its permission.
+- Details: `.factory/rules-details/environments-and-delivery.md`.
 
 ## Errors
 - Never construct an exception: declare once in the error catalogue and raise from it. Codes follow one format, are numbered contiguously per prefix and are permanent; the response carries code and message only.
 - Status by semantics: 400 malformed · 401 unauthenticated · 403 not permitted · 404 absent or undisclosed · 409 conflicts with state · 412 precondition failed · 422 domain rule refuses · 500 unexpected · 502/503/504 upstream. `details` `[{ field, message }]` only for field validation; a request that never reaches an action answers in this contract too.
+- Details: `.factory/rules-details/contract.md`.
 
 ## API responses
 - One success and one error shape (Project values: API envelope); leave only through the shared helpers. Never an entity, always a DTO; no success sentence from the server; every response carries a correlation id header.
@@ -113,10 +115,12 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 
 ## Caching
 - Each lifetime is chosen, named once and read from configuration; a cached answer is held until the write that changes it clears it, time being only a backstop; a cache with no way to be cleared is unfinished. If the product has dashboards, their moving counts may expire by time. The provider is a configuration choice (memory for one instance, a shared store for several). The client cache is keyed from one key file; a write invalidates keys, never reloads the page.
+- Details: `.factory/rules-details/runtime.md`.
 
 ## A request happens more than once — concurrency, jobs, offline
 - Design for the duplicate (double click, two tabs, retry, race): optimistic concurrency with a declared token (the loser gets 409) and idempotency. A job is idempotent and retry-safe. If the project has a workflow engine, a job never holds workflow state; the engine does.
 - If the product works offline, it is designed from the start with a command queue, the server authoritative after sync.
+- Details: `.factory/rules-details/runtime.md`.
 
 ## Real-time, background jobs, search and messaging
 - If the project has a real-time channel: one authenticated hub that holds no rule and calls the same services as HTTP; membership by server permission check; size and rate bounded. If it has a job runner, search store or message broker: each belongs to one module, reached through its contract; job arguments are ids; the search store is never authoritative.
@@ -129,6 +133,7 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 
 ## The service graph
 - Every switch that changes a registration makes a second graph; a guard check builds each with `ValidateOnBuild` and `ValidateScopes`. A test written after a defect is put back failing once before it counts.
+- Details: `.factory/rules-details/runtime.md`.
 
 ## No simulation in the code
 - Nothing composes an answer an outside system should give (no stub, twin, null object); a pretend answer comes from the mock server through the real adapter. What is mocked is declared in configuration; a server outside the developer and development environments refuses to start with it non-empty.
