@@ -109,13 +109,13 @@ class Base(unittest.TestCase):
                                                        "Microsoft.VSTS.Common.AcceptanceCriteria": "AC-1"})["id"]
 
     def lead_row(self, text):
-        # the values are docs/PROJECT-VALUES.md; CLAUDE.md keeps only its pointer and the Answer language row
+        # the values are .factory/PROJECT-VALUES.md; CLAUDE.md keeps only its pointer and the Answer language row
         os.makedirs(os.path.join(self.root, "docs"), exist_ok=True)
-        with open(os.path.join(self.root, "docs", "PROJECT-VALUES.md"), "w", encoding="utf-8") as f:
+        with open(os.path.join(self.root, ".factory", "PROJECT-VALUES.md"), "w", encoding="utf-8") as f:
             f.write("# Project values\nThe rules cite each row by its name: «Project values: <row>».\n\n"
                     "| Value | What the project writes here |\n|---|---|\n| Lead | %s |\n| Answer language | English |\n" % text)
         with open(os.path.join(self.root, "CLAUDE.md"), "w", encoding="utf-8") as f:
-            f.write("# Rules\n\n## Project values\nProject values: `docs/PROJECT-VALUES.md`; a rule names the row it needs; "
+            f.write("# Rules\n\n## Project values\nProject values: `.factory/PROJECT-VALUES.md`; a rule names the row it needs; "
                     "read that row then.\n\n| Value | What the project writes here |\n|---|---|\n| Answer language | English |\n"
                     "\n## Words\n")
 
@@ -223,7 +223,7 @@ class LeadTests(Base):
         self.assertEqual(self.collect(self.lead_azure())["role"], "developer")
 
     def test_no_values_file_names_no_lead(self):
-        os.remove(os.path.join(self.root, "docs", "PROJECT-VALUES.md"))
+        os.remove(os.path.join(self.root, ".factory", "PROJECT-VALUES.md"))
         self.assertEqual(self.collect(self.lead_azure())["role"], "developer")
 
     def test_the_lead_is_the_required_reviewer_init_set(self):

@@ -125,7 +125,7 @@ class Clone:
         cfg.update(config or {})
         self.write("factory.json", json.dumps(cfg))
         rows = values if values is not None else {n: "the shop's own %s" % n.lower() for n in PI.project_value_rows()}
-        self.write("docs/PROJECT-VALUES.md", "# Project values\nThe rules cite each row by its name: «Project values: <row>».\n\n"
+        self.write(".factory/PROJECT-VALUES.md", "# Project values\nThe rules cite each row by its name: «Project values: <row>».\n\n"
                    "| Value | What the project writes here |\n|---|---|\n" +
                    "".join("| %s | %s |\n" % (k, v) for k, v in rows.items()))
         self.claude_md(rows.get("Answer language"))
@@ -149,7 +149,7 @@ class Clone:
         # CLAUDE.md keeps one line pointing at the values file and the one row every reply needs
         inline = "| Value | What the project writes here |\n|---|---|\n| Answer language | %s |\n" % answer_language \
             if answer_language is not None else ""
-        self.write("CLAUDE.md", "# Rules\n\n## Project values\nProject values: `docs/PROJECT-VALUES.md`; a rule names the "
+        self.write("CLAUDE.md", "# Rules\n\n## Project values\nProject values: `.factory/PROJECT-VALUES.md`; a rule names the "
                    "row it needs; read that row then.\n\n" + inline + "\n## Words\n")
 
     def write(self, rel, text):
@@ -400,7 +400,7 @@ class Init(unittest.TestCase):
 
 
 class ProjectValues(unittest.TestCase):
-    """docs/PROJECT-VALUES.md holds the table; CLAUDE.md keeps the Answer language row, which every reply needs. One reader,
+    """.factory/PROJECT-VALUES.md holds the table; CLAUDE.md keeps the Answer language row, which every reply needs. One reader,
     from the product's root, for every caller (init's check, the inbox's Lead lookup)."""
 
     def test_the_values_come_from_their_own_file(self):
@@ -416,15 +416,15 @@ class ProjectValues(unittest.TestCase):
 
     def test_a_missing_values_file_leaves_the_inline_row_and_init_names_the_file(self):
         clone = Clone(self)
-        os.remove(os.path.join(clone.root, "docs", "PROJECT-VALUES.md"))
+        os.remove(os.path.join(clone.root, ".factory", "PROJECT-VALUES.md"))
         rows = PI.read_project_values(clone.root)
         self.assertEqual(list(rows), ["Answer language"])
         mark, text = PI.check_project_values(clone.root)
         self.assertEqual(mark, PI.LEFT_MARK)
-        self.assertIn("docs/PROJECT-VALUES.md", text)
+        self.assertIn(".factory/PROJECT-VALUES.md", text)
         mark, text = PI.check_copy(clone.root)
         self.assertEqual(mark, PI.LEFT_MARK)
-        self.assertIn("docs/PROJECT-VALUES.md", text)
+        self.assertIn(".factory/PROJECT-VALUES.md", text)
 
     def test_no_values_anywhere_reads_empty(self):
         self.assertEqual(dict(PI.read_project_values(_util.tempdir(self, "factory-none-"))), {})
@@ -436,7 +436,7 @@ class ProjectValues(unittest.TestCase):
         rows["Lead"] = ""
         mark, text = PI.check_project_values(Clone(self, values=rows).root)
         self.assertEqual(mark, PI.LEFT_MARK)
-        self.assertIn("docs/PROJECT-VALUES.md", text)
+        self.assertIn(".factory/PROJECT-VALUES.md", text)
         self.assertNotIn("CLAUDE.md «Project values»", text)
 
     def test_an_inline_row_that_differs_from_the_file_is_named(self):

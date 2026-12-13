@@ -6,7 +6,7 @@ A rule is cited by its section name, never by a number or a line; a value the pr
 The code rules (design and reuse, authority and logic, data, contract, runtime, outside systems, environments) are `.claude/rules/code-rules.md`, as binding as this file and cited the same way, by section name. Claude Code loads them when a code file is read; work that writes, reviews or designs code (a spec, a design, a review) reads them first, before any code file is open, and so does every sub-agent and other agent that touches code. How the project applies them to its own code, area by area, is `.factory/rules-details/code/` when the project has filled it, indexed by its `README.md`.
 
 ## Project values
-Project values: `docs/PROJECT-VALUES.md`; a rule names the row it needs; read that row then.
+Project values: `.factory/PROJECT-VALUES.md`; a rule names the row it needs; read that row then.
 
 | Value | What the project writes here |
 |---|---|

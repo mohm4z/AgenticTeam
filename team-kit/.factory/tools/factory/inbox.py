@@ -1,7 +1,7 @@
 """factory inbox: what waits for the caller, read only. Azure is the team's shared channel (a message between Claude sessions
 reaches only the same PC), so each PC asks Azure for its own work.
 
-The caller is the token's identity (connectionData). The lead is who «Project values: Lead» (docs/PROJECT-VALUES.md) names, or the
+The caller is the token's identity (connectionData). The lead is who «Project values: Lead» (.factory/PROJECT-VALUES.md) names, or the
 required reviewer init set on the kit's branches (project_init.wanted_policies: the identity that ran init); anyone else
 is a developer. Every entry ends with the next command, with no --pc: the PC is this computer's own name (identity.this_pc).
 With --new, an entry already shown on this PC is not shown again: the seen list is <work>/<pc>/.factory/inbox-seen.json (the
@@ -66,7 +66,7 @@ def _names(text, me):
 
 
 def is_lead(call, root, me):
-    """The Lead row (docs/PROJECT-VALUES.md) names the caller, or the caller is the required reviewer init set (the identity that ran it)."""
+    """The Lead row (.factory/PROJECT-VALUES.md) names the caller, or the caller is the required reviewer init set (the identity that ran it)."""
     try:
         lead = PI.read_project_values(root).get("Lead", "")
     except OSError:

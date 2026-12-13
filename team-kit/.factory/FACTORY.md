@@ -1,7 +1,7 @@
 # The factory — an AI development team inside the product's repository
 
 The factory is five things copied once into the root of the product's repository and committed there: `CLAUDE.md`,
-`AGENTS.md`, `docs/PROJECT-VALUES.md`, `.claude/` and `.factory/` (with `.azuredevops/` on Azure DevOps). From then on every
+`AGENTS.md`, `.factory/PROJECT-VALUES.md`, `.claude/` and `.factory/` (with `.azuredevops/` on Azure DevOps). From then on every
 Claude session opened in a clone of the product (the lead's and each developer's) loads the rules (`CLAUDE.md`, and the
 code rules `.claude/rules/code-rules.md` once a code file is read), the agents and skills (`.claude/`), the two guards (`.claude/settings.json`) and the `factory` command (`.factory/tools/bin`). There is no
 second repository and nothing to install as a plugin. The PC setup and the daily cycle are `.factory/docs/dev-cycle.md`.
@@ -10,11 +10,11 @@ second repository and nothing to install as a plugin. The PC setup and the daily
 <product>/
 ├── CLAUDE.md                  the rules every session needs: how work is done; the Answer language row
 ├── AGENTS.md                  rules for Codex and other agents: read CLAUDE.md and the code rules, their role, what they never do
-├── docs/PROJECT-VALUES.md     the «Project values» table, the product's to fill; the rules cite its rows by name
+├── .factory/PROJECT-VALUES.md     the «Project values» table, the product's to fill; the rules cite its rows by name
 ├── .claude/                   what Claude Code loads by itself from the project's root
 │   ├── settings.json          wires the two guards (prompt guard, command guard) as hooks; the project-lsp plugin
 │   ├── agents/                11 agents, one file each
-│   ├── skills/<name>/SKILL.md 48 skills, one folder each
+│   ├── skills/<name>/SKILL.md 51 skills, one folder each
 │   └── rules/                 8 path rules: loaded only when a matching file is touched; code-rules.md is the code
 │                              sections of the rules (design, data, contract, runtime, authority, outside systems)
 ├── .azuredevops/              pull_request_template.md: Azure DevOps fills every new pull request's description from it
@@ -100,10 +100,10 @@ write in the clone while the session works on a task (dev-cycle.md §3).
    `factory doctor` reads these policies (read only) and names what is still missing on each branch; `factory init --apply`
    sets them. The merge types are the kit's: into `sprint/*`, a squash for a task and a basic merge from main; into a main
    branch, a basic merge only.
-2. **Copy.** Copy `CLAUDE.md`, `AGENTS.md`, `docs/PROJECT-VALUES.md`, `.claude/` (with `.claude/rules/code-rules.md`),
+2. **Copy.** Copy `CLAUDE.md`, `AGENTS.md`, `.factory/PROJECT-VALUES.md`, `.claude/` (with `.claude/rules/code-rules.md`),
    `.azuredevops/` and `.factory/` into the product's root. Before copying, look for a file the product already has at the
    same path (usually `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`): merge it by hand instead of overwriting it.
-3. **Project values.** Fill the table in `docs/PROJECT-VALUES.md` (26 rows: stack, layout, environments, branches, tracker,
+3. **Project values.** Fill the table in `.factory/PROJECT-VALUES.md` (26 rows: stack, layout, environments, branches, tracker,
    lead, answer language, limits, policies). The rules cite these rows by name. `CLAUDE.md` «Project values» repeats the
    Answer language row, which every reply needs: write it the same in both; `factory init` names a difference.
 4. **The guards' values.** In `.factory/tools/guards/command-rules.json`:

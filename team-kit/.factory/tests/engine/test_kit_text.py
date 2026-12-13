@@ -21,7 +21,7 @@ STALE = re.compile(r"tools/pipeline/|pipeline-manual|\bipush\b|ipush-to-main-bra
 # The rules are two files: CLAUDE.md, loaded by every session, and the code rules, loaded by Claude Code when a code file is
 # read (its `paths:`) and read first by every agent and skill that writes, reviews or designs code.
 RULE_FILES = ("CLAUDE.md", ".claude/rules/code-rules.md")
-VALUES = "docs/PROJECT-VALUES.md"
+VALUES = ".factory/PROJECT-VALUES.md"
 # Every section CLAUDE.md had before the code rules moved out (2026-12-13): each stands, by the same name, in one of RULE_FILES.
 OLD_SECTIONS = (
     "Project values", "Words", "One concept, one source of truth", "One approach, never two",
@@ -388,9 +388,10 @@ class CodeLayer(unittest.TestCase):
                 self.assertEqual(PRODUCT_NAMES.findall(text(rel)), [])
 
     @unittest.skipUnless(kit_as_shipped(), "a product keeps its own documents under docs/")
-    def test_the_kits_root_docs_folder_holds_the_values_file_only(self):
-        # Every kit document lives under .factory/; docs/ at the root holds only the template the product fills.
-        self.assertEqual(sorted(os.listdir(os.path.join(KIT, "docs"))), ["PROJECT-VALUES.md"])
+    def test_the_kit_has_no_docs_folder_of_its_own(self):
+        # The user's rule: every kit document lives under .factory/, the values template included; docs/ is the product's.
+        self.assertFalse(os.path.exists(os.path.join(KIT, "docs")))
+        self.assertTrue(os.path.isfile(os.path.join(KIT, ".factory", "PROJECT-VALUES.md")))
 
 
 class SetupSteps(unittest.TestCase):

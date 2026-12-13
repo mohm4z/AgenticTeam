@@ -38,7 +38,7 @@ class WorkFolder(unittest.TestCase):
     """Lanes and sessions go beside the clone, <clone>-work, unless FACTORY_PCS names another folder."""
 
     def test_a_clone_anywhere_has_its_work_folder_beside_it(self):
-        for root in (os.path.join("E:" + os.sep, "ZatProjects", "TestTeamWork"), os.path.join("C:" + os.sep, "src", "Shop")):
+        for root in (os.path.join("E:" + os.sep, "Work", "Shop"), os.path.join("C:" + os.sep, "src", "Shop")):
             with self.subTest(root=root):
                 self.assertEqual(identity.work_root(root, env={}), root + "-work")
                 self.assertEqual(identity.work_root(root + os.sep, env={}), root + "-work")

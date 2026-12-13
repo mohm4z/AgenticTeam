@@ -22,7 +22,7 @@ AGENT_TOOLS = {"Agent", "Task"}
 SECRET_GLOBS = ["**/.secrets/**", "**/.env", "**/*.env", "**/*.pfx", "**/*.pem", "**/*.key", "**/id_rsa*",
                 "**/appsettings.*.local.json", "**/.git-credentials"]
 PROTECTED = [".git/**", ".claude/**", ".factory/**", ".verify/**", "**/Migrations/**", "pipelines/**",
-             "azure-pipelines*.yml", "AGENTS.md", "CLAUDE.md", "docs/PROJECT-VALUES.md", "factory.json", "guards/**",
+             "azure-pipelines*.yml", "AGENTS.md", "CLAUDE.md", ".factory/PROJECT-VALUES.md", "factory.json", "guards/**",
              "tests/**/*Guards*/**",
              ".gitignore", "**/*.snk"]
 

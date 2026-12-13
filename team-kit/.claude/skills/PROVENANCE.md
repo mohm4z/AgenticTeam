@@ -1,5 +1,7 @@
 # The skills in this folder — where each came from
 
+**Today: 51 skills in this folder.** The tables below are the record of how each came in; a row marked «since removed» is no longer here.
+
 **Later on 2026-11-13, ten of the thirty-two left this folder.** A description is loaded at every session's start and at
 every sub-agent's start, whether the skill is used or not, and ten of them had never been called by the work here: that
 was 1,212 of the 4,293 tokens, paid again at every agent start of a ten-lane run. the lead's decision: **two deleted,
@@ -57,13 +59,13 @@ all. Eight are Anthropic's own, delivered through the developer's Claude account
 
 | Skill | Size | Source | Used for |
 |---|---|---|---|
-| `ui-ux-pro-max` | 3852 KB | unknown — installed by hand, no licence, no author named | the client's design work: styles, palettes, font pairings, UX rules |
+| `ui-ux-pro-max` — **since removed** | 3852 KB | unknown — installed by hand, no licence, no author named | the client's design work: styles, palettes, font pairings, UX rules |
 | `google-workspace` — **archived** | 232 KB | the Claude account's sync | Google Docs, Sheets and Slides — the project uses none of them |
 | `morning` — **archived** | 48 KB | the Claude account's sync | the morning brief — nothing of the project's |
 | `deep-research` | 32 KB | the Claude account's sync | research across many sources into one report (it wrote `Docs/reports/Claude Code skills and dev tools.md`) |
 | `computer-use` — **archived** | 20 KB | the Claude account's sync | driving an app on the PC through screenshots |
-| `built-in-browser` | 12 KB | the Claude account's sync | the browser pane inside the Claude app — the gate's render step |
-| `chrome-browser` | 12 KB | the Claude account's sync | the developer's own Chrome through the extension |
+| `built-in-browser` — **since removed** | 12 KB | the Claude account's sync | the browser pane inside the Claude app — the gate's render step |
+| `chrome-browser` — **since removed** | 12 KB | the Claude account's sync | the developer's own Chrome through the extension |
 | `import-memory` — **archived** | 12 KB | the Claude account's sync | importing a memory export — nothing of the project's |
 | `explainer-graphic` | 8 KB | unknown — installed by hand, no licence, no author named | **required by `CLAUDE.md` «Answers»**: the one graphic of an answer that explains a mechanism |
 | `docs` — **deleted** | 4 KB | the Claude account's sync | the Claude Docs connector — **forbidden here** («Nothing needs the internet») |

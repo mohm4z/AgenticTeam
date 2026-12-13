@@ -3,7 +3,7 @@
 How this project writes its code, area by area: the concrete form, in its own codebase, of the sections of
 `.claude/rules/code-rules.md`. That file and `CLAUDE.md` are the binding rules, cited by section name; where a file here
 differs from them, they win and the file is corrected in the same change. The project's values (stack, layout, limits,
-branches, checks) are `docs/PROJECT-VALUES.md`; a file here points to a value by its row, it does not restate it.
+branches, checks) are `.factory/PROJECT-VALUES.md`; a file here points to a value by its row, it does not restate it.
 
 The kit ships this folder holding this README only. Each project fills it with its own area files, in the change that
 first needs one. Until an area has its file, the sections of `code-rules.md` and their `.factory/rules-details/` text

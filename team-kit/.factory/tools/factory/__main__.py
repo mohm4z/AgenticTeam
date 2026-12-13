@@ -147,7 +147,7 @@ def main(argv=None):
     s.add_argument("--json", action="store_true", help="a list of {kind, id, title, why, next}")
     s.add_argument("--new", action="store_true", help="only what this PC has not shown before; marks it shown")
     s.add_argument("--repo", help="your clone, for the start command it prints")
-    s.add_argument("--role", choices=["lead", "developer"], help="by default: the lead docs/PROJECT-VALUES.md names, else a developer")
+    s.add_argument("--role", choices=["lead", "developer"], help="by default: the lead .factory/PROJECT-VALUES.md names, else a developer")
     s.add_argument("--days", type=int, default=3, help="the lead: an Active task unchanged this many days is stale")
     s = sub.add_parser("team", help="who is on the team, their ready PCs and last-ready date, then who has none (read only)")
     s.add_argument("--json", action="store_true")

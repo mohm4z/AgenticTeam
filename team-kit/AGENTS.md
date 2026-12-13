@@ -7,7 +7,7 @@ whole before any code or review, then the `.factory/rules-details/` file of ever
 the project has filled it, the area file of `.factory/rules-details/code/` for the code you touch (index: its
 `README.md`).** Where
 this file and those two differ, they win. The project's own values (stack, layout, branches, limits, policies) are
-`docs/PROJECT-VALUES.md`, cited as «Project values: <row>»; its terms (lane, gate, CHECK, argue, hunt, refute) are
+`.factory/PROJECT-VALUES.md`, cited as «Project values: <row>»; its terms (lane, gate, CHECK, argue, hunt, refute) are
 `CLAUDE.md` «Words».
 
 ## Your role

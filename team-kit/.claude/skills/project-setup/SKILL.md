@@ -17,7 +17,7 @@ chat.
    `pc-setup` skill to its end first, in the same setup mode.
 2. **Where the project stands.** You run `factory init` (a dry run: it changes nothing) and tell the lead in two lines how many
    steps are left. Then take each `✗` (and each `!`) in its order:
-   - **Project values.** Each empty row of `docs/PROJECT-VALUES.md` is one question with options (recommended first); you
+   - **Project values.** Each empty row of `.factory/PROJECT-VALUES.md` is one question with options (recommended first); you
      write the answer into the row and say what you wrote. The Answer language row is written the same in `CLAUDE.md`
      «Project values» too.
    - **The blocked words.** The prompt guard's list is the project's, and filling it is the lead's step here, once: every PC

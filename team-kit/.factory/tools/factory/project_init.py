@@ -50,7 +50,7 @@ class Refused(Exception):
 
 # ---- the files (no network) ----
 
-VALUES_FILE = "docs/PROJECT-VALUES.md"     # the product's «Project values» table, from its root
+VALUES_FILE = ".factory/PROJECT-VALUES.md"     # the product's «Project values» table, from its root
 INLINE_VALUES = ("Answer language",)       # the rows CLAUDE.md keeps as well: every reply needs them
 
 
@@ -82,7 +82,7 @@ def _claude_md_rows(root):
 
 
 def read_project_values(root):
-    """The product's «Project values», from its root: docs/PROJECT-VALUES.md's table, and the rows CLAUDE.md keeps inline
+    """The product's «Project values», from its root: .factory/PROJECT-VALUES.md's table, and the rows CLAUDE.md keeps inline
     (Answer language) where the file has none. Every reader reads them here; nothing else parses CLAUDE.md for a value."""
     text = _read(os.path.join(root, *VALUES_FILE.split("/")))
     rows = value_rows(text) if text else collections.OrderedDict()

@@ -1,5 +1,5 @@
 {
- "_about": "The «Project values» rows of the kit's docs/PROJECT-VALUES.md as the kit ships them: factory init names a product's row still empty or still this text. A kit test checks the names against docs/PROJECT-VALUES.md.",
+ "_about": "The «Project values» rows of the kit's .factory/PROJECT-VALUES.md as the kit ships them: factory init names a product's row still empty or still this text. A kit test checks the names against .factory/PROJECT-VALUES.md.",
  "rows": {
   "Project name": "The product's name and one paragraph on what it is",
   "Stack and database engines": "API, client, database engine(s), test engine, mock server, how users sign in",

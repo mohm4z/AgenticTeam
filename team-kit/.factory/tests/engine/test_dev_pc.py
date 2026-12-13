@@ -464,9 +464,9 @@ class SetupScript(unittest.TestCase):
         self.assertEqual(r.stdout.split(), ["DESKTOP-S6UB0I5", "lead-laptop"], r.stderr)
 
     def test_the_work_folder_is_beside_the_clone_unless_overridden(self):
-        r = self.run_functions(r"Get-WorkFolder 'E:\ZatProjects\TestTeamWork' ''; Get-WorkFolder 'E:\TestTeamWork\' ''; "
-                               r"Get-WorkFolder 'E:\TestTeamWork' 'D:\lanes\'")
-        self.assertEqual(r.stdout.split(), [r"E:\ZatProjects\TestTeamWork-work", r"E:\TestTeamWork-work", r"D:\lanes"], r.stderr)
+        r = self.run_functions(r"Get-WorkFolder 'E:\Work\Shop' ''; Get-WorkFolder 'E:\Shop\' ''; "
+                               r"Get-WorkFolder 'E:\Shop' 'D:\lanes\'")
+        self.assertEqual(r.stdout.split(), [r"E:\Work\Shop-work", r"E:\Shop-work", r"D:\lanes"], r.stderr)
 
     def test_the_pc_line_names_the_pc_and_the_person_or_how_to_get_the_person(self):
         r = self.run_functions("Get-PcLine 'DESKTOP-S6UB0I5' 'Dev One'")
