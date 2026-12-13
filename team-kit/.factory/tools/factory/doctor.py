@@ -1,9 +1,9 @@
 """factory doctor: is this PC ready for the cycle? One line per check — ok, warn or FAIL — with what was found and the fix.
 
 Run it once on a new PC and again whenever something refuses. It never prints a token: the env file's keys are named, their
-values are not. It reaches Azure read-only (the pinned project, then the repository's branch policies) and runs the guard's
-own hook entry point twice with an unbound event, so a hook that cannot start on this PC shows here and not in the middle of a
-session.
+values are not. It reaches Azure without changing anything (the pinned project; each of the token's scopes, a write
+proved by a request Azure cannot carry out; then the repository's branch policies) and runs the guard's own hook entry
+point twice with an unbound event, so a hook that cannot start on this PC shows here and not in the middle of a session.
 
 It also reads tools/dev-pc/dev-pc.manifest.json (the tools, the user settings that save tokens, the plugins that conflict) and
 the skills: a personal copy in <home>/.claude/skills shadows the kit's, and every description loads at every session start.
@@ -216,7 +216,31 @@ def check_azure(call=None):
         return FAIL, "Azure not reached (%s)" % str(e)[:80], "check the token's scopes and the org/project names"
     if status == 200:
         return OK, "Azure accepts the token for the pinned project", None
-    return FAIL, "Azure answered HTTP %s" % status, "a 401/203 is a refused token: make a new one with the two scopes"
+    from . import scopes
+    said = scopes.refusal(status, "projects")
+    return FAIL, "Azure answered HTTP %s for the pinned project" % status, said or \
+        "a 203 or 302 is a refused token: make a new one with the scopes «factory scopes --list» names"
+
+
+def check_scopes(call=None, project=None):
+    """Each scope of the developer's list (tools/dev-pc/dev-pc.manifest.json «tokenScopes»), probed live: a missing one is
+    a FAIL that names it, never a warning elsewhere. setup.ps1 shows the same lines (factory scopes)."""
+    from . import scopes
+    if call is None:
+        from . import azdo
+        call, project = azdo.call, azdo.PROJECT
+    result = scopes.probe(call, project or "p")
+    if result["token"]["mark"] != scopes.OK:
+        return FAIL, "%s %s" % (scopes.NO, result["token"]["text"]), "then run factory scopes"
+    if result["done"]:
+        return OK, "%s %s" % (scopes.OK, " · ".join(r["scope"] for r in result["rows"])), None
+    bad = [r for r in result["rows"] if r["mark"] != scopes.OK]
+    found = "; ".join("%s %s" % (scopes.NO, r["scope"]) for r in bad)
+    if result["missing"]:
+        fix = scopes.FIX % "», «".join(result["missing"])
+    else:
+        fix = " ".join(r["text"] for r in bad)[:240]
+    return FAIL, found, fix
 
 
 BRANCH_POLICIES = ("Required reviewers", "Work item linking", "Comment requirements", "Require a merge strategy")
@@ -508,7 +532,7 @@ def check_team(others_failed, call=None, boards=None, pc=None, kit=None, project
                 "run factory doctor inside the clone, with Git on PATH"
         team_name = team or "the team"
         roster_text = why or ("on %s's roster" % team_name if on else "not on %s's roster" % team_name)
-        roster_fix = None if on else ("the token needs %s" % T.SCOPES if why else TEAM_FIX % team_name)
+        roster_fix = None if on else ("as the line says, then run factory doctor again" if why else TEAM_FIX % team_name)
         if mine and mine[0]["line"] == T.line_text(mine[0]["pc"], mine[0]["name"], mine[0]["date"], kit) and \
                 mine[0]["pc"].casefold() == pc.casefold():                # the new order, this PC's name, this kit
             return (OK if on else WARN), "%s; %s — %s: the line is current (kit %s)" % (roster_text, me["name"], pc, kit), \
@@ -521,7 +545,7 @@ def check_team(others_failed, call=None, boards=None, pc=None, kit=None, project
         return WARN, "%s; %s — %s: the line in «%s» was %s: written now" % (roster_text, me["name"], pc, T.REGISTRY_TITLE,
                                                                           was), roster_fix
     except Exception as e:                  # the team is never a FAIL: Azure unread is a warning here
-        return WARN, "the team not read (%s)" % str(e)[:100], "run factory doctor again once Azure answers"
+        return WARN, "the team not read (%s)" % str(e)[:400], "run factory doctor again once Azure answers"
 
 
 def run_all(run=subprocess.run, offline=False):
@@ -544,7 +568,8 @@ def run_all(run=subprocess.run, offline=False):
     ]
     if not offline:
         checks.insert(7, ("azure", check_azure))
-        checks.insert(8, ("branch policies", check_branch_policies))
+        checks.insert(8, ("token scopes", check_scopes))
+        checks.insert(9, ("branch policies", check_branch_policies))
         # last, so it knows whether any other check FAILed: only a PC with none writes its registry line
         checks.append(("team", lambda: check_team(any(r["status"] == FAIL for r in rows))))
     rows = []

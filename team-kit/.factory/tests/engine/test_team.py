@@ -343,7 +343,7 @@ class DoctorTeam(Base):
         stubs = {n: (lambda *a, **k: (doctor.OK, "stub", None)) for n in (
             "check_python", "check_claude", "check_pcs", "check_env_file", "check_blocked_words", "check_git_config",
             "check_hooks", "check_manifest_tools", "check_user_settings", "check_shadowed_skills", "check_plugin_conflicts",
-            "check_skill_descriptions", "check_azure", "check_branch_policies", "check_tool")}
+            "check_skill_descriptions", "check_azure", "check_scopes", "check_branch_policies", "check_tool")}
         stubs["check_pcs"] = lambda: (doctor.FAIL, "stub", "fix")
         with mock.patch.multiple(doctor, check_team=team, **stubs):
             rows = doctor.run_all()

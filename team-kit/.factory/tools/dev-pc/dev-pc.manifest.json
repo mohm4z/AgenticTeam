@@ -29,11 +29,32 @@
     {"key": "autoCompactWindow", "value": 500000, "for": "a main session compacts late, not at every long gate (cost)"},
     {"key": "bashOutputMaxChars", "value": 12000, "for": "a long command output goes to a file, not into the context (cost)"}
   ],
-  "conflictingPlugins": ["csharp-lsp", "typescript-lsp"],
+  "tokenScopes": {
+    "_about": [
+      "The personal access token's scopes, per role: the one list. Each is named as Azure's «Create a new personal access token» dialog names it, «<area>: <level>».",
+      "Derived from the calls tools/factory makes: tools/factory/scopes.py maps each call to its area, and a test fails when a call has none here.",
+      "setup.ps1 shows it when the token is made, `factory scopes` probes it live, factory doctor, factory init and every refused call name from it, and a test keeps the docs and skills in step with it."
+    ],
+    "developer": [
+      {"scope": "Code: Read & write", "for": "the pull requests: open, read and review them"},
+      {"scope": "Work Items: Read & write", "for": "the tasks, the sprint and the team's PC registry"},
+      {"scope": "Project and Team: Read", "for": "the project and its team's members"},
+      {"scope": "Identity: Read", "for": "people's display names"}
+    ],
+    "lead": [
+      {"scope": "Code: Read, write, & manage", "for": "the branch policies, the sprint's branch, reviewing and merging pull requests"},
+      {"scope": "Work Items: Read & write", "for": "the iterations, the requests and the tasks"},
+      {"scope": "Project and Team: Read", "for": "the project and its team's members"},
+      {"scope": "Identity: Read", "for": "people's display names, and who holds a branch permission"},
+      {"scope": "Process: Read, write, & manage", "for": "the kit's fields and types on the project's process (factory setup)"},
+      {"scope": "Security: Read & manage", "for": "reading branch security (factory init)"}
+    ]
+  },
+  "conflictingPlugins":["csharp-lsp", "typescript-lsp"],
   "skillDescriptionTokenBudget": 6000,
   "manualSteps": [
     "Windows: long paths on (git config --global core.longpaths true).",
-    "The tracker's personal access token, with the scopes .factory/docs/dev-cycle.md names, in the token file FACTORY_ENV points at.",
+    "The tracker's personal access token, with the scopes «tokenScopes» lists for the person's role, in the token file FACTORY_ENV points at.",
     "The sign-ins: Claude Code and the second-family reviewer, each the developer's own.",
     "The database engines and their passwords: ask the lead."
   ]

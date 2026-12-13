@@ -18,6 +18,7 @@ import urllib.parse
 from html.parser import HTMLParser
 
 from . import boards as B
+from . import scopes
 
 KINDS = ("Epic", "Feature", "User Story", "Task", "Bug", "Enhancement")
 FIELD_DESCRIPTION = "System.Description"
@@ -222,19 +223,23 @@ def add(boards, path):
     return {"rows": out}
 
 
-def _refusal(what, status, body, scope):
-    """What failed, with Azure's own message; the token's scope is named only when Azure refused the token (401, 403)."""
+def _refusal(what, status, body, area):
+    """What failed, with Azure's own message; when Azure refused the token (401, 403), the scope the lead's list holds for the
+    call's area (scopes.py) and the fix, or, with no area (connectionData), the token itself."""
     said = ((body or {}).get("message") or "").strip() if isinstance(body, dict) else ""
     text = "%s: HTTP %s" % (what, status) + (" — Azure: %s" % said[:200] if said else "")
-    return text + (" (the token needs «%s»)" % scope if status in (401, 403) else "")
+    if status not in scopes.REFUSED:
+        return text
+    name = scopes.needed(area, "lead") if area else None
+    return text + " (%s)" % (scopes.lacks(name) if name else "Azure refused the token itself: " + scopes.TOKEN_FIX)
 
 
-READ, WRITE = "Process: Read", "Process: Read, write, & manage"
+PROCESS = "Process"
 
 
-def _ok(status, body, what, scope):
+def _ok(status, body, what, area):
     if status not in (200, 201):
-        raise Refused(_refusal(what, status, body, scope))
+        raise Refused(_refusal(what, status, body, area))
 
 
 def _backlog(call, pid, name, ref, level, apply, steps):
@@ -242,7 +247,7 @@ def _backlog(call, pid, name, ref, level, apply, steps):
     moves it), else set."""
     path = "work/processes/%s/workitemtypesbehaviors/%s/behaviors" % (pid, ref)
     s, on = call("GET", path, org_level=True)
-    _ok(s, on, "the backlog levels of type %s could not be read" % name, READ)
+    _ok(s, on, "the backlog levels of type %s could not be read" % name, PROCESS)
     ids = [(b.get("behavior") or {}).get("id") for b in (on or {}).get("value") or []]
     if level in ids:
         steps.append("type %s, backlog %s: kept" % (name, level))
@@ -254,7 +259,7 @@ def _backlog(call, pid, name, ref, level, apply, steps):
     steps.append("type %s, backlog %s: %s" % (name, level, "set" if apply else "would be set"))
     if apply:
         s, b = call("POST", path, org_level=True, body={"behavior": {"id": level}, "isDefault": False})
-        _ok(s, b, "type %s could not be put on backlog %s" % (name, level), WRITE)
+        _ok(s, b, "type %s could not be put on backlog %s" % (name, level), PROCESS)
 
 
 def setup(call=None, apply=False, project=None):
@@ -272,19 +277,19 @@ def setup(call=None, apply=False, project=None):
     # The properties endpoint takes the project's id alone (a name answers 400), so the id is read first.
     s, info = call("GET", "projects/%s" % urllib.parse.quote(project, safe=""), org_level=True)
     if s != 200 or not (info or {}).get("id"):
-        raise Refused(_refusal("the project %r could not be read" % project, s, info, "Project and Team: Read"))
+        raise Refused(_refusal("the project %r could not be read" % project, s, info, "Project and Team"))
     s, props = call("GET", "projects/%s/properties" % info["id"], org_level=True, version="7.1-preview.1")
     pid = next((p["value"] for p in (props or {}).get("value") or [] if p.get("name") == "System.ProcessTemplateType"), None)
     if s != 200 or not pid:
-        raise Refused(_refusal("the project's process could not be read", s, props, "Project and Team: Read"))
+        raise Refused(_refusal("the project's process could not be read", s, props, "Project and Team"))
     s, proc = call("GET", "work/processes/%s" % pid, org_level=True)
     if s != 200:
-        raise Refused(_refusal("the process could not be read", s, proc, "Process: Read"))
+        raise Refused(_refusal("the process could not be read", s, proc, PROCESS))
     if proc.get("customizationType") != "inherited":
         raise Refused("the project uses the %s process %r: make an inherited child of it, move the project to it (Organization "
                       "settings → Process), then run setup again" % (proc.get("customizationType"), proc.get("name")))
     s, fields = call("GET", "wit/fields", org_level=True)
-    _ok(s, fields, "the fields could not be read", READ)
+    _ok(s, fields, "the fields could not be read", PROCESS)
     have = {f["referenceName"] for f in (fields or {}).get("value") or []}
     for ref, kind, about in KIT_FIELDS:
         if ref in have:
@@ -294,9 +299,9 @@ def setup(call=None, apply=False, project=None):
         if apply:
             s, b = call("POST", "wit/fields", org_level=True, body={
                 "name": ref.split(".", 1)[1], "referenceName": ref, "type": kind, "usage": "workItem", "description": about})
-            _ok(s, b, "field %s could not be created" % ref, WRITE)
+            _ok(s, b, "field %s could not be created" % ref, PROCESS)
     s, types = call("GET", "work/processes/%s/workitemtypes" % pid, org_level=True)
-    _ok(s, types, "the process's work item types could not be read", READ)
+    _ok(s, types, "the process's work item types could not be read", PROCESS)
     by_name = {t["name"]: t for t in (types or {}).get("value") or []}
     for name in KIT_TYPES:
         t, made = by_name.get(name), NEW_TYPES.get(name)
@@ -311,7 +316,7 @@ def setup(call=None, apply=False, project=None):
                 continue
             s, b = call("POST", "work/processes/%s/workitemtypes" % pid, org_level=True, body={
                 "name": name, "description": made.get("description", ""), "color": made["color"], "icon": made["icon"], "isDisabled": False})
-            _ok(s, b, "type %s could not be created" % name, WRITE)
+            _ok(s, b, "type %s could not be created" % name, PROCESS)
             ref = b["referenceName"]
         else:
             ref = t["referenceName"]
@@ -320,12 +325,12 @@ def setup(call=None, apply=False, project=None):
                 if apply:
                     s, b = call("POST", "work/processes/%s/workitemtypes" % pid, org_level=True, body={
                         "name": name, "inheritsFrom": ref, "color": t.get("color"), "icon": t.get("icon"), "isDisabled": False})
-                    _ok(s, b, "type %s could not be inherited" % name, WRITE)
+                    _ok(s, b, "type %s could not be inherited" % name, PROCESS)
                     ref = b["referenceName"]
         if made:
             _backlog(call, pid, name, ref, made["backlog"], apply, steps)
         s, on = call("GET", "work/processes/%s/workItemTypes/%s/fields" % (pid, ref), org_level=True)
-        _ok(s, on, "the fields of type %s could not be read" % name, READ)
+        _ok(s, on, "the fields of type %s could not be read" % name, PROCESS)
         present = {f["referenceName"] for f in (on or {}).get("value") or []}
         for fref, _, _ in KIT_FIELDS:
             if fref in present:
@@ -334,5 +339,5 @@ def setup(call=None, apply=False, project=None):
             if apply:
                 s, b = call("POST", "work/processes/%s/workItemTypes/%s/fields" % (pid, ref), org_level=True,
                             body={"referenceName": fref, "required": False})
-                _ok(s, b, "type %s, field %s could not be added" % (name, fref), WRITE)
+                _ok(s, b, "type %s, field %s could not be added" % (name, fref), PROCESS)
     return {"process": proc.get("name"), "applied": bool(apply), "steps": steps}

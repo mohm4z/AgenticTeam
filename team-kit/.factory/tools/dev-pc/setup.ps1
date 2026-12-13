@@ -287,6 +287,53 @@ else {
 }
 
 # ---- 7. The token file: made from a template and opened in Notepad; the developer types the token. Never read here.
+# The scopes to tick are the one list, dev-pc.manifest.json «tokenScopes» (item 30): shown when the token is made, then each
+# probed live through the factory's own command (factory scopes, which reads the token from its file and never prints it).
+function Get-ScopeNames($Manifest, [string]$Role) {
+    return @($Manifest.tokenScopes.$Role | ForEach-Object { $_.scope })
+}
+
+# One line per scope: «<scope> — <what it is for>».
+function Get-ScopeLines($Manifest, [string]$Role) {
+    return @($Manifest.tokenScopes.$Role | ForEach-Object { "{0} — {1}" -f $_.scope, $_.for })
+}
+
+# The new token file: how to make the token, each scope to tick, then the three keys; the token is typed by the person.
+function Get-TokenTemplate([string]$Org, [string]$Project, $Manifest) {
+    $lines = @('# The factory''s token file. Never commit it, never paste the token anywhere else.',
+               '# Make the token in Azure DevOps: User settings -> Personal access tokens -> New Token, for this organisation,',
+               '# Scopes: Custom defined (Show all scopes), and tick each of these:')
+    $lines += @(Get-ScopeLines $Manifest 'developer' | ForEach-Object { "#   $_" })
+    $lines += ('# The lead ticks instead: ' + ((Get-ScopeNames $Manifest 'lead') -join '; '))
+    $lines += @('# Paste it after AZDO_PAT= below, save, close Notepad.', "AZDO_ORG=$Org", "AZDO_PROJECT=$Project", 'AZDO_PAT=')
+    return $lines
+}
+
+# factory scopes --json, with the token file's path in FACTORY_ENV (never the token): the probe's answer, or $null.
+function Get-ScopeProbe([string]$Kit, [string]$EnvFile) {
+    $keep = $env:PYTHONPATH; $keepEnv = $env:FACTORY_ENV
+    try {
+        $env:PYTHONPATH = Join-Path $Kit 'tools'; $env:FACTORY_ENV = $EnvFile
+        $text = (& python -B -m factory scopes --json 2>$null) -join "`n"
+        if (-not $text) { return $null }
+        return ($text | ConvertFrom-Json)
+    } catch { return $null } finally { $env:PYTHONPATH = $keep; $env:FACTORY_ENV = $keepEnv }
+}
+
+# The probe, again after each fix while $Again says so: the token is never asked for again (it does not change in Azure).
+function Get-ScopeResult([string]$Kit, [string]$EnvFile, [scriptblock]$Again) {
+    $probe = Get-ScopeProbe $Kit $EnvFile
+    while ($probe -and -not $probe.done -and (& $Again $probe)) { $probe = Get-ScopeProbe $Kit $EnvFile }
+    return $probe
+}
+
+# One numbered line for the token, then one per scope; a ✗ is an item left, so setup does not say it is done.
+function Show-ScopeProbe($Probe) {
+    if (-not $Probe) { Show-Item ([string][char]0x2717) 'token scopes' 'not probed: run «factory scopes» in a new terminal and read its message'; return }
+    Show-Item $Probe.token.mark 'token' $Probe.token.text
+    foreach ($r in @($Probe.rows)) { Show-Item $r.mark $r.scope $r.text }
+}
+
 # doctor: token file
 # The same lookup as factory doctor and the Azure client (tools/factory/envfile.py): FACTORY_ENV, else .secrets\pilot.env in
 # one of the six folders above .factory\tools\factory. A new file goes to <home>\.factory\factory.env, and FACTORY_ENV names it.
@@ -301,7 +348,7 @@ if (-not $envFile) {
     }
 }
 if (-not $envFile -and $Check) {
-    Show-Item $No 'token file' "FACTORY_ENV is not set and no .secrets\pilot.env is found above the kit: the script makes <home>\.factory\factory.env (AZDO_ORG, AZDO_PROJECT, AZDO_PAT; scopes: Work Items and Code, Read & write)"
+    Show-Item $No 'token file' ("FACTORY_ENV is not set and no .secrets\pilot.env is found above the kit: the script makes <home>\.factory\factory.env (AZDO_ORG, AZDO_PROJECT, AZDO_PAT; scopes: " + ((Get-ScopeNames $Manifest 'developer') -join '; ') + ")")
 }
 if (-not $envFile) { $envFile = Join-Path $env:USERPROFILE '.factory\factory.env'; $foundBy = 'new' }
 if (-not (Test-Path $envFile) -and -not $Check) {
@@ -309,16 +356,10 @@ if (-not (Test-Path $envFile) -and -not $Check) {
     $url = & git -C $Root remote get-url origin 2>$null
     if ($url -match 'dev\.azure\.com/([^/]+)/([^/]+)/_git/') { $org = $Matches[1]; $project = [Uri]::UnescapeDataString($Matches[2]) }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $envFile) | Out-Null
-    $template = @(
-        '# The factory''s token file. Never commit it, never paste the token anywhere else.',
-        '# Make the token in Azure DevOps: User settings -> Personal access tokens, for this organisation, with two scopes:',
-        '#   Work Items: Read & write;  Code: Read & write.  (The lead adds Process: Read, write, & manage, for factory setup.)',
-        '# Paste it after AZDO_PAT= below, save, close Notepad.',
-        "AZDO_ORG=$org",
-        "AZDO_PROJECT=$project",
-        'AZDO_PAT='
-    )
-    [IO.File]::WriteAllLines($envFile, $template, (New-Object System.Text.UTF8Encoding $false))
+    [IO.File]::WriteAllLines($envFile, (Get-TokenTemplate $org $project $Manifest), (New-Object System.Text.UTF8Encoding $false))
+    Write-Output '     Make your token in Azure DevOps: User settings -> Personal access tokens -> New Token, this organisation,'
+    Write-Output '     Scopes: Custom defined (Show all scopes), and tick each of these:'
+    foreach ($line in (Get-ScopeLines $Manifest 'developer')) { Write-Output "       $line" }
     Write-Output "     Notepad opens $envFile : paste your token after AZDO_PAT=, save and close it."
     Start-Process notepad -ArgumentList "`"$envFile`"" -Wait
 }
@@ -328,9 +369,23 @@ if (-not $Check -and [Environment]::GetEnvironmentVariable('FACTORY_ENV', 'User'
     if ($foundBy -eq 'search') { $foundBy = 'FACTORY_ENV' }
 }
 if ($Check -and $foundBy -eq 'new') { }   # said above
-elseif (-not (Test-Path $envFile)) { Show-Item $No 'token file' "missing: $envFile with AZDO_ORG, AZDO_PROJECT, AZDO_PAT (scopes: Work Items and Code, Read & write)" }
+elseif (-not (Test-Path $envFile)) { Show-Item $No 'token file' ("missing: $envFile with AZDO_ORG, AZDO_PROJECT, AZDO_PAT (scopes: " + ((Get-ScopeNames $Manifest 'developer') -join '; ') + ")") }
 elseif ($foundBy -eq 'search') { Show-Item $Ok 'token file' "$envFile, found the way factory doctor finds it (FACTORY_ENV is not set: run this script without -Check to set it)" }
 else { Show-Item $Ok 'token file' "$envFile (factory doctor checks its keys; the token is never shown)" }
+
+# The token's scopes, probed right after the token is saved (and on every run, -Check too: the probe changes nothing). Run by
+# hand, a ✗ waits here: the person fixes the token in Azure, presses Enter, and it is probed again without asking for it.
+# doctor: token scopes
+$again = {
+    param($p)
+    if ($Check -or [Console]::IsInputRedirected) { return $false }
+    foreach ($r in @($p.token) + @($p.rows)) { if ($r.mark -eq $No) { Write-Host ("     {0} {1}" -f $No, $r.text) } }
+    $a = Read-Host '     Fix each line above in Azure, then press Enter to check again (s: stop here)'
+    return ($a -notmatch '^s')
+}
+if ((Test-Path $envFile) -and (Test-Tool 'python') -and (Test-Path (Join-Path $Kit 'tools\factory\__main__.py'))) {
+    Show-ScopeProbe (Get-ScopeResult $Kit $envFile $again)
+} elseif (Test-Path $envFile) { Show-Item $Skip 'token scopes' 'probed once Python answers (item above)' }
 
 # This PC and its person: the person is read by the factory's own command (the token stays in its file, never read here),
 # only when Python answers and the token file exists. Never ✗: no layout is checked.

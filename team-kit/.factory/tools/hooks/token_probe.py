@@ -32,7 +32,22 @@ STATES = ("ok", "refused", "silent", "not-azure")
 STAND_IN = "KIT_TOKEN_STATE"
 EXITS = {"ok": 0, "not-azure": 0, "refused": 3, "silent": 4}
 LIFETIMES = {"ok": datetime.timedelta(hours=24), "refused": datetime.timedelta(seconds=60), "silent": datetime.timedelta(seconds=600)}
-SCOPE = "Work Items: Read & write"
+MANIFEST = os.path.join(os.path.dirname(HERE), "dev-pc", "dev-pc.manifest.json")
+
+
+def listed_scope(area="Work Items"):
+    """The developer's scope for <area> from the one list (dev-pc.manifest.json «tokenScopes», item 30), or the area alone when
+    the list cannot be read: a hook never fails on it."""
+    try:
+        with open(MANIFEST, encoding="utf-8") as f:
+            for entry in json.load(f)["tokenScopes"]["developer"]:
+                if entry["scope"].split(":", 1)[0].strip() == area: return entry["scope"]
+    except Exception:
+        pass
+    return area
+
+
+SCOPE = listed_scope()
 ASK_AGAIN = "python tools/hooks/token_probe.py"
 REFUSED_STATUSES = (401, 403, 203, 302)
 REMOTE_SECONDS, CREDENTIAL_SECONDS, REQUEST_SECONDS = 1, 5, 4

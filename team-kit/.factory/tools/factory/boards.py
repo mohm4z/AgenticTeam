@@ -7,6 +7,8 @@ import json
 import os
 import time
 
+from . import scopes
+
 FIELD_CLAIM_PC = "Custom.FactoryClaimPC"
 FIELD_CLAIM_GEN = "Custom.FactoryClaimGeneration"
 FIELD_KEY = "Custom.FactoryKey"
@@ -31,6 +33,12 @@ def open_boards(spec=None):
     raise ValueError("unknown boards %r" % spec)
 
 
+def _refused(status, path):
+    """For a 401/403, what the token lacks: the scope the call needs and the fix (scopes.refusal); else ""."""
+    said = scopes.refusal(status, path)
+    return " — " + said if said else ""
+
+
 class AzureBoards:
     def __init__(self):
         from . import azdo
@@ -42,7 +50,7 @@ class AzureBoards:
         except Exception as e:                       # a timeout counts as unreadable
             raise Unreadable(str(e)[:120])
         if s != 200:
-            raise Unreadable("HTTP %s %s" % (s, (b or {}).get("message", "")[:120]))
+            raise Unreadable("HTTP %s %s%s" % (s, (b or {}).get("message", "")[:120], _refused(s, "wit/workitems")))
         return {"id": b["id"], "rev": b["rev"], "fields": b.get("fields", {}), "relations": b.get("relations") or []}
 
     def update(self, item_id, fields, expected_rev, relations=()):
@@ -53,7 +61,8 @@ class AzureBoards:
         if s in (409, 412) or (s == 400 and "rev" in str((b or {}).get("message", "")).lower()):
             raise Conflict("item %s changed since revision %s" % (item_id, expected_rev))
         if s != 200:
-            raise RuntimeError("update of %s failed: HTTP %s %s" % (item_id, s, (b or {}).get("message", "")[:160]))
+            raise RuntimeError("update of %s failed: HTTP %s %s%s" % (item_id, s, (b or {}).get("message", "")[:160],
+                                                                     _refused(s, "wit/workitems")))
         return {"id": b["id"], "rev": b["rev"], "fields": b.get("fields", {})}
 
     def create(self, item_type, fields, parent_id=None):
@@ -64,7 +73,7 @@ class AzureBoards:
                 "url": "https://dev.azure.com/%s/_apis/wit/workItems/%d" % (self.azdo.ORG, int(parent_id))}})
         s, b = self.azdo.call("POST", "wit/workitems/$%s" % item_type.replace(" ", "%20"), body=ops)
         if s != 200:
-            raise RuntimeError("create failed: HTTP %s %s" % (s, (b or {}).get("message", "")[:160]))
+            raise RuntimeError("create failed: HTTP %s %s%s" % (s, (b or {}).get("message", "")[:160], _refused(s, "wit/workitems")))
         return {"id": b["id"], "rev": b["rev"], "fields": b.get("fields", {})}
 
     def find(self, item_type, title):
@@ -73,7 +82,7 @@ class AzureBoards:
              % (item_type.replace("'", "''"), title.replace("'", "''")))
         s, b = self.azdo.call("POST", "wit/wiql", body={"query": q}, timeout=READ_TIMEOUT)
         if s != 200:
-            raise Unreadable("HTTP %s %s" % (s, (b or {}).get("message", "")[:120]))
+            raise Unreadable("HTTP %s %s%s" % (s, (b or {}).get("message", "")[:120], _refused(s, "wit/wiql")))
         return [w["id"] for w in b.get("workItems") or []]
 
     def children(self, parent_id):
@@ -89,7 +98,8 @@ class AzureBoards:
             raise Unreadable(str(e)[:120])
         values = (b or {}).get("value") or []
         if s != 200 or len(values) != 1:
-            raise Unreadable("the current iteration could not be read: HTTP %s, %d found" % (s, len(values)))
+            raise Unreadable("the current iteration could not be read: HTTP %s, %d found%s"
+                             % (s, len(values), _refused(s, "work/teamsettings/iterations")))
         return values[0]["path"]
 
     def whoami(self):

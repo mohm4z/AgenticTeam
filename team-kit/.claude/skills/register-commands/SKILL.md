@@ -17,7 +17,7 @@ with nothing sent.
 | `python -m factory note <id> --file <note.md>` | Adds the file's text to the item's history. |
 | `python -m factory activate <id>` | Moves the item to Active. A Closed item is not reopened here: that is the lead's step on the board. |
 | `python -m factory close <id> --file <note.md>` | Moves the item to Closed with the note, which says where it was verified (Project values: Environments). |
-| `python -m factory setup [--apply]` | The lead's, once per project: the kit's fields (`Custom.Factory*`) on the project's inherited process and on Task, Bug, User Story and Enhancement. A dry run without `--apply`; safe to run again. A system process stops it with the one manual step (make an inherited child, move the project to it). The token needs «Process: Read & manage». |
+| `python -m factory setup [--apply]` | The lead's, once per project: the kit's fields (`Custom.Factory*`) on the project's inherited process and on Task, Bug, User Story and Enhancement. A dry run without `--apply`; safe to run again. A system process stops it with the one manual step (make an inherited child, move the project to it). The token needs the lead's «Process» scope (`factory scopes --role lead --list`). |
 
 ## Rules the commands hold
 

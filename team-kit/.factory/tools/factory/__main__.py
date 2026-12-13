@@ -1,6 +1,7 @@
 """The factory CLI. Person's commands: claim, release, reassign, publish, launch, stop, push, open-pr, deploy-gate,
 update and resolved (a merge into the task branch); the cycle's one-command steps: request, start, open, finish,
-merge; the lead's sync, gate and gate-merge; doctor (is this PC ready) and whoami (who and where this PC works as).
+merge; the lead's sync, gate and gate-merge; doctor (is this PC ready), scopes (the token's, probed) and whoami (who
+and where this PC works as).
 --pc is an override nobody is asked for: by default the PC is FACTORY_PC, else the computer's own name (identity.this_pc),
 and the person is the token's Azure identity. --pcs (or FACTORY_PCS) overrides the work folder, <clone>-work by default.
 The lead's project setup: init, sprint-start, sync-pr. Merge exits: 0 up to date, 5 merged (verify again), 4 conflict (finish it with resolved), 7 a generated file conflicts, 9 locked.
@@ -134,6 +135,11 @@ def main(argv=None):
     s.add_argument("--offline", action="store_true", help="skip what needs the network (Azure, the Claude sign-in)")
     s.add_argument("--blocked-words", action="store_true",
                    help="only the blocked-words line, as JSON, for setup.ps1 (an old local copy the project's list covers is removed)")
+    s = sub.add_parser("scopes", help="the token's scopes, one line each, each probed live (a write by a request Azure cannot "
+                       "carry out); never prints the token. 0: all granted, 1: one missing, 3: the token itself refused")
+    s.add_argument("--role", choices=["developer", "lead"], default="developer", help="whose list (dev-pc.manifest.json tokenScopes)")
+    s.add_argument("--json", action="store_true", help="one ASCII JSON object, for setup.ps1")
+    s.add_argument("--list", action="store_true", help="only the list, as the token is made; nothing is asked of Azure")
     s = sub.add_parser("inbox", help="read only: what waits for you (a developer's tasks and reviews, the lead's merges, "
                        "sync, requests and stale tasks), each with its next command")
     s.add_argument("--pc", help="where --new keeps its seen list; " + PC_HELP)
@@ -341,6 +347,9 @@ def main(argv=None):
         elif a.cmd == "doctor":
             from . import doctor
             return doctor.main(offline=a.offline, blocked_words=a.blocked_words)
+        elif a.cmd == "scopes":
+            from . import scopes
+            return scopes.main(role=a.role, as_json=a.json, only_list=a.list)
         elif a.cmd == "inbox":
             from . import inbox
             try:

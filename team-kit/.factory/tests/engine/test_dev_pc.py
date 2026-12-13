@@ -16,6 +16,7 @@ SETTINGS = os.path.join(KIT, ".claude", "settings.json")
 SETUP = os.path.join(_util.ROOT, "tools", "dev-pc", "setup.ps1")
 MANIFEST = os.path.join(_util.ROOT, "tools", "dev-pc", "dev-pc.manifest.json")
 NO_PYTHON = "Python غير مثبّت أو غير موجود في PATH"
+MADE_UP_TOKEN = "madeup0token0for0the0setup0test0never0real00000000000"
 
 
 def hook_commands():
@@ -340,7 +341,7 @@ class SetupScript(unittest.TestCase):
     def test_it_handles_every_section_of_the_manifest_and_every_step_the_kit_needs(self):
         text = self.script().decode("utf-8-sig")
         for needed in ("dotnetTools", "npmGlobals", "userSettings", "claude auth status", "ls-remote", "dotnet restore",
-                       "npm ci", "credential.helper", "Work Items", "Code"):
+                       "npm ci", "credential.helper", "tokenScopes", "factory scopes --json"):
             with self.subTest(needed=needed):
                 self.assertIn(needed, text)
 
@@ -430,6 +431,80 @@ class SetupScript(unittest.TestCase):
                 with self.subTest(line=line.strip()[:70]):
                     self.assertNotRegex(line, r"(?i)notepad|Start-Process|Copy-Item|New-Item|Set-Content|Out-File|"
                                               r"WriteAll|Add-Content|Read-Host|\bAsk\b")
+
+    UTF8 = "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; "
+
+    def manifest_scopes(self, role):
+        with open(MANIFEST, encoding="utf-8") as f:
+            return json.load(f)["tokenScopes"][role]
+
+    def test_the_token_step_shows_every_scope_of_the_one_list(self):
+        # item 30: the person ticks each scope when making the token, one line per scope, from the manifest
+        r = self.run_functions(self.UTF8 + "$m = Get-Content -Raw -Encoding UTF8 '%s' | ConvertFrom-Json; Get-ScopeLines $m 'developer'"
+                               % MANIFEST.replace("'", "''"))
+        want = ["%s — %s" % (e["scope"], e["for"]) for e in self.manifest_scopes("developer")]
+        self.assertEqual(r.stdout.splitlines(), want, r.stderr)
+        r = self.run_functions(self.UTF8 + "$m = Get-Content -Raw -Encoding UTF8 '%s' | ConvertFrom-Json; Get-TokenTemplate 'o' 'p' $m"
+                               % MANIFEST.replace("'", "''"))
+        lines = r.stdout.splitlines()
+        self.assertEqual(lines[-3:], ["AZDO_ORG=o", "AZDO_PROJECT=p", "AZDO_PAT="], r.stderr)
+        for role in ("developer", "lead"):
+            for e in self.manifest_scopes(role):
+                with self.subTest(role=role, scope=e["scope"]):
+                    self.assertTrue(any(e["scope"] in l for l in lines if l.startswith("#")))
+        self.assertTrue(all(l.startswith("#") for l in lines[:-3]))
+
+    def scope_stand_ins(self, answers):
+        """A token file of made-up values and a stand-in python that answers `factory scopes --json` from <answers>, in turn,
+        recording what it was given; Start-Process and notepad record a call instead of opening anything."""
+        folder = _util.tempdir(self, "factory-scopes-")
+        env = os.path.join(folder, "made-up.env")
+        with open(env, "w", encoding="utf-8") as f:
+            f.write("AZDO_ORG=o\nAZDO_PROJECT=p\nAZDO_PAT=%s\n" % MADE_UP_TOKEN)
+        for i, a in enumerate(answers):
+            with open(os.path.join(folder, "answer%d.json" % i), "w", encoding="ascii") as f:
+                json.dump(a, f)
+        stand_in = ("$global:runs = 0; $global:opened = 0; "
+                    "function Start-Process { $global:opened++ }; function notepad { $global:opened++ }; "
+                    "function python { $global:runs++; $global:pyargs = $args -join ' '; $global:pyenv = $env:FACTORY_ENV; "
+                    "Get-Content -Raw (Join-Path '%s' ('answer' + ($global:runs - 1) + '.json')); $global:LASTEXITCODE = 1 }; "
+                    % folder.replace("'", "''"))
+        return env, stand_in
+
+    @staticmethod
+    def probe_answer(missing=()):
+        rows = [{"scope": n, "mark": "✗" if n in missing else "✓",
+                 "text": ("refused (HTTP 401): Edit the token in Azure, tick «%s», Save; the token itself does not change" % n)
+                 if n in missing else "read and write answered"} for n in
+                ("Code: Read & write", "Work Items: Read & write", "Project and Team: Read", "Identity: Read")]
+        return {"token": {"mark": "✓", "text": "Azure accepts the token"}, "rows": rows, "done": not missing}
+
+    def test_the_probe_runs_through_factory_and_a_missing_scope_leaves_setup_not_done(self):
+        env, stand_in = self.scope_stand_ins([self.probe_answer(missing=("Work Items: Read & write",))])
+        r = self.run_functions(self.UTF8 + stand_in + "$script:open = 0; Show-ScopeProbe (Get-ScopeResult '%s' '%s' { $false }); "
+                               "Write-Output ('open=' + $script:open); Write-Output ('args=' + $global:pyargs); "
+                               "Write-Output ('env=' + $global:pyenv)" % (_util.ROOT.replace("'", "''"), env.replace("'", "''")))
+        out = r.stdout
+        self.assertRegex(out, r"✓ \[token\] Azure accepts the token", r.stderr)
+        self.assertRegex(out, r"✗ \[Work Items: Read & write\] refused \(HTTP 401\): Edit the token in Azure, tick «Work Items: Read & write»")
+        self.assertRegex(out, r"✓ \[Code: Read & write\]")
+        self.assertIn("open=1", out, "a ✗ scope is an item left: setup does not say it is done")
+        self.assertIn("args=-B -m factory scopes --json", out)          # through the factory's own command
+        self.assertIn("env=" + env, out)                                 # the file's path, never its content
+        self.assertNotIn(MADE_UP_TOKEN, out + r.stderr)
+
+    def test_after_the_fix_it_probes_again_without_asking_for_the_token(self):
+        env, stand_in = self.scope_stand_ins([self.probe_answer(missing=("Identity: Read",)), self.probe_answer()])
+        r = self.run_functions(self.UTF8 + stand_in + "$script:open = 0; $p = Get-ScopeResult '%s' '%s' { param($x) $true }; "
+                               "Show-ScopeProbe $p; Write-Output ('open=' + $script:open + ' runs=' + $global:runs + "
+                               "' opened=' + $global:opened)" % (_util.ROOT.replace("'", "''"), env.replace("'", "''")))
+        self.assertIn("open=0 runs=2 opened=0", r.stdout, r.stderr)
+        self.assertRegex(r.stdout, r"✓ \[Identity: Read\]")
+
+    def test_an_unreadable_probe_is_never_a_tick(self):
+        r = self.run_functions(self.UTF8 + "$script:open = 0; Show-ScopeProbe $null; Write-Output ('open=' + $script:open)")
+        self.assertIn("open=1", r.stdout, r.stderr)
+        self.assertIn("factory scopes", r.stdout)
 
     def blocked_words_item(self, kit):
         r = self.run_functions("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; "
