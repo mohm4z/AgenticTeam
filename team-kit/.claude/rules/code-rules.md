@@ -24,7 +24,7 @@ paths:
 
 # Code rules
 
-Sections of the rules that only code work needs, moved out of `CLAUDE.md` by heading and as binding as it; each is cited by its section name. Claude Code loads this file when a file matching `paths:` is read; a sub-agent, a skill run before any code is open and any other agent reads it first. The project's values are `docs/PROJECT-VALUES.md`.
+Sections of the rules that only code work needs, moved out of `CLAUDE.md` by heading and as binding as it; each is cited by its section name. Claude Code loads this file when a file matching `paths:` is read; a sub-agent, a skill run before any code is open and any other agent reads it first. The project's values are `docs/PROJECT-VALUES.md`. How the project applies each section to its own code, area by area, is `.factory/rules-details/code/`, indexed by its `README.md`; when the project has filled it, read the area's file before writing or reviewing that area's code.
 
 ## One concept, one source of truth
 - Fix at the highest shared level that owns the concept, after finding every consumer; search before adding anything and extend the shared piece; share only what is the same concept. A concept several modules need is one table and one service; if the product has several subsystems, a new one joins by data, never by being named in shared code.
@@ -38,7 +38,7 @@ Sections of the rules that only code work needs, moved out of `CLAUDE.md` by hea
 
 ## Reuse is proved, and data access has one home
 - The same query, converter, logic or repository written twice is a defect. Each coder's report lists everything it added and what it searched first; the gate checks each item against the codebase.
-- Server: one repository class per table owns every query on it. Client: one function per server call, one hook per resource, keys and types declared once. Logic (rules, calculations) is generic and written once.
+- Server: per table, one repository owns the writes and the tracked loads and one read store owns the reads, projected to DTOs; no query on the table lives outside the two. Client: one function per server call, one hook per resource, keys and types declared once. Logic (rules, calculations) is generic and written once.
 - Details: `.factory/rules-details/design-and-reuse.md`.
 
 ## Where a file lives
@@ -54,7 +54,7 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 - Details: `.factory/rules-details/design-and-reuse.md` «Nothing left unused after a change».
 
 ## Code quality standard
-- Design: one responsibility per class and method, DI interfaces, no abstraction with one implementation, async all the way with the `CancellationToken`, no `.Result`, `.Wait()`, `async void`. Readability: names in business words, comments say why, no magic values, a warning fixed or its suppression explained. Security: a permission on every endpoint, input validated on the server, ORM parameters only, no secret or personal value in a URL, log, error or fixture, uploads checked, a resource by id only with the caller's right. Usability: loading, empty, error and success states, labels from the one label file, keyboard, contrast, text direction.
+- Design: one responsibility per class and method; an interface stands at a boundary or where several implementations exist today (a port with one implementation is normal; no interface inside a layer, only to mock, or over what the platform gives); async all the way with the `CancellationToken`, no `.Result`, `.Wait()`, `async void`. Readability: names in business words, comments say why, no magic values, a warning fixed or its suppression explained. Security: a permission on every endpoint, input validated on the server, ORM parameters only, no secret or personal value in a URL, log, error or fixture (an exception only as Project values: Accepted risks records), uploads checked, a resource by id only with the caller's right. Usability: loading, empty, error and success states, labels from the one label file, keyboard, contrast, text direction.
 - Test at the layer that owns the rule, fail-first and deterministic, with counts before and after; the gate runs the selected checks, CHECK runs all (Project values: Check commands).
 - Details: `.factory/rules-details/design-and-reuse.md` «Code quality standard».
 
@@ -85,16 +85,16 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 
 ## Settings — general and business, one default and a scope's override
 - If the project keeps settings in a table: a setting has a level (general: one value; business: one default and an optional override per scope), category, name, description, type, secret and required flags. The API returns the effective value with its source; removing an override restores the default.
-- A secret is stored encrypted, shown masked, revealed only with its permission.
+- A secret is stored encrypted and shown masked; no API reads it back after it is set, it is only replaced.
 - Details: `.factory/rules-details/environments-and-delivery.md`.
 
 ## Errors
-- Never construct an exception: declare once in the error catalogue and raise from it. Codes follow one format, are numbered contiguously per prefix and are permanent; the response carries code and message only.
-- Status by semantics: 400 malformed · 401 unauthenticated · 403 not permitted · 404 absent or undisclosed · 409 conflicts with state · 412 precondition failed · 422 domain rule refuses · 500 unexpected · 502/503/504 upstream. `details` `[{ field, message }]` only for field validation; a request that never reaches an action answers in this contract too.
+- An expected failure is a value, declared once in the error catalogue and returned, never thrown; an exception is for the unexpected only, handled once at each boundary. Codes follow one format, are numbered contiguously per prefix and are permanent.
+- Status by semantics: 400 malformed · 401 unauthenticated · 403 not permitted · 404 absent or undisclosed · 409 conflicts with state · 412 precondition failed · 413 body too large · 414 address too long · 422 domain rule refuses · 428 precondition required · 429 too many requests · 500 unexpected · 503 a dependency unavailable or timed out, never 502 or 504. The failure shape is Project values: API envelope; a request that never reaches an action answers in this contract too.
 - Details: `.factory/rules-details/contract.md`.
 
 ## API responses
-- One success and one error shape (Project values: API envelope); leave only through the shared helpers. Never an entity, always a DTO; no success sentence from the server; every response carries a correlation id header.
+- One success and one error shape (Project values: API envelope); leave only through the shared helpers. Never an entity, always a DTO; no success sentence from the server; the correlation id is the trace id, carried by `traceparent`, with no header of its own.
 - The API documents itself: each endpoint owes the reference a standard exit. The smallest useful response; `count` only when paging; keyset for very large sets.
 - Details: `.factory/rules-details/contract.md`.
 

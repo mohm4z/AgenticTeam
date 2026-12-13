@@ -335,6 +335,64 @@ class RulesSplit(unittest.TestCase):
         self.assertLess(len(section), 600)
 
 
+CODE_LAYER = ".factory/rules-details/code"
+# Names of one product's own code, folders and documents, from the area files it wrote for this layer: the kit's own copy
+# of the layer names none of them, nor any other product.
+PRODUCT_NAMES = re.compile(r"Company|LBMS|\bBB\.|\bSales\b|\bInventory\b|Web\.Bff|\bAuthZ\b|\bPayments\b|Customer|"
+                           r"Warehouse|ERROR-CATALOG|-PLAN\.md|IdempotencyRulesTests|ErrorCatalogTests|\bKafka\b|\bRedis\b|"
+                           r"\bORA-\d|Integration\.(?:Gateway|Contracts)|knowledge-base")
+
+
+def kit_as_shipped():
+    # The kit's values file still holds what a project writes in each row; a product's holds its own values.
+    rows = PI.value_rows(text(VALUES))
+    return rows.get("Project name") == "The product's name and one paragraph on what it is"
+
+
+class CodeLayer(unittest.TestCase):
+    """.factory/rules-details/code/ is the project's own layer: one area file per area of its code. The kit ships it with
+    its README only and names no product in it; a project fills it."""
+
+    def test_the_layer_exists_with_its_readme(self):
+        readme = text(CODE_LAYER + "/README.md")
+        for part in ("## One file per area", "## How a rule here is cited", "## When the code and a rule disagree"):
+            with self.subTest(part=part):
+                self.assertIn(part, readme)
+        self.assertIn("Article", readme, "each area file opens with its binding Articles")
+
+    def test_every_pointer_to_the_layer_reads_right_while_it_is_empty(self):
+        for rel in ("CLAUDE.md", "AGENTS.md", ".claude/rules/code-rules.md"):
+            with self.subTest(file=rel):
+                body = flat(text(rel))
+                at = body.find("`%s/`" % CODE_LAYER)
+                self.assertGreaterEqual(at, 0)
+                self.assertRegex(body[max(0, at - 120):at + 200], r"when the project has|has filled it",
+                                 "the pointer says the layer may still be empty")
+        for p in glob.glob(os.path.join(KIT, ".claude", "rules", "*.md")):
+            rel = os.path.relpath(p, KIT).replace("\\", "/")
+            if rel in RULE_FILES:
+                continue
+            with self.subTest(file=rel):
+                self.assertRegex(text(rel), r"(?m)^Details: the area file of `%s/` that covers .+, when the project has "
+                                            r"one \(index: its `README\.md`\)\.$" % re.escape(CODE_LAYER))
+
+    @unittest.skipUnless(kit_as_shipped(), "a product fills the layer with its own area files")
+    def test_the_kit_ships_the_layer_empty_and_names_no_product(self):
+        found = []
+        for here, dirs, names in os.walk(os.path.join(KIT, *CODE_LAYER.split("/"))):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            found += [os.path.relpath(os.path.join(here, n), KIT).replace("\\", "/") for n in names]
+        self.assertEqual(found, [CODE_LAYER + "/README.md"], "no area file and no recipe in the kit")
+        for rel in found:
+            with self.subTest(file=rel):
+                self.assertEqual(PRODUCT_NAMES.findall(text(rel)), [])
+
+    @unittest.skipUnless(kit_as_shipped(), "a product keeps its own documents under docs/")
+    def test_the_kits_root_docs_folder_holds_the_values_file_only(self):
+        # Every kit document lives under .factory/; docs/ at the root holds only the template the product fills.
+        self.assertEqual(sorted(os.listdir(os.path.join(KIT, "docs"))), ["PROJECT-VALUES.md"])
+
+
 class SetupSteps(unittest.TestCase):
     """FACTORY.md «Adding the factory to a product»: the branches and their policies come first. Nothing needs a build agent
     or an Azure pipeline: the lead's PC runs CHECK again at the merge, and the risk that leaves is written down."""

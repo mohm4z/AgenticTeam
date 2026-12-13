@@ -65,7 +65,8 @@ Follows «One approach, never two» (the date bullet).
 - Requests go through `api<T>` of `src/shared/api/client.ts`, called from `endpoints.ts`; a page reads through the
   resource's hook (part 1).
 - A failure arrives as `ApiError`: the catalogue's code, the server's message, the HTTP status, the fields it names, and
-  the correlation id the client read from the `X-Correlation-Id` header. Hand it to `ErrorState` or to the toast.
+  the answer's reference (its error id or trace id) the failure body carries (Project values: API envelope); no
+  correlation header is read. Hand it to `ErrorState` or to the toast, which shows it beside the message.
 - Errors that name a field go onto the form's own inputs through `src/shared/api/fieldErrors.ts` (`applyFieldErrors`).
 - A list that pages gives `DataTable` its `page`, `pageSize`, `count` and `onPage`; the page asked for goes to the server
   with the hook's arguments.

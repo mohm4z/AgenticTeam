@@ -22,6 +22,7 @@ second repository and nothing to install as a plugin. The PC setup and the daily
     ├── FACTORY.md             this file
     ├── .gitattributes         line endings inside .factory only
     ├── rules-details/         9 files: each rules section's full text («Details:» points here; not .claude/rules/)
+    │   └── code/              the project's own area files, one per area of its code; the kit ships its README only
     ├── docs/
     │   └── team-rules.md      dev-cycle.md
     ├── tools/

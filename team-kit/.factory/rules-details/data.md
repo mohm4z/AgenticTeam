@@ -15,7 +15,7 @@
 
 ## Reference data is seeded
 - Every lookup, reference and initial row is written by the seeder in the change that needs it, never by hand, script or migration. Re-running is safe: create missing, fill empty, leave admin edits alone.
-- The seed has two halves: creating runs only when seeding is enabled; correcting a row the seed wrote, or one naming a retired code, runs at every start.
+- The seed has two halves: creating runs only when seeding is enabled; correcting a row the seed wrote, or one naming a retired code, runs with it. Both run where the migration runs (Project values: Migration policy), never at an ordinary start.
 - A row the code stops reading is retired by the seed in the same change. No start-up code repairs a database an older version wrote; a second start writes nothing, and a guard check verifies it.
 - A correction touches only a row the seed itself wrote, never one a person edited. Limit each correction by its own predicate, or record it once in the audit table, and keep the "updated by" and "updated at" of the last person who saved.
 - Removing a row from the seed list only stops the seed adding it: the same change puts it on the retired list, and a test holds that no code still reads it. Each seeded table's expected row count is checked, so a table that stops being seeded fails.

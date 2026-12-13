@@ -21,16 +21,16 @@
 ## Settings — general and business, one default and a scope's override
 - A required setting is flagged by the code that reads it, never by an administrator. A requirement is met by any one of its settings, since some needs have two valid answers, and «set» means usable: a switch stored as off has a value and satisfies nothing. A check that passes while the thing it guards cannot work is worse than none, because it counts as evidence.
 - A missing required setting stops the feature that needs it, by name, not the whole system.
-- Saving a masked secret unchanged keeps its old value; revealing one writes an audit line.
+- Saving a masked secret unchanged keeps its old value; no API reads a secret back after it is set; it is only replaced.
 - A Boolean override works in both directions, and the effective value says its state: inherited, overridden on, overridden off, or configured. Changing a default reaches every scope that inherits it without rewriting their rows.
 - General and business settings are separate models, grouped by responsibility and searchable by name, description and category; an empty or misleading category is removed. Each setting has validation, an owner, an audit trail and a safe failure. The settings screen is a projection of one authoritative model, and reviewing a setting follows its whole path: catalogue, API, client, configuration files, consumers, inheritance and tests.
 
 ## Repository hygiene
-- Only application code is committed: no documents folder, build output, images, exports, analysis or local launch files.
+- Only application code is committed, with the documents the project keeps by kind (Project values: Solution layout and allowed dependencies): no build output, exports, analysis, session reports or personal launch files.
 - Configuration files that carry real values are committed only if Project values: Accepted risks says so, and are never printed anywhere. The record states the cost: a committed value stays in the history, and deleting it later does not remove it.
 - **Branches** (Project values: Main branches, Integration branch, Task branch pattern):
   - The integration branch is the lead's alone, made from the main branch when the cycle starts. One task branch per work item, made from it by the developer it is assigned to, named by the task
-    branch pattern. The main branches take only the lead's pull requests.
+    branch pattern. The main branches take only the lead's pull requests; where the project has no integration branch (Project values: Integration branch), task pull requests go to the main branch instead.
   - Only the lead pushes to the integration branch, to create it and to sync it with the main branch. A developer's work reaches it as «Delivery» says.
   - **A sync is a fast-forward or one merge commit** (`factory sync` for the integration branch, `factory update` for a task branch, which is always one merge commit). Staged and unstaged changes are kept apart; never a stash, checkout, reset, restore or `add -A` on a tree with work in it: the command refuses a tree with changes.
   - **A merge is proved, not trusted.** git merges (so `.gitattributes`, binaries and line ends are its own); then every line the other side added must be in the result and every binary it changed must be its blob, or the merge is aborted. Merges into one tree take its lock one at a time, and so does every worktree creation on a PC. A merge voids the task's verify, hunt and refute.
