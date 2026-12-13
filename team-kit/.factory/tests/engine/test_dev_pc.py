@@ -41,18 +41,19 @@ def git_bash():
 
 
 class NoPythonHooks(unittest.TestCase):
-    """Every hook of the clone's settings checks that Python answers before it runs a guard: without it the hook prints what
-    to do, in Arabic and English, and still blocks (exit 2), never a silent failure."""
+    """Every hook of the clone's settings checks that Python answers before it runs a guard. Without it the PC is in setup
+    mode (the lead's ruling: Claude runs the setup): a prompt goes through with a notice on screen and Claude is told to start
+    the pc-setup skill; a tool call runs only when it is the setup script itself. If the kit's no-python.sh is gone, it stops."""
 
-    def test_every_hook_names_the_fix_when_python_is_missing(self):
+    def test_every_hook_has_its_no_python_path(self):
         cmds = hook_commands()
         self.assertTrue(cmds)
         for cmd in cmds:
             with self.subTest(cmd=cmd[:60]):
-                for needed in (NO_PYTHON, "Python is not installed or not on PATH", "setup.ps1", "exit 2", "exec python"):
+                for needed in ("exec python", "no-python.sh", NO_PYTHON, "exit 2"):
                     self.assertIn(needed, cmd)
 
-    def run_hook(self, cmd, path, guard_exit=0):
+    def run_hook(self, cmd, path, guard_exit=0, payload=b"{}", with_script=True):
         bash = git_bash()
         if not bash:
             self.skipTest("no Git bash on this PC")
@@ -63,24 +64,52 @@ class NoPythonHooks(unittest.TestCase):
         for name in ("prompt_guard.py", "command_guard.py"):
             with open(os.path.join(hooks, name), "w", encoding="utf-8") as f:
                 f.write("import sys\nsys.stdout.write('guard ran:' + sys.stdin.read())\nsys.exit(%d)\n" % guard_exit)
+        if with_script:
+            shutil.copy(os.path.join(_util.ROOT, "tools", "hooks", "no-python.sh"), hooks)
         env = {"PATH": path, "CLAUDE_PROJECT_DIR": root.replace("\\", "/"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
-        r = subprocess.run([bash, "-c", cmd], input=b"{}", env=env, capture_output=True, timeout=60)
+        if callable(payload):                  # a call that names this clone's own setup command
+            payload = payload(self.setup_command())
+        r = subprocess.run([bash, "-c", cmd], input=payload, env=env, capture_output=True, timeout=60)
         return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
 
-    def test_without_python_the_hook_blocks_with_the_message(self):
+    def setup_command(self):
+        return 'powershell -ExecutionPolicy Bypass -File "%s\\.factory\\tools\\dev-pc\\setup.ps1"' % self.root
+
+    def no_python(self):
         empty = tempfile.mkdtemp(prefix="factory-nopy-")
         self.addCleanup(shutil.rmtree, empty, True)
-        for cmd in hook_commands():
-            with self.subTest(cmd=cmd[:60]):
-                code, out, err = self.run_hook(cmd, empty)
-                self.assertEqual(code, 2)
-                self.assertIn(NO_PYTHON, err)
-                self.assertIn("setup.ps1", err)
+        return empty
+
+    def hook(self, event):
+        with open(SETTINGS, encoding="utf-8") as f:
+            return json.load(f)["hooks"][event][0]["hooks"][0]["command"]
+
+    def test_without_python_a_prompt_goes_through_with_the_notice_and_the_setup_starts(self):
+        code, out, err = self.run_hook(self.hook("UserPromptSubmit"), self.no_python())
+        self.assertEqual(code, 0, err)
+        answer = json.loads(out)
+        self.assertIn("لم يُجهَّز", answer["systemMessage"])
+        self.assertIn("not checked for blocked words", answer["systemMessage"])
+        context = answer["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("pc-setup", context)
+        self.assertIn(self.setup_command(), context)               # the exact call the tool hook lets through
+
+    def tool_call(self, command, tool="Bash"):
+        return json.dumps({"tool_name": tool, "tool_input": {"command": command}}).encode("utf-8")
+
+    def test_without_python_only_the_setup_script_runs(self):
+        cmd, empty = self.hook("PreToolUse"), self.no_python()
+        for tail, tool, expected in (("", "Bash", 0), (" -Check", "PowerShell", 0), (" && echo x", "Bash", 2),
+                                     ("; rm -rf .", "Bash", 2), (None, "Bash", 2), ("", "Write", 2)):
+            with self.subTest(tail=tail, tool=tool):
+                call = (lambda setup, tail=tail, tool=tool: self.tool_call(
+                    setup + tail if tail is not None else "winget install --exact --id Python.Python.3.13", tool))
+                code, out, err = self.run_hook(cmd, empty, payload=call)
+                self.assertEqual(code, expected, err)
                 self.assertNotIn("guard ran", out)
-                # the one command to copy, from this clone's own path, then what to say to Claude
-                self.assertIn('powershell -ExecutionPolicy Bypass -File "%s\\.factory\\tools\\dev-pc\\setup.ps1"'
-                              % self.root, err)
-                self.assertIn("ابدأ التجهيز", err)
+                if expected == 2:
+                    self.assertIn(NO_PYTHON, err)
+                    self.assertIn(self.setup_command(), err)
 
     def test_the_store_alias_that_answers_nothing_counts_as_missing(self):
         fake = tempfile.mkdtemp(prefix="factory-alias-")
@@ -88,11 +117,19 @@ class NoPythonHooks(unittest.TestCase):
         with open(os.path.join(fake, "python"), "w", newline="\n") as f:
             f.write("#!/bin/sh\nexit 49\n")                  # the Windows Store alias exits 9009 (49 as a byte) and prints nothing
         os.chmod(os.path.join(fake, "python"), 0o755)
-        for cmd in hook_commands():
-            with self.subTest(cmd=cmd[:60]):
-                code, _, err = self.run_hook(cmd, fake)
+        code, out, _ = self.run_hook(self.hook("UserPromptSubmit"), fake)
+        self.assertEqual(code, 0)
+        self.assertIn("systemMessage", out)
+        code, _, err = self.run_hook(self.hook("PreToolUse"), fake, payload=self.tool_call("ls"))
+        self.assertEqual(code, 2)
+        self.assertIn(NO_PYTHON, err)
+
+    def test_a_missing_no_python_script_still_stops(self):
+        for event in ("UserPromptSubmit", "PreToolUse"):
+            with self.subTest(event=event):
+                code, _, err = self.run_hook(self.hook(event), self.no_python(), with_script=False)
                 self.assertEqual(code, 2)
-                self.assertIn(NO_PYTHON, err)
+                self.assertIn("no-python.sh", err)
 
     def test_with_python_the_guard_runs_and_its_own_exit_stands(self):
         here = os.path.dirname(sys.executable)
@@ -130,6 +167,38 @@ class PcSetupSkill(unittest.TestCase):
             rules = f.read()
         section = rules.split("## Running locally", 1)[1].split("\n## ", 1)[0]
         self.assertIn("pc-setup", section)
+        self.assertIn("project-setup", section)
+
+    def test_claude_runs_the_setup_and_the_person_does_only_what_a_person_can(self):
+        # the lead's ruling: never a script for the developer to press and answer y/N
+        body = self.skill().split("---", 2)[2]
+        for needed in ("-Install", "-WorkFolder", "asked:", "setup mode", "UAC", "messages are now checked", "الجهاز جاهز",
+                       "600000", "You run"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, body)
+        self.assertNotIn("copy it into PowerShell", body)
+
+
+class ProjectSetupSkill(unittest.TestCase):
+    """The lead's project setup is Claude's too: it sets the lead's PC up first, runs factory init itself and walks him through
+    each ✗, one question at a time; he does only what only he can."""
+
+    def skill(self):
+        with open(os.path.join(KIT, ".claude", "skills", "project-setup", "SKILL.md"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_it_answers_the_leads_words(self):
+        head = self.skill().split("---", 2)[1]
+        for phrase in ("جهّز المشروع", "ابدأ تجهيز المشروع", "set up the project", "factory init"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, head)
+
+    def test_it_runs_init_itself_and_asks_one_question_at_a_time(self):
+        body = self.skill().split("---", 2)[2]
+        for needed in ("pc-setup", "factory init", "--apply", "factory sprint-start", "Project values", "«!»", "Work Items",
+                       "Process", "recommended", "المشروع جاهز", "never read", "factory doctor", "--team-ok"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, body)
 
 
 class SetupScript(unittest.TestCase):

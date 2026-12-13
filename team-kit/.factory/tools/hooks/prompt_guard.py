@@ -282,8 +282,12 @@ def _check_folder(path, shown, word_list):
 
 # --- The answer to Claude Code ---------------------------------------------------------------------------------
 
+class Found(str):
+    """A reason that is a blocked word found: the one kind of reason a rephrased prompt fixes."""
+
+
 def _found_line(word, line, place):
-    return f"• «{word}» في {place}" + (f"، السطر {line}" if line else "")
+    return Found(f"• «{word}» في {place}" + (f"، السطر {line}" if line else ""))
 
 
 def check_prompt(prompt, cwd, word_list):
@@ -296,14 +300,100 @@ def check_prompt(prompt, cwd, word_list):
     return list(dict.fromkeys(reasons))
 
 
-def refuse(reasons):
+REPHRASE = "أعد صياغتها بلا هذه الكلمات، ثم أرسلها."
+DROP_MENTION = "احذف الإشارة (@) إلى ما لم يفحصه الحارس، أو انسخ منه في الرسالة النص الذي تحتاجه، ثم أرسلها."
+SEND_AGAIN = "أرسلها مرة أخرى؛ إن تكرّر هذا فأخبر قائد الفريق بهذه الرسالة."
+
+
+class ListProblem(Exception):
+    """The blocked-words list cannot be used on this PC: the setup's step fixes it, never a rephrased prompt."""
+
+
+def setup_command():
+    """The one command that sets this clone's PC up, its path as Windows writes it (Git Bash's /c/… becomes c:\\…)."""
+    project = os.environ.get("CLAUDE_PROJECT_DIR") or str(Path(__file__).resolve().parents[3])
+    m = re.match(r"^/([a-zA-Z])/(.*)$", project)
+    if m:
+        project = m.group(1) + ":\\" + m.group(2).replace("/", "\\")
+    return 'powershell -ExecutionPolicy Bypass -File "%s"' % (Path(project) / ".factory" / "tools" / "dev-pc" / "setup.ps1")
+
+
+SETUP_NOTICE = ("⚠ هذا الجهاز لم يُجهَّز بعد: الرسائل لا تُفحص بحثًا عن الكلمات المحظورة حتى ينتهي التجهيز. — "
+                "⚠ This PC isn't set up yet: messages are not checked for blocked words until the setup ends.")
+SETUP_CONTEXT = ("This PC is not set up yet (the prompt guard's blocked-words list is missing or empty, or Python is missing), so "
+                 "this message was not checked for blocked words (an accepted risk, FACTORY.md «Accepted risk: unchecked "
+                 "prompts while a PC is not set up»). Start the pc-setup skill now, before anything else: run the setup "
+                 "script yourself and walk the developer through it one step at a time.")
+
+
+class NotSetUp(Exception):
+    """The list is missing or lists no word: the PC is not set up, and the prompt goes through with a notice."""
+
+
+def in_setup_mode(path=WORDS_FILE):
+    """True while the PC is not set up: no list, or a readable list with no word. A broken list is no such state."""
+    if not path.exists():
+        return True
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return False                       # unreadable or broken: fail closed, never a pass
+    entries = [l.strip() for l in text.splitlines()]
+    return not any(e and not e.startswith("#") and not e.startswith(EXCEPTION_MARK) for e in entries)
+
+
+def let_through_for_setup():
+    """Setup mode's answer: the prompt goes on, the developer sees the notice, Claude is told to start the setup."""
+    answer = {"systemMessage": SETUP_NOTICE,
+              "hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": SETUP_CONTEXT}}
+    sys.stdout.buffer.write(json.dumps(answer, ensure_ascii=False).encode("utf-8"))
+    sys.stdout.flush()
+    return EXIT_SEND
+
+
+def read_word_list(path=WORDS_FILE):
+    """load_word_list, each way the list can fail named with its own fix (ListProblem), never as an error to rephrase;
+    NotSetUp when the PC is in setup mode."""
+    if in_setup_mode(path):
+        raise NotSetUp()
+    try:
+        return load_word_list(path)
+    except FileNotFoundError:
+        raise ListProblem(f"• قائمة الكلمات المحظورة غير مجهّزة على هذا الجهاز بعد ({path.name} غير موجود)")
+    except UnicodeDecodeError:
+        raise ListProblem(f"• ملف القائمة {path.name} ليس بترميز UTF-8: احفظه في Notepad بترميز UTF-8")
+    except OSError as error:
+        raise ListProblem(f"• تعذّرت قراءة قائمة الكلمات المحظورة {path.name} ({error.strerror or type(error).__name__})")
+    except ValueError as error:
+        if "lists no word" in str(error):
+            raise ListProblem(f"• القائمة {path.name} لا تحوي أي كلمة: املأها من blocked-words.example.txt")
+        raise ListProblem(f"• في القائمة {path.name} استثناء (سطر يبدأ بـ !) فارغ بعد التطبيع: صحّحه أو احذفه")
+
+
+def setup_steps():
+    command = setup_command()
+    return [f"شغّل هذا الأمر في PowerShell: {command}", "ثم افتح Claude من جديد وقل: ابدأ التجهيز",
+            f"Run in PowerShell: {command} — then open Claude again and say: ابدأ التجهيز (start the setup)"]
+
+
+def closing_for(reasons):
+    """What to do next: rephrase only when a blocked word was found; drop the @ mention of what was not read."""
+    lines = []
+    if any(isinstance(r, Found) for r in reasons):
+        lines.append(REPHRASE)
+    if any(not isinstance(r, Found) for r in reasons):
+        lines.append(DROP_MENTION)
+    return lines
+
+
+def refuse(reasons, closing=None):
     message = "\n".join([
         "لم تُرسل الرسالة: أوقفها حارس الكلمات المحظورة.",
         "Prompt not sent: stopped by the prompt guard (tools/prompt-guard).",
         "",
         *reasons,
         "",
-        "أعد صياغتها بلا هذه الكلمات، ثم أرسلها.",
+        *(closing if closing is not None else closing_for(reasons)),
     ])
     try:
         sys.stderr.buffer.write((message + "\n").encode("utf-8"))
@@ -315,13 +405,25 @@ def refuse(reasons):
 
 def main():
     try:
-        request = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+        raw = sys.stdin.buffer.read()       # read first: the caller never meets a closed pipe, whatever stops the prompt
+    except Exception as error:
+        return refuse([f"• تعذّر على الحارس إكمال الفحص ({type(error).__name__})"], [SEND_AGAIN])
+    try:
+        word_list = read_word_list()
+    except NotSetUp:                # setup mode: the lead's accepted risk, said on screen
+        return let_through_for_setup()
+    except ListProblem as problem:  # fail closed, and say how to set the list up
+        return refuse([str(problem)], setup_steps())
+    except Exception as error:
+        return refuse([f"• تعذّر على الحارس قراءة قائمة الكلمات المحظورة ({type(error).__name__})"], setup_steps())
+    try:
+        request = json.loads(raw.decode("utf-8"))
         prompt = request["prompt"]
         if not isinstance(prompt, str):
             raise TypeError("the prompt is not text")
-        reasons = check_prompt(prompt, request.get("cwd") or os.getcwd(), load_word_list())
+        reasons = check_prompt(prompt, request.get("cwd") or os.getcwd(), word_list)
     except Exception as error:  # fail closed: a check that did not finish never lets a prompt out
-        return refuse([f"• تعذّر على الحارس إكمال الفحص ({type(error).__name__}: {error})"])
+        return refuse([f"• تعذّر على الحارس إكمال الفحص ({type(error).__name__})"], [SEND_AGAIN])
     return refuse(reasons) if reasons else EXIT_SEND
 
 

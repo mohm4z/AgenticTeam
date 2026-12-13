@@ -1,43 +1,54 @@
 ---
 name: pc-setup
-description: Lead a new PC's setup with the developer, one step at a time, with .factory/tools/dev-pc/setup.ps1. Use when the user says "start the setup", "set up this PC", "setup this PC", "ابدأ التجهيز", "جهّز الجهاز" or "جهز الجهاز", on a freshly cloned PC, or when factory doctor fails or a tool is missing.
+description: Set up this PC for the developer — Claude runs .factory/tools/dev-pc/setup.ps1 itself and walks them through it one step at a time. Use when the user says "start the setup", "set up this PC", "setup this PC", "ابدأ التجهيز", "جهّز الجهاز" or "جهز الجهاز", when a notice says this PC isn't set up yet, on a freshly cloned PC, or when factory doctor fails or a tool is missing.
 ---
 
 # Set up this PC
 
-The developer should not need to know the steps: you run the script, read its checklist, and walk them through what only
-they can do. Answer in the project's answer language (CLAUDE.md «Project values: Answer language»), short and plain, one
-step at a time. Paths and commands stay as written.
+You run the setup; the developer never runs a script or answers y/N in a terminal. You run the script, read its checklist,
+explain each line, and ask the developer only for what only a person can do: press Yes on a Windows permission window (UAC),
+type the token in Notepad, type the blocked words in Notepad, sign in (Claude, Azure, codex). Answer in the project's answer
+language (CLAUDE.md «Project values: Answer language»), short and plain, one step at a time. Paths and commands stay as
+written.
 
 **You never read**, open, print or repeat the token file (`factory.env`, `pilot.env`) or `blocked-words.txt`, and never ask the
 developer to paste a token or a blocked word into the chat. Notepad is where they type them; the script only counts them.
 
-1. **See where the PC stands.** From the clone's root, in PowerShell:
-   `powershell -NoProfile -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1 -Check`
-   It changes nothing and prints a numbered checklist: `✓` done, `✗` still to do (the line says how), `-` not checked.
-   Tell the developer in two lines how many items are left, then take them in order.
-2. **Do what the script can do.** Say what will be installed or set (the ✗ tools, Claude Code, the .NET and npm tools, git's
-   long paths and credential manager, the work folder, PATH, the project's restore), then run it without `-Check`:
-   `powershell -NoProfile -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1`
-   It asks y/N for an optional tool and for the work folder: relay each question and the developer's answer; never answer
-   for them. winget may open a UAC prompt: tell them to accept it on their screen.
-3. **The developer's own steps.** For each one still ✗, say exactly what to click or type, wait for their «done», then run
-   `-Check` again and confirm that line turned ✓ before the next:
-   - **The token file.** The script opens it in Notepad. In Azure DevOps: the user icon (top right) → Personal access
-     tokens → New Token → this organisation, scopes **Work Items: Read & write** and **Code: Read & write** (the lead also
-     needs those `.factory/docs/dev-cycle.md` §1 names) → Create → copy. In Notepad, paste it after `AZDO_PAT=`, save, close.
-   - **The blocked words.** The script opens `blocked-words.txt` in Notepad: the developer asks the lead for the project's
-     words, types one per line, saves, closes. Until it lists one word, the prompt guard stops every message.
-   - **Claude's sign-in.** In a new terminal: `claude`, then sign in in the browser it opens. Check with `claude auth status`.
-     A line that says the npm install is broken: follow it (the native installer, then remove the npm one).
-   - **Azure Repos.** `git -C <clone> fetch origin`: the browser opens once; sign in with the Azure account.
-   - **codex** (only if installed): `codex login`.
-   - **The PC's place.** A line saying the clone is not at `<work folder>\<pc>\<repository>`: the clone is moved by cloning
-     it again there; give the developer the exact `git clone` line with their work folder and PC name.
-4. **Finish.** When `-Check` shows no ✗: tell the developer to open a **new terminal** (it sees the new PATH and variables),
-   then run `factory doctor`. No FAIL means the PC is ready; a WARN is read out with its fix. A FAIL: go back to the item it
-   names.
+**Setup mode.** Until the PC is set up (setup mode) (Python missing, or no blocked word listed) every message reaches you with a notice
+«⚠ this PC isn't set up yet: messages are not checked for blocked words» (FACTORY.md «Accepted risk: unchecked prompts while
+a PC is not set up»). Without Python the only tool call allowed is the setup script itself, exactly as the notice's context
+gives it (the clone's full path, quoted, optionally `-Check`): run nothing else until Python answers.
 
-When the clone's hooks say Python is missing, every prompt is blocked before you see it: the hook's message carries the one
-command to copy into PowerShell. After it runs, the developer opens Claude again and says «ابدأ التجهيز» (start the setup),
-and this skill takes over.
+The command, from the clone's root (use the full path the notice gives when Python is missing):
+`powershell -NoProfile -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1`
+Run it with a long timeout (600000 ms): an install can take minutes, and the script waits while Notepad is open.
+
+1. **See where the PC stands.** You run it with `-Check` (`setup.ps1 -Check`): it changes nothing and prints a numbered
+   checklist, `✓` done, `✗` still to do (the line says how), `-` not checked. Tell the developer in two lines how many items
+   are left and what you will do first.
+2. **Do what the script can do.** Say in one line what it will install or set, tell the developer a Windows permission window
+   (UAC) may open, sometimes behind other windows, and that they press Yes; then you run it without `-Check`. Read its output
+   and explain each `✓`/`✗` line in plain words.
+   - An `asked:` line is a question only the developer answers (an optional tool, removing a broken npm Claude): ask it as one
+     question with the options, the recommended one first; on a yes, you run the script again with `-Install <key>` (the key
+     the line names; several: `-Install a,b`).
+   - The work folder: ask where the developer keeps the work (recommend the folder above the PC's folder the script names),
+     then you run it with `-WorkFolder <folder>`.
+3. **What only the developer can do.** For each one still `✗`, say exactly what to click or type, wait for their «done», then
+   you run `-Check` again and confirm that line turned `✓` before the next:
+   - **The token.** The script opens the token file in Notepad. In Azure DevOps: the user icon (top right) → Personal access
+     tokens → New Token → this organisation, scopes **Work Items: Read & write** and **Code: Read & write** (the lead also
+     needs those `.factory/docs/dev-cycle.md` §1 names) → Create → copy. In Notepad: paste it after `AZDO_PAT=`, save, close.
+   - **The blocked words.** The script opens `blocked-words.txt` in Notepad: the developer asks the lead for the project's
+     words, types one per line, saves, closes. When the list holds its first word, say «messages are now checked» (the
+     prompt guard checks every message from then on).
+   - **Claude's sign-in.** In a new terminal: `claude`, then sign in in the browser it opens. You check with
+     `claude auth status`. A line that says the npm install is broken: ask, then `-Install claude-native`.
+   - **Azure Repos.** You run `git -C <clone> fetch origin`: the browser opens once; the developer signs in with the Azure
+     account.
+   - **codex** (only if installed): the developer runs `codex login` and signs in.
+   - **The PC's place.** A line saying the clone is not at `<work folder>\<pc>\<repository>`: the clone is moved by cloning
+     it again there; give the exact `git clone` line with their work folder and PC name.
+4. **Finish.** When `-Check` shows no `✗`: a **new terminal** sees the new PATH and variables, so ask the developer to open
+   Claude again in the clone if `factory` is not found; then you run `factory doctor`. No FAIL: say «الجهاز جاهز» (the PC is
+   ready). A WARN is read out with its fix; a FAIL sends you back to the item it names.

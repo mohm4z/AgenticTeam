@@ -16,8 +16,12 @@ release's pull requests. The analysts' steps and deployments are not part of thi
 ## 1. Set up a PC (once, lead and developers alike)
 
 **The shortest path.** Install Git, clone the product (below, «Folders»), open Claude in the clone and say «ابدأ التجهيز»
-(start the setup): the `pc-setup` skill runs the script below with you, one step at a time. If Claude answers that Python is
-missing, its message gives one command: copy it into PowerShell, run it, then open Claude again and say «ابدأ التجهيز».
+(start the setup). Claude runs the script below itself, reads its checklist and walks you through it one step at a time; you
+do only what only you can: press Yes on a Windows permission window, type the token and the blocked words in Notepad, sign
+in. Until the PC is set up (Python missing, or no blocked word listed) it is in setup mode: every message goes through with
+a notice «⚠ this PC isn't set up yet: messages are not checked for blocked words», and without Python the only command
+Claude may run is the setup script. The lead's project setup works the same way: say «جهّز المشروع» (set up the project)
+and the `project-setup` skill runs `factory init` with you.
 
 **One script.** Install Git (`winget install --exact --id Git.Git`), clone the product (below, «Folders»), then from the clone,
 in Windows PowerShell:
@@ -32,8 +36,7 @@ sign-in, the .NET tools and npm globals, git's long paths and credential manager
 token file (Notepad opens it; you type the token, the script never reads it), `blocked-words.txt` (Notepad), the Azure Repos
 sign-in, the token-saving Claude settings, and the project's restore (`dotnet restore`, `npm ci`). Run it again until no ✗
 is left; it changes nothing already right, and `-Check` only reports. Then open a new terminal and run `factory doctor`:
-it reads the same manifest, so the two agree. Until Python answers, the clone's hooks block every message and say to run
-this script.
+it reads the same manifest, so the two agree. Until Python answers, the clone's hooks are in setup mode (above).
 
 The rest of this section is the same, by hand.
 
@@ -133,7 +136,7 @@ user scope (`claude mcp add --scope user …`), never in the clone.
 
 **The blocked words.** The prompt guard stops a message that names a word of `.factory/tools/guards/blocked-words.txt`. Git ignores
 that file, so each PC makes it once: copy `.factory/tools/guards/blocked-words.example.txt` to `.factory/tools/guards/blocked-words.txt` and add
-the project's words, one per line. Until it lists one word, every message is stopped.
+the project's words, one per line. Until it lists one word, messages are not checked (setup mode).
 
 **Skills and agents.** Nothing to install: every Claude session opened in the clone (the lead's and a task's) loads the rules,
 agents, skills and the two guards from the clone's own `CLAUDE.md` and `.claude/`. A `git pull` updates them.

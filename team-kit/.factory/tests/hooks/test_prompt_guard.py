@@ -259,16 +259,81 @@ class TheGuardFailsClosed(unittest.TestCase):
         finally:
             sys.stderr = original
 
-    def test_a_missing_or_empty_list_stops_every_prompt(self):
+    def test_a_pc_not_set_up_lets_the_prompt_through_with_a_notice_until_the_list_has_a_word(self):
+        # the lead's ruling: Claude runs the setup, so a PC with no list (or a list with no word) is in setup mode; the
+        # risk «unchecked prompts while a PC is not set up» is accepted and said on screen with every prompt
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
-        copy = folder / "prompt_guard.py"
-        shutil.copy(GUARD, copy)
-        os.environ["KIT_BLOCKED_WORDS"], saved = str(folder / "blocked-words.txt"), os.environ["KIT_BLOCKED_WORDS"]
+        listed = folder / "blocked-words.txt"
+        os.environ["KIT_BLOCKED_WORDS"], saved = str(listed), os.environ["KIT_BLOCKED_WORDS"]
         self.addCleanup(os.environ.__setitem__, "KIT_BLOCKED_WORDS", saved)
-        self.assertEqual(run_guard({"prompt": "hello", "cwd": str(folder)}, copy)[0], 2)
-        (folder / "blocked-words.txt").write_text("# notes only\n\n", encoding="utf-8")
-        self.assertEqual(run_guard({"prompt": "hello", "cwd": str(folder)}, copy)[0], 2)
+        word = ENGLISH_ONE_WORD
+        for case, make in (("no list", lambda: None),
+                           ("notes only", lambda: listed.write_text("# notes only\n\n", encoding="utf-8")),
+                           ("exceptions only", lambda: listed.write_text("!something\n", encoding="utf-8"))):
+            with self.subTest(case=case):
+                listed.unlink(missing_ok=True)
+                make()
+                done = subprocess.run([sys.executable, "-I", str(GUARD)], capture_output=True, timeout=30,
+                                      input=json.dumps({"prompt": "please " + word, "cwd": str(folder)}).encode("utf-8"),
+                                      env=dict(os.environ, CLAUDE_PROJECT_DIR=str(folder)))
+                self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8"))
+                answer = json.loads(done.stdout.decode("utf-8"))
+                self.assertIn("لم يُجهَّز", answer["systemMessage"])
+                self.assertIn("not checked", answer["systemMessage"])
+                self.assertIn("pc-setup", answer["hookSpecificOutput"]["additionalContext"])
+        listed.write_text(word + "\n", encoding="utf-8")       # the first word: checking resumes at once
+        code, message = run_guard({"prompt": "please " + word, "cwd": str(folder)})
+        self.assertEqual(code, 2)
+        self.assertIn(word, message)
+
+    def test_a_broken_list_fails_closed_and_says_how_to_fix_it_never_rephrase(self):
+        # dev1: the guard told the developer to rephrase a prompt that held no word, with a raw Python error. A list that
+        # exists but cannot be used still stops every prompt (no setup mode for it), each way with its own fix.
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        listed = folder / "blocked-words.txt"
+        os.environ["KIT_BLOCKED_WORDS"], saved = str(listed), os.environ["KIT_BLOCKED_WORDS"]
+        self.addCleanup(os.environ.__setitem__, "KIT_BLOCKED_WORDS", saved)
+        setup = 'powershell -ExecutionPolicy Bypass -File "%s"' % (folder / ".factory" / "tools" / "dev-pc" / "setup.ps1")
+
+        def make_not_utf8():
+            listed.write_bytes(b"\x81\x82\x83 word\n")
+
+        def make_unreadable():
+            listed.mkdir()
+
+        def make_empty_exception():
+            listed.write_text("word\n!   \n", encoding="utf-8")
+
+        for name, make, says in (("not utf-8", make_not_utf8, "UTF-8"), ("unreadable", make_unreadable, "تعذّرت قراءة"),
+                                 ("empty exception", make_empty_exception, "استثناء")):
+            with self.subTest(case=name):
+                shutil.rmtree(listed, ignore_errors=True) if listed.is_dir() else listed.unlink(missing_ok=True)
+                make()
+                code, message = run_guard({"prompt": "hello", "cwd": str(folder)})
+                self.assertEqual(code, 2)
+                self.assertIn(says, message)
+                self.assertIn(setup, message)
+                self.assertIn("ابدأ التجهيز", message)
+                self.assertNotIn("أعد صياغتها", message)
+                self.assertNotIn("Errno", message)
+                self.assertNotIn("Traceback", message)
+
+    def test_input_it_cannot_read_is_no_reason_to_rephrase(self):
+        code, message = run_guard(b"not json")
+        self.assertEqual(code, 2)
+        self.assertNotIn("أعد صياغتها", message)
+        self.assertIn("أرسلها مرة أخرى", message)
+
+    def test_a_file_it_cannot_read_asks_to_drop_the_mention_not_to_rephrase(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        (folder / "photo.png").write_bytes(b"\x89PNG")
+        code, message = run_guard({"prompt": "look at @photo.png", "cwd": str(folder)})
+        self.assertEqual(code, 2)
+        self.assertIn("احذف الإشارة", message)
+        self.assertNotIn("أعد صياغتها", message)
 
 
 if __name__ == "__main__":

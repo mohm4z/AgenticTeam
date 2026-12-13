@@ -37,8 +37,9 @@ second repository and nothing to install as a plugin. The PC setup and the daily
 
 ## Adding the factory to a product (once)
 
-**One pass: `factory init`.** Once the files are copied (step 2) and the lead's PC is set up (step 8), the lead runs
-`factory init` in the clone: a dry run that changes nothing and prints one numbered checklist, ✓ done or ✗ with the step
+**One pass: `factory init`.** Once the files are copied (step 2), the lead says «جهّز المشروع» (set up the project) to
+Claude in the clone: the `project-setup` skill sets the lead's PC up first if it is not (the `pc-setup` skill), then runs
+`factory init` itself and walks the lead through each ✗, one question at a time. By hand, the lead runs `factory init`: a dry run that changes nothing and prints one numbered checklist, ✓ done or ✗ with the step
 left. It checks the steps below in order, with the lead's token: the copy, «Project values» (it names each row still empty),
 the command guard's values, the path rules, `factory.json`, the token's scopes, the repository and its main branches, the
 branch policies, branch security, the process, the team and its members, the current sprint and its branch, and last
@@ -100,7 +101,8 @@ run changes nothing that is right. The steps below are the same work by hand.
    keeps everything; a refusal shows Azure's own message.
 8. **Each PC.** Install Git, clone the product, then run `.factory\tools\dev-pc\setup.ps1` from the clone (`.factory/docs/dev-cycle.md`
    §1): it needs no Python and does every step a PC needs, or names the step left. Among them, `blocked-words.txt` (git ignores
-   it): until it lists one word, the prompt guard stops every message. Without Python the clone's hooks say so and block.
+   it): until it lists one word, the PC is in setup mode and messages are not checked (below, «Accepted risk: unchecked prompts while
+   a PC is not set up»). Without Python the clone's hooks are in the same setup mode.
 
 Check after the copy, from `.factory`: `python -m unittest discover -s tests/engine`, `python -I tests/hooks/command-guard.check.py
 tools/hooks`, `python -I tests/hooks/token-probe.check.py tools/hooks`, and in a new Claude session in the product's folder `/agents` lists
@@ -123,6 +125,16 @@ the 11 agents.
    «Basic merge» there by hand. When Azure reports a conflict: make a branch from `sprint/NN` in a worktree, run
    `factory sync --worktree <that worktree>` (it merges `origin/main` and stops at each conflict for you to resolve hunk by
    hunk, then `factory resolved`), push that branch and complete its pull request into `sprint/NN` the same way.
+
+## Accepted risk: unchecked prompts while a PC is not set up
+
+The lead's decision (2026-12-13): Claude, not the person, runs a PC's setup and the project's setup. So while a PC is not set
+up (Python missing, or `blocked-words.txt` missing or listing no word) it is in setup mode: the prompt guard checks no
+message, and each prompt shows «⚠ this PC isn't set up yet: messages are not checked for blocked words until the setup
+ends»; Claude is told to start the `pc-setup` skill at once. Without Python, the command hook lets only the setup script
+itself run (`.factory/tools/hooks/no-python.sh`). Compensation: the window is the setup's first minutes, it is said on
+every prompt, and the first word in the list ends it; a list that exists but cannot be read still stops every prompt.
+Recorded as Project values: Accepted risks.
 
 ## Accepted risk: no protected run
 

@@ -91,21 +91,23 @@ BLOCKED_WORDS = os.path.join(launcher.PLUGIN_ROOT, "tools", "guards", "blocked-w
 
 
 def check_blocked_words(path=None):
-    """The prompt guard stops every message until its list holds one word: read with the guard's own reader, counted, never
-    printed."""
+    """Until the list holds one word the PC is in setup mode and the prompt guard checks no message (the lead's accepted risk):
+    read with the guard's own reader, counted, never printed. A broken list fails here as it fails in the guard."""
     import importlib.util
     path = path or BLOCKED_WORDS
     fix = "copy .factory/tools/guards/blocked-words.example.txt to blocked-words.txt and add the project's words (setup.ps1 does it)"
     if not os.path.exists(path):
-        return FAIL, "no blocked-words.txt: the prompt guard stops every message", fix
+        return FAIL, "no blocked-words.txt: setup mode, messages are not checked for blocked words", fix
     spec = importlib.util.spec_from_file_location("factory_prompt_guard",
                                                   os.path.join(launcher.PLUGIN_ROOT, "tools", "hooks", "prompt_guard.py"))
     guard = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(guard)
     try:
         words = guard.load_word_list(guard.Path(path))
-    except ValueError:
-        return FAIL, "blocked-words.txt lists no word: the prompt guard stops every message", fix
+    except (ValueError, OSError) as e:
+        if guard.in_setup_mode(guard.Path(path)):
+            return FAIL, "blocked-words.txt lists no word: setup mode, messages are not checked for blocked words", fix
+        return FAIL, "blocked-words.txt cannot be used (%s): the prompt guard stops every message" % type(e).__name__, fix
     return OK, "blocked-words.txt lists %d word(s)" % len(words.words), None
 
 

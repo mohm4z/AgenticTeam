@@ -1,0 +1,41 @@
+---
+name: project-setup
+description: Set up the project for the team lead — Claude sets the lead's PC up first, runs factory init itself and walks the lead through each ✗, one question at a time. Use when the lead says "set up the project", "جهّز المشروع", "جهز المشروع", "ابدأ تجهيز المشروع" or "factory init", on a fresh copy of the kit, or when factory init or factory doctor reports the project not set up.
+---
+
+# Set up the project
+
+The lead never runs a list of commands: you run them, explain each line, and ask him only for what only he can do — press Yes
+on a Windows permission window (UAC), type the token or the blocked words in Notepad, sign in, add people in Azure. Every
+decision is one question with options, the recommended one first, each with one concrete example. Answer in the project's
+answer language (CLAUDE.md «Project values: Answer language»), short and plain, one step at a time.
+
+**You never read**, open, print or repeat the token file or `blocked-words.txt`; never ask for a token or a blocked word in the
+chat.
+
+1. **The PC first.** If this PC is not set up (a notice says so, Python is missing, or `factory doctor` fails), run the
+   `pc-setup` skill to its end first, in the same setup mode.
+2. **Where the project stands.** You run `factory init` (a dry run: it changes nothing) and tell the lead in two lines how many
+   steps are left. Then take each `✗` (and each `!`) in its order:
+   - **Project values.** Each empty row of CLAUDE.md «Project values» is one question with options (recommended first); you
+     write the answer into the row and say what you wrote.
+   - **Command guard and path rules.** Fill `command-rules.json`'s values from the repository (you read its top level and its
+     secret files' names, never their content). A path rule marked «!» matches no file yet: explain it is fine until the first
+     such file lands, and change its glob when the lead names the folder.
+   - **factory.json.** Propose its values from the repository (the solution, the client, the branches), ask, then write it.
+   - **The token's scopes.** Say exactly where and what to tick: Azure DevOps → the user icon → Personal access tokens → the
+     token → Edit → **Work Items: Read & write**, **Code: Read & write**, **Process: Read, write, & manage** (the lead's alone) →
+     Save. Then run `factory init` again.
+   - **Repository and main branch.** Only the lead creates them in Azure Repos: give the page and the names to type.
+   - **Branch policies and the process.** Show the planned change the dry run printed, ask «apply it?» (yes recommended), and
+     on a yes you run `factory init --apply`, then the dry run again to confirm.
+   - **Branch security.** Read out what the line says; it is the lead's to change in Azure (the page and the box to clear).
+   - **The team.** Give the link to Project settings → Teams → the team → Members, ask the lead to add the developers and to
+     say «done»; then show the members `factory init` lists and ask «is this the whole team?»; on a yes you run
+     `factory init --team-ok`.
+   - **The sprint.** Ask how long a sprint is (two weeks recommended) and its start date (the next working day recommended),
+     show the name, dates and branch `factory sprint-start NN --start <date> --length <days>` would make (a dry run), and on
+     the lead's yes you run it with `--apply`.
+   - **doctor.** As in `pc-setup`: no FAIL is needed.
+3. **Finish.** When `factory init` shows no `✗`: say «المشروع جاهز» (the project is ready) and a short table of what was set
+   (rows written, policies, process, team, sprint), then what the developers do next: clone, open Claude, say «ابدأ التجهيز».

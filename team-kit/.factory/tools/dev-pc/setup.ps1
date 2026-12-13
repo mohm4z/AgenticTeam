@@ -1,11 +1,14 @@
 ﻿# The factory's PC setup: one pass, run once per PC from the clone, safe to run again. It needs no Python.
 #   powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1          set up what is missing
 #   powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1 -Check   report only: changes nothing, asks nothing
+# Claude runs it for the developer (the pc-setup skill), with no keyboard: each question is then printed as an «asked:» line
+# and answered on the next run, -Install <key>[,<key>…] for a yes (the key the line names), -WorkFolder <folder> for the
+# work folder.
 # Each item is done by the script, or printed as the exact step for the developer and checked again on the next run.
 # The list is dev-pc.manifest.json (tools, dotnetTools, npmGlobals, userSettings), the same file `factory doctor` reads; each of
 # doctor's checks is named below («# doctor: <check>»), done here or doctor's alone. It never reads or prints the token.
 [CmdletBinding()]
-param([switch]$Check)
+param([switch]$Check, [string[]]$Install = @(), [string]$WorkFolder)
 
 $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
@@ -27,8 +30,13 @@ $Ok = [string][char]0x2713       # done
 $No = [string][char]0x2717       # still to do: the line says how
 $Skip = '-'                      # not checked in check mode
 
-function Ask([string]$Question) {
+function Ask([string]$Question, [string]$Key) {
     if ($Check) { return $false }
+    if ($Install -contains $Key) { return $true }
+    if ([Console]::IsInputRedirected) {     # run by Claude: no one can answer here, so the question goes to the developer
+        Write-Output ("     asked: {0} — for yes, run this script again with -Install {1}" -f $Question, $Key)
+        return $false
+    }
     $a = Read-Host "$Question [y/N]"
     return ($a -match '^(y|yes)$')
 }
@@ -141,7 +149,7 @@ foreach ($t in $Manifest.tools) {
     }
     if ($have) { Show-Item $Ok $name "already here: $what"; continue }
     if ($Check) { Show-Item $No $name $missing; continue }
-    $want = $t.required -or (Ask ("Install the optional {0}, for {1}?" -f $name, $t.for))
+    $want = $t.required -or (Ask ("Install the optional {0}, for {1}?" -f $name, $t.for) $name)
     if (-not $want) { Show-Item $Ok $name "optional, not wanted on this PC"; continue }
     Install-Winget $t.winget $null $name
     $ready = ($script:wingetCode -eq 0) -and (Test-Tool $name)
@@ -168,7 +176,7 @@ if (-not (Test-Tool 'claude')) {
     & claude --version *> $null
     $answers = ($LASTEXITCODE -eq 0)
     $isNpm = ($first -match '\\npm\\')
-    if (-not $answers -and $isNpm -and -not $Check -and (Ask "The npm install of Claude Code at $first is broken. Remove it ($npmFix) and use the native one?")) {
+    if (-not $answers -and $isNpm -and -not $Check -and (Ask "The npm install of Claude Code at $first is broken. Remove it ($npmFix) and use the native one?" 'claude-native')) {
         & npm uninstall -g @anthropic-ai/claude-code
         if (-not (Test-Path $native)) { Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression }
         Update-SessionPath
@@ -197,7 +205,7 @@ if (Test-Tool 'dotnet') { $dotnetList = ((& dotnet tool list -g 2>$null) -join "
 foreach ($t in $Manifest.dotnetTools) {
     if ($dotnetList.Contains($t.id.ToLower())) { Show-Item $Ok $t.id "already here ($($t.for))"; continue }
     if ($Check -or -not (Test-Tool 'dotnet')) { Show-Item $No $t.id "missing: dotnet tool install -g $($t.id)"; continue }
-    if (-not $t.required -and -not (Ask ("Install the optional {0}, for {1}?" -f $t.id, $t.for))) {
+    if (-not $t.required -and -not (Ask ("Install the optional {0}, for {1}?" -f $t.id, $t.for) $t.id)) {
         Show-Item $Ok $t.id 'optional, not wanted on this PC'; continue
     }
     Write-Host ("     ... installing {0}: this can take a minute" -f $t.id)
@@ -209,7 +217,7 @@ if (Test-Tool 'npm') { $npmList = ((& npm ls -g --depth=0 2>$null) -join "`n").T
 foreach ($t in $Manifest.npmGlobals) {
     if ($npmList.Contains($t.id.ToLower())) { Show-Item $Ok $t.id "already here ($($t.for))"; continue }
     if ($Check -or -not (Test-Tool 'npm')) { Show-Item $No $t.id "missing: npm install -g $($t.id)"; continue }
-    if (-not $t.required -and -not (Ask ("Install the optional {0}, for {1}?" -f $t.id, $t.for))) {
+    if (-not $t.required -and -not (Ask ("Install the optional {0}, for {1}?" -f $t.id, $t.for) $t.id)) {
         Show-Item $Ok $t.id 'optional, not wanted on this PC'; continue
     }
     Write-Host ("     ... installing {0}: this can take a minute" -f $t.id)
@@ -238,7 +246,8 @@ $workDefault = Split-Path -Parent $pcDir
 $pcs = $env:FACTORY_PCS
 if (-not $pcs) { $pcs = [Environment]::GetEnvironmentVariable('FACTORY_PCS', 'User') }
 if (-not $pcs -and -not $Check) {
-    $answer = Read-Host "The work folder that holds <pc>\<repository> [$workDefault]"
+    $answer = $WorkFolder
+    if (-not $answer -and -not [Console]::IsInputRedirected) { $answer = Read-Host "The work folder that holds <pc>\<repository> [$workDefault]" }
     $pcs = $(if ($answer) { $answer } else { $workDefault })
     [Environment]::SetEnvironmentVariable('FACTORY_PCS', $pcs, 'User')
 }
@@ -250,7 +259,7 @@ if (-not $pcs) {
     Show-Item $No 'pc name' "not known until FACTORY_PCS is set: the clone belongs at <work folder>\<pc>\$repoName"
 } elseif ((Split-Path -Parent $pcDir).TrimEnd('\') -ne $pcs.TrimEnd('\')) {
     $askedPc = '<pc>'
-    if (-not $Check) {
+    if (-not $Check -and -not [Console]::IsInputRedirected) {
         $a = Read-Host "This clone is not at $pcs\<pc>\$repoName. The PC name (the folder between)"
         if ($a) { $askedPc = $a }
     }
@@ -314,12 +323,13 @@ elseif (-not (Test-Path $envFile)) { Show-Item $No 'token file' "missing: $envFi
 elseif ($foundBy -eq 'search') { Show-Item $Ok 'token file' "$envFile, found the way factory doctor finds it (FACTORY_ENV is not set: run this script without -Check to set it)" }
 else { Show-Item $Ok 'token file' "$envFile (factory doctor checks its keys; the token is never shown)" }
 
-# ---- 8. The prompt guard's blocked words: until the list holds one word, every message is stopped. Words are never printed.
+# ---- 8. The prompt guard's blocked words: until the list holds one word, the PC is in setup mode and messages are not
+# checked (the lead's accepted risk, FACTORY.md). Words are never printed.
 # doctor: blocked words
 $words = Join-Path $Kit 'tools\guards\blocked-words.txt'
 if (-not (Test-Path $words) -and -not $Check) {
     Copy-Item (Join-Path $Kit 'tools\guards\blocked-words.example.txt') $words
-    Write-Output "     Notepad opens $words : add the project's words, one per line (ask the lead). Until it lists one word, Claude stops every message."
+    Write-Output "     Notepad opens $words : add the project's words, one per line (ask the lead), save and close it. Until it lists one word, messages are not checked."
     Start-Process notepad -ArgumentList "`"$words`"" -Wait
 }
 $count = 0

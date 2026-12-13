@@ -127,7 +127,7 @@ class DoctorTests(unittest.TestCase):
 
 
 class BlockedWords(unittest.TestCase):
-    """The prompt guard stops every message until its list holds one word: doctor says so first, and never prints a word."""
+    """Until the list holds one word the PC is in setup mode (messages not checked): doctor says so first, and never prints a word."""
 
     def check(self, content):
         d = tempfile.mkdtemp(prefix="factory-words-")

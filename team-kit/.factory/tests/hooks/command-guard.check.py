@@ -82,6 +82,11 @@ case("G21 a task's journal and its run result are read by the main session",
      shell('python -m factory journal 9 --pc dev1 && python -m factory result 9 --pc dev1'), "allowed")
 case("G22 the release to the main branches (CHECK whole) is refused to the main session", shell("python -m factory release-prs --worktree X:/int --repo-name r"), "refused")
 case("G22b the integration branch's sync is the main session's own", shell("python -m factory sync --worktree X:/int"), "allowed")
+for tool_name in ("Bash", "PowerShell"):   # setup mode: Claude runs the PC's setup itself (the pc-setup skill)
+    case(f"G22s the setup script, its -Check, winget and factory doctor run for the setup ({tool_name})",
+         shell('powershell -NoProfile -ExecutionPolicy Bypass -File "C:\\w\\dev1\\p\\.factory\\tools\\dev-pc\\setup.ps1" -Install codex; '
+               'powershell -NoProfile -ExecutionPolicy Bypass -File .factory\\tools\\dev-pc\\setup.ps1 -Check; '
+               'winget install --exact --id Python.Python.3.13 --accept-source-agreements; factory doctor', tool_name), "allowed")
 case("G22c the retention prune and the offline doctor are refused to the main session",
      shell("python -m factory prune --pc dev1 --apply; python -m factory doctor --offline"), "refused")
 case("G28 the register's own commands are allowed", shell("python -m factory show 1733 && python -m factory note 1093 --file note.txt"), "allowed")

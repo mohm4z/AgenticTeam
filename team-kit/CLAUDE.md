@@ -179,7 +179,7 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 - Details: `.factory/rules-details/environments-and-delivery.md`.
 
 ## Running locally
-- A new PC starts from the repository's setup guide (tools, tokens and scopes, clone, database, mock server, API, client, pipeline), each step with its check; on a new PC, or when asked to set it up, the pc-setup skill leads it; start in the order mock server, API, client. Stop only a process you started, by address or command line.
+- A new PC starts from the repository's setup guide (tools, tokens and scopes, clone, database, mock server, API, client, pipeline), each step with its check; on a new PC, or when asked to set it up, the pc-setup skill leads it (Claude runs it; the developer does only what only a person can); the lead's project setup is the project-setup skill's; start in the order mock server, API, client. Stop only a process you started, by address or command line.
 - A restore never clears a shared cache.
 - Details: `.factory/rules-details/environments-and-delivery.md`.
 
