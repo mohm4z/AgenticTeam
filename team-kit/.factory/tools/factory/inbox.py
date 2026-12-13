@@ -3,8 +3,9 @@ reaches only the same PC), so each PC asks Azure for its own work.
 
 The caller is the token's identity (connectionData). The lead is who «Project values: Lead» (docs/PROJECT-VALUES.md) names, or the
 required reviewer init set on the kit's branches (project_init.wanted_policies: the identity that ran init); anyone else
-is a developer. Every entry ends with the next command. With --new, an entry already shown on this PC is not shown again: the
-seen list is <pcs>/<pc>/.factory/inbox-seen.json, keyed by what makes the entry news (a new vote, a new note, a new push).
+is a developer. Every entry ends with the next command, with no --pc: the PC is this computer's own name (identity.this_pc).
+With --new, an entry already shown on this PC is not shown again: the seen list is <work>/<pc>/.factory/inbox-seen.json (the
+work folder: identity.work_root), keyed by what makes the entry news (a new vote, a new note, a new push).
 
   developer  start     a task of theirs in the current sprint, New or Ready, waiting for nothing
              waits     the same, but a code, data or order dependency has not landed (cycle.unlanded): never startable
@@ -22,7 +23,7 @@ import os
 import re
 
 from . import boards as B
-from . import cycle, launcher
+from . import cycle, identity, launcher
 from . import project_init as PI
 
 STARTABLE = ("New", "Ready", "To Do")
@@ -52,12 +53,12 @@ def azure_call():
 # ---- who asks ----
 
 def whoami(call):
-    s, b = call("GET", "connectionData", org_level=True, version="7.1-preview")
-    if s != 200 or not (b or {}).get("authenticatedUser"):
-        raise Refused("who is signed in could not be read (HTTP %s): the token is refused" % s)
-    u = b["authenticatedUser"]
-    mail = (((u.get("properties") or {}).get("Account") or {}).get("$value") or "")
-    return {"id": u["id"], "name": u.get("providerDisplayName") or "", "mail": mail}
+    """The token's person (team.whoami, the one connectionData reader), refused when the token is."""
+    from . import team
+    try:
+        return team.whoami(call)
+    except team.Unread as e:
+        raise Refused("who is signed in could not be read (%s): the token is refused" % e)
 
 
 def _names(text, me):
@@ -190,7 +191,7 @@ def _latest_note(call, item_id):
     return comments[0] if comments else None
 
 
-def _review(call, p, me, pc):
+def _review(call, p, me):
     rid, n = p["repository"]["id"], p["pullRequestId"]
     s, b = call("GET", "git/repositories/%s/pullRequests/%d/threads" % (rid, n))
     open_threads = []
@@ -213,14 +214,14 @@ def _review(call, p, me, pc):
     s, w = call("GET", "git/repositories/%s/pullRequests/%d/workitems" % (rid, n))
     tasks = [int(x["id"]) for x in (w or {}).get("value") or []] if s == 200 else []
     if open_threads or any(v < 0 for _, v in votes):
-        nxt = ("factory open %d --pc %s" % (tasks[0], pc or "<pc>")) if tasks else "factory inbox"
+        nxt = ("factory open %d" % tasks[0]) if tasks else "factory inbox"
     else:
         parts.append("approved: the lead merges it")
-        nxt = "factory inbox --pc %s" % (pc or "<pc>")
+        nxt = "factory inbox"
     return entry("review", n, p.get("title"), "; ".join(parts), nxt, json.dumps([open_threads, votes]))
 
 
-def developer(boards, call, root, me, pc, repo):
+def developer(boards, call, root, me, repo):
     into, _, _ = _branches(root)
     sb = _Sprint(boards)
     found = {k: [] for k in ("start", "returned", "review", "waits")}
@@ -233,20 +234,20 @@ def developer(boards, call, root, me, pc, repo):
             waits = cycle.unlanded(sb, item)
             if waits:
                 found["waits"].append(entry("waits", item["id"], title, "waits for " + ", ".join(waits),
-                                            "factory inbox --pc %s" % (pc or "<pc>"), ",".join(waits)))
+                                            "factory inbox", ",".join(waits)))
             else:
                 found["start"].append(entry("start", item["id"], title, "%s, in %s, waits for nothing" % (state, sb.current or "the sprint"),
-                                            "factory start %d --pc %s --repo %s" % (item["id"], pc or "<pc>", repo or "<clone>"), state))
+                                            "factory start %d --repo %s" % (item["id"], repo or "<clone>"), state))
         elif state == "Active" and not (f.get(cycle.FIELD_LANDED) or "").strip():
             note = _latest_note(call, item["id"])
             if note and (note.get("createdBy") or {}).get("id") != me["id"]:
                 text = " ".join(cycle._plain(note.get("text")).split())
                 found["returned"].append(entry("returned", item["id"], title, "Active with a new note from %s: %s"
                                                % (_person(note.get("createdBy")), text[:120]),
-                                               "factory open %d --pc %s" % (item["id"], pc or "<pc>"), note.get("id")))
+                                               "factory open %d" % item["id"], note.get("id")))
     for p in _active_prs(call, creator=me["id"]):
         if into(p.get("targetRefName", "")):
-            e = _review(call, p, me, pc)
+            e = _review(call, p, me)
             if e:
                 found["review"].append(e)
     return found["start"] + found["returned"] + found["review"] + found["waits"]
@@ -325,16 +326,14 @@ def only_new(items, path):
 # ---- one run ----
 
 def collect(boards, call, root, pc=None, pcs_root=None, repo=None, new=False, role=None, days=STALE_DAYS, now=None):
-    if new and not (pc and pcs_root):
-        raise Refused("--new needs --pc: the seen list lives on the PC (<pcs>/<pc>/.factory/%s)" % SEEN_FILE)
     me = whoami(call)
     role = role or ("lead" if is_lead(call, root, me) else "developer")
     if role == "lead":
         items = lead(boards, call, root, me, days, now or datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None))
     else:
-        items = developer(boards, call, root, me, pc, repo)
+        items = developer(boards, call, root, me, repo)
     if new:
-        items = only_new(items, seen_path(pcs_root, pc))
+        items = only_new(items, seen_path(pcs_root or identity.work_root(), pc or identity.this_pc()))
     return {"role": role, "who": me["name"], "items": items}
 
 

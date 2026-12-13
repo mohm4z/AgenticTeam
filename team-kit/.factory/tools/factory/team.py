@@ -5,12 +5,13 @@ through the current sprint's capacities, which the Work Items scope answers, and
 token allows it. The caller is connectionData's authenticated user.
 
 The PC registry is one Task, «Team PCs», tagged factory-pcs, found or made on first use: its description holds one line per
-person and PC, «<pc> — <name> — ready — <yyyy-mm-dd>, kit <short commit of .factory>». factory doctor writes this PC's line
-when no check FAILs; the line is replaced in place, by a revision-checked update read again once on a conflict.
-factory team reads both, never writes.
+person and PC, «<display name> — <pc> — ready — <yyyy-mm-dd>, kit <short commit of .factory>»: the token's person and the
+computer's name (identity.this_pc), both never asked. factory doctor writes this PC's line when no check FAILs; the line is
+replaced in place, by a revision-checked update read again once on a conflict. factory team reads both, never writes.
+A line written before the ruling reads the other way round, «<folder pc> — <name> — …»: it is read by the member it names,
+and doctor rewrites the person's old lines in the new order (this PC's old one, by the clone's old folder name, replaced).
 """
 import json
-import os
 import re
 import subprocess
 
@@ -19,9 +20,11 @@ from . import launcher, register, selection
 
 REGISTRY_TITLE = "Team PCs"
 REGISTRY_TAG = "factory-pcs"
-REGISTRY_HEAD = ("One line per person and PC that passed factory doctor with no FAIL: <pc> — <name> — ready — <date>, "
+REGISTRY_HEAD = ("One line per person and PC that passed factory doctor with no FAIL: <name> — <pc> — ready — <date>, "
                  "kit <commit>. Written by factory doctor, read by factory team; never edited by hand.")
-LINE = re.compile(r"^(?P<pc>\S[^—]*?) — (?P<name>.+?) — ready — (?P<date>\d{4}-\d{2}-\d{2}), kit (?P<kit>\S+)$")
+OLD_HEAD = ("One line per person and PC that passed factory doctor with no FAIL: <pc> — <name> — ready — <date>, "
+            "kit <commit>. Written by factory doctor, read by factory team; never edited by hand.")
+LINE = re.compile(r"^(?P<name>\S.*?) — (?P<pc>[^—]+?) — ready — (?P<date>\d{4}-\d{2}-\d{2}), kit (?P<kit>\S+)$")
 SCOPES = "«Work Items: Read» (the sprint's capacities) or «Project and Team: Read» (the team's members)"
 
 
@@ -38,11 +41,14 @@ def configured_team(root=None):
 
 
 def whoami(call):
+    """The token's person: connectionData's authenticated user, {"id", "name", "mail"}. The kit never asks a person's name."""
     s, me = call("GET", "connectionData", org_level=True, version="7.1-preview")
     user = (me or {}).get("authenticatedUser") or {}
     if s != 200 or not user.get("id"):
         raise Unread("connectionData: HTTP %s" % s)
-    return {"id": user["id"], "name": user.get("providerDisplayName") or user.get("customDisplayName") or user["id"]}
+    mail = ((user.get("properties") or {}).get("Account") or {}).get("$value") or ""
+    return {"id": user["id"], "name": user.get("providerDisplayName") or user.get("customDisplayName") or user["id"],
+            "mail": mail}
 
 
 def _member(m):
@@ -90,18 +96,6 @@ def on_roster(me, roster):
     return any(m["id"] == me["id"] for m in roster["members"]) or (me["name"] or "").casefold() in names
 
 
-def pc_name(root=None, pcs=None):
-    """The PC's name: the folder between the work folder (FACTORY_PCS) and the clone, <pcs>\\<pc>\\<repo>; else None."""
-    root = os.path.normpath(root or launcher.PROJECT_ROOT)
-    pcs = pcs if pcs is not None else os.environ.get("FACTORY_PCS")
-    if not pcs:
-        return None
-    pc_dir = os.path.dirname(root)
-    if os.path.normcase(os.path.dirname(pc_dir)) != os.path.normcase(os.path.normpath(pcs)):
-        return None
-    return os.path.basename(pc_dir) or None
-
-
 def kit_commit(kit=None, run=subprocess.run):
     """The short commit that last changed the kit (.factory), or None when git cannot say."""
     kit = kit or launcher.PLUGIN_ROOT
@@ -113,7 +107,7 @@ def kit_commit(kit=None, run=subprocess.run):
 
 
 def line_text(pc, name, date, kit):
-    return "%s — %s — ready — %s, kit %s" % (pc, name, date, kit)
+    return "%s — %s — ready — %s, kit %s" % (name, pc, date, kit)
 
 
 def _text_lines(description):
@@ -129,8 +123,27 @@ def parse_lines(description):
     return out
 
 
-def _same(entry, pc, name):
-    return entry["pc"].casefold() == pc.casefold() and entry["name"] == name
+def _old_order(entry, name):
+    """A line from before the ruling, «<pc> — <name>»: its second part is the person (and its first is not)."""
+    return entry["pc"].casefold() == name.casefold() and entry["name"].casefold() != name.casefold()
+
+
+def _swapped(entry):
+    return dict(entry, pc=entry["name"], name=entry["pc"])
+
+
+def mine(entries, pc, name, old_pcs=()):
+    """This (person, PC)'s lines, read in the new order: the new form by its PC, the old form by this PC or its old names."""
+    pcs = {p.casefold() for p in (pc,) + tuple(old_pcs) if p}
+    out = []
+    for e in entries:
+        if _old_order(e, name):
+            e = _swapped(e)
+            if e["pc"].casefold() in pcs:
+                out.append(e)
+        elif e["name"].casefold() == name.casefold() and e["pc"].casefold() == pc.casefold():
+            out.append(e)
+    return out
 
 
 def registry(boards, create=True):
@@ -146,23 +159,32 @@ def registry(boards, create=True):
                                   "System.Description": register.as_html(REGISTRY_HEAD)})
 
 
-def record(boards, pc, name, date, kit):
-    """This (person, pc)'s line, replaced in place or added: "kept", "updated" or "added". A conflict is read again once."""
+def record(boards, pc, name, date, kit, old_pcs=()):
+    """This (person, pc)'s line, replaced in place or added: "kept", "updated" or "added". The person's lines from before the
+    ruling are rewritten in the new order; this PC's (by pc or one of old_pcs) is the one replaced. A conflict is read
+    again once."""
     new = line_text(pc, name, date, kit)
     for attempt in (1, 2):
         item = registry(boards)
-        lines, done, action = [], False, "added"
-        for l in _text_lines(item["fields"].get("System.Description")):
+        lines, done, action, before = [], False, "added", _text_lines(item["fields"].get("System.Description"))
+        for l in before:
+            l = REGISTRY_HEAD if l == OLD_HEAD else l
             m = LINE.match(l)
-            if m and _same(m.groupdict(), pc, name):
+            e = dict(m.groupdict(), line=l) if m else None
+            if e and mine([e], pc, name, old_pcs):
                 if done:
                     continue                                   # a duplicate left by hand: dropped
-                if (m.group("date"), m.group("kit")) == (date, kit):
-                    return "kept"                              # the folder's case aside, the same line
+                if not _old_order(e, name) and (e["date"], e["kit"]) == (date, kit):
+                    new = l                                    # the name's case aside, the same line
                 l, done, action = new, True, "updated"
+            elif e and _old_order(e, name):
+                o = _swapped(e)                                # the person's other PC, written the old way
+                l = line_text(o["pc"], o["name"], o["date"], o["kit"])
             lines.append(l)
         if not done:
             lines.append(new)
+        if lines == before:
+            return "kept"
         try:
             boards.update(item["id"], {"System.Description": register.as_html("\n".join(lines))}, expected_rev=item["rev"])
             return action
@@ -173,6 +195,8 @@ def record(boards, pc, name, date, kit):
 
 def team_table(roster, lines):
     """Each member with their PCs (oldest first) and last-ready date; the members with no PC; lines of no member."""
+    names = {(m["name"] or "").casefold() for m in roster["members"]}
+    lines = [_swapped(l) if l["pc"].casefold() in names and l["name"].casefold() not in names else l for l in lines]
     members, no_pc, matched = [], [], set()
     for m in sorted(roster["members"], key=lambda m: (m["name"] or "").casefold()):
         pcs = [l for l in lines if l["name"].casefold() == (m["name"] or "").casefold()]

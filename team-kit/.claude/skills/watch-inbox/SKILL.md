@@ -7,19 +7,19 @@ description: "Watch what waits for this PC's person on Azure Boards and Repos ev
 
 **Who runs it:** the developer or the lead, in a Claude Code session on their own PC (not a task's bound session).
 **Why:** a message between Claude sessions reaches only the same PC; Azure is the team's shared channel, so each PC asks it.
-**Input:** the PC's name (and, for a developer, the clone). **Output:** a short note each time something new waits.
+**Input:** for a developer, the clone (the person is the token's, the PC this computer's; neither is asked). **Output:** a short note each time something new waits.
 
 ## How
 
 1. **Start the loop** with Claude Code's own loop:
-   `/loop 10m run factory inbox --pc <my pc name> --repo <my clone> --json --new and tell me only what it lists`
-   (the lead leaves out `--repo`). `--new` keeps the seen list on the PC (`<pcs>\<pc>\.factory\inbox-seen.json`): an entry
+   `/loop 10m run factory inbox --repo <my clone> --json --new and tell me only what it lists`
+   (the lead leaves out `--repo`). `--new` keeps the seen list on the PC (`<clone>-work\<this PC>\.factory\inbox-seen.json`): an entry
    shown once is never listed again; a changed one (a new vote, a new note, a new push) is listed once more.
 2. **Each round:** an empty list says nothing at all. Otherwise one line per entry: its `why` and its `next` command, in the
    answer language. Never repeat an entry from an earlier round, and never list what the seen list filtered.
 3. **A developer's new `start` entry** may be acted on at once: run its `next` (`factory start`), then `factory open` in a
    terminal window of its own (it runs the task's bound Claude session there, interactive:
-   `Start-Process powershell -ArgumentList '-NoExit','-Command','factory open <id> --pc <my pc name>'`), and tell the
+   `Start-Process powershell -ArgumentList '-NoExit','-Command','factory open <id>'`), and tell the
    developer to say «work on <id> up to the code gate» in it: the `dev-task` skill writes the task's own spec until
    `spec-check` passes, argues it (`factory argue`) and runs `factory code-gate`. No lead approval is waited for: the lead
    reviews at the pull request. One task at a time, and never a task listed as `waits`.

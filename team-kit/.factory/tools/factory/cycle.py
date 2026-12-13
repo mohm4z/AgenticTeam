@@ -166,7 +166,7 @@ def in_current_sprint(boards, item):
     return None
 
 
-def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", base=None, feature="F"):
+def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", base=None, feature="F", me=None, old_pcs=()):
     launcher.check_folder_name(pc, "PC name")
     item = boards.get(item_id)
     outside = in_current_sprint(boards, item)
@@ -181,11 +181,12 @@ def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", bas
     if waiting:
         raise Refused("item %s waits for %s to land first" % (item_id, ", ".join(waiting)))
     commit = reachable.pin()                          # fetched and pinned before the claim, with or without dependencies
-    claim = claims.claim(boards, item_id, pc, record_dir=os.path.join(launcher.pc_dir(pcs_root, pc), "claims"))
+    claim = claims.claim(boards, item_id, pc, record_dir=os.path.join(launcher.pc_dir(pcs_root, pc), "claims"), me=me,
+                         old_pcs=old_pcs)
     prepared = launcher.launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=base, base_commit=commit,
                                feature=feature, dry_run=True)
     return {"claim": claim, "worktree": prepared["worktree"], "branch": prepared["branch"], "binding": prepared["binding"],
-            "next": "factory open %d --pc %s" % (int(item_id), pc)}
+            "next": "factory open %d" % int(item_id)}
 
 
 def open_session(bpath, run=subprocess.run, find=None, confirm=None):
@@ -220,7 +221,7 @@ def target_tip(b, run=subprocess.run):
         raise Refused("origin/%s could not be fetched: nothing was pushed" % branch)
     tip = run(["git", "-C", wt, "rev-parse", "FETCH_HEAD"], capture_output=True, text=True).stdout.strip()
     if run(["git", "-C", wt, "merge-base", "--is-ancestor", tip, "HEAD"], capture_output=True).returncode:
-        raise Refused("origin/%s moved since this task started (now %s): run `factory update %s --pc <pc>`, rerun the "
+        raise Refused("origin/%s moved since this task started (now %s): run `factory update %s`, rerun the "
                       "tests, then finish again" % (branch, tip[:12], b.get("item", "<item>")))
     return tip
 

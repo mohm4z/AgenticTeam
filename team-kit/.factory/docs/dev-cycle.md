@@ -15,9 +15,9 @@ lead opens and approves the release's pull requests. The analysts' steps and dep
 
 ## 1. Set up a PC (once, lead and developers alike)
 
-**The shortest path.** Install Git, clone the product straight into `<work folder>\<pc>\<repository>` (below, «Folders»),
-for example `git clone <the repository's URL> D:\work\dev1\Shop` on the PC named dev1, open Claude in the clone and say
-«ابدأ التجهيز» (start the setup). If the clone is elsewhere, Claude first asks the PC's name and proposes the move.
+**The shortest path.** Install Git, clone the product anywhere (for example `git clone <the repository's URL> E:\Shop`), open
+Claude in the clone and say «ابدأ التجهيز» (start the setup). Nothing is asked about the PC or a folder: you are the person
+your Azure token names, this PC is the computer's own name (`COMPUTERNAME`), and the clone stays where you put it.
 Claude runs the script below itself, reads its checklist and walks you through it one step at a time; you
 do only what only you can: press Yes on a Windows permission window, type the token and the blocked words in Notepad, sign
 in. Until the PC is set up (Python missing, or no blocked word listed) it is in setup mode: every message goes through with
@@ -25,7 +25,7 @@ a notice «⚠ this PC isn't set up yet: messages are not checked for blocked wo
 Claude may run is the setup script. The lead's project setup works the same way: say «جهّز المشروع» (set up the project)
 and the `project-setup` skill runs `factory init` with you.
 
-**One script.** Install Git (`winget install --exact --id Git.Git`), clone the product (below, «Folders»), then from the clone,
+**One script.** Install Git (`winget install --exact --id Git.Git`), clone the product anywhere, then from the clone,
 in Windows PowerShell:
 
 ```powershell
@@ -34,9 +34,10 @@ powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1
 
 It needs no Python. It prints one numbered checklist, ✓ done or ✗ with the step left for you: the tools of
 `dev-pc.manifest.json` (installed with winget; an optional one is asked), Claude Code with its native installer and your
-sign-in, the .NET tools and npm globals, git's long paths and credential manager, `FACTORY_PCS` and the `PATH` entry, the
+sign-in, the .NET tools and npm globals, git's long paths and credential manager, the work folder and the `PATH` entry, the
 token file (Notepad opens it; you type the token, the script never reads it), `blocked-words.txt` (Notepad), the Azure Repos
-sign-in, the token-saving Claude settings, and the project's restore (`dotnet restore`, `npm ci`). Run it again until no ✗
+sign-in, «this PC: <COMPUTERNAME>; you: <your Azure name>», the token-saving Claude settings, and the project's restore
+(`dotnet restore`, `npm ci`). Run it again until no ✗
 is left; it changes nothing already right, and `-Check` only reports. Then open a new terminal and run `factory doctor`:
 it reads the same manifest, so the two agree. Until Python answers, the clone's hooks are in setup mode (above).
 
@@ -62,18 +63,22 @@ Then run `claude` once and sign in in the browser. If an npm install of Claude C
 the optional package was skipped: reinstall with `npm install -g @anthropic-ai/claude-code@latest` (with no `--omit=optional`),
 or use the native installer above.
 
-**Folders.** One work folder per PC, for example `D:\factory-work`:
+**Folders.** Clone the product wherever you like; no layout is required. The factory keeps its lane and session files in a
+work folder beside the clone, `<clone>-work` (the same in `factory` and in `setup.ps1`); `FACTORY_PCS` overrides it:
 
 ```
-D:\factory-work\
-  <pc>\orders\        your clone of the product repository; <pc> is your PC's name in the factory (dev1, lead …)
-  <pc>\wt\<id>\       one worktree per task, made by factory start
-  <pc>\.factory\      claims, bindings and session settings, written by the factory only
-  lead\requests\      the lead's requests, specs and splits (outside any repository)
+E:\Shop\                         your clone of the product repository
+E:\Shop-work\<this PC>\wt\<id>\    one worktree per task, made by factory start
+E:\Shop-work\<this PC>\.factory\   claims, bindings, session settings and the inbox's seen list, written by the factory only
 ```
+
+`<this PC>` is the computer's own name (`COMPUTERNAME`; `FACTORY_PC` overrides it; `factory whoami` prints it with your Azure
+name and the work folder). It only keeps one person's PCs apart: in a claim, in these folders and in the team's PC registry.
+A claim reads «<your Azure name> — <this PC>»: it is yours from this computer only. The work folder sits beside the clone,
+not inside it, so it is never committed and every clone has its own.
 
 ```powershell
-git clone https://dev.azure.com/<org>/<project>/_git/orders D:\factory-work\dev1\orders
+git clone https://dev.azure.com/<org>/<project>/_git/orders E:\Shop
 ```
 
 The factory lives inside the product's repository (`.factory/FACTORY.md`), so this one clone brings the rules, agents, skills, guards
@@ -97,18 +102,15 @@ fields»): it creates the kit's fields and types on the project's process, once 
 Team** Read; to have `factory init` read branch security, **Security** Read & manage and **Identity** Read. A developer's
 token never needs these.
 
-**Environment.** Set three user variables once, then open a new terminal:
+**Environment.** Set two user variables once, then open a new terminal (`FACTORY_PCS` and `FACTORY_PC` are optional
+overrides nobody is asked for):
 
 ```powershell
 [Environment]::SetEnvironmentVariable('FACTORY_ENV', "$env:USERPROFILE\.factory\factory.env", 'User')
 ```
 
 ```powershell
-[Environment]::SetEnvironmentVariable('FACTORY_PCS', 'D:\factory-work', 'User')
-```
-
-```powershell
-[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';D:\factory-work\dev1\orders\.factory\tools\bin', 'User')
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';E:\Shop\.factory\tools\bin', 'User')
 ```
 
 Check: `factory --help` lists the commands, then `factory doctor` (or `factory doctor --offline` with no network) prints one
@@ -118,8 +120,9 @@ kit's, and what the skills' descriptions cost at every session start. It install
 
 **The team.** Last, doctor's `team` check: are you on the team's roster (the Azure team's members), and is this PC's line in
 the team's PC registry current? The registry is one Task, «Team PCs», tagged `factory-pcs`, with one line per person and PC:
-`<pc> — <name> — ready — <date>, kit <commit>`. When no other check FAILs, doctor writes or updates this PC's line (the PC
-name is the folder between `FACTORY_PCS` and the clone); the next run then shows `ok`. This check only ever warns.
+`<your Azure name> — <COMPUTERNAME> — ready — <date>, kit <commit>`. When no other check FAILs, doctor writes or updates this
+PC's line (a line from before, `<old folder name> — <name> — …`, is rewritten in this order); the next run then shows `ok`.
+This check only ever warns.
 `factory team` (`--json` for the data) shows each member, their ready PCs and last-ready date, then who has no PC yet; it
 writes nothing.
 
@@ -171,8 +174,8 @@ a task must change, change the guard first in a task of your own.
 ## 3. The developer: one task
 
 ```powershell
-git -C D:\factory-work\dev1\orders fetch origin
-factory start 3280 --pc dev1 --repo D:\factory-work\dev1\orders
+git -C E:\Shop fetch origin
+factory start 3280 --repo E:\Shop
 ```
 
 `start` claims the task and prepares its worktree (`dev1\wt\3280`, branch `task/3280-…` from the sprint's branch, `origin/sprint/NN` (factory.json
@@ -182,7 +185,7 @@ a task outside the current sprint, for a second branch of the same task, for a b
 Its pull request goes to that sprint branch.
 
 ```powershell
-factory open 3280 --pc dev1
+factory open 3280
 ```
 
 `open` runs Claude in the worktree, bound to the task. Say **"work on 3280"**: the `dev-task` skill reads the task, writes its lane
@@ -196,7 +199,7 @@ write outside the task's paths and any person's command.
 Leave the session, then, in your terminal:
 
 ```powershell
-factory finish 3280 --pc dev1
+factory finish 3280
 ```
 
 `finish` verifies again, pushes exactly the verified commit, opens the PR linked to the task. Send
@@ -209,12 +212,12 @@ No click from the lead: the lead's AI, on the lead's PC, runs the `lead-merge` s
 told **"review PR 262"**:
 
 ```powershell
-factory review-pr 262 --pc <lead pc>
+factory review-pr 262
 ```
 
 It reads the PR, its task's acceptance and the story's, runs the Codex hunt over the diff and the escalation checks. The agent
 reviews the diff line by line, names every addition beyond the task, refutes every finding and writes `findings.json`; then
-`factory review-pr 262 --pc <lead pc> --apply` acts on it. A confirmed finding is never merged: the task goes back to the
+`factory review-pr 262 --apply` acts on it. A confirmed finding is never merged: the task goes back to the
 developer (a PR comment per finding, the task Active again with a note), or a Bug or a new Task is opened, assigned to the
 developer and naming the PR. A change beyond the task touching schema, contract, permissions or exposure, a protected path, a
 conflict with another task, or a disagreement left after the argue rounds is left open for the lead, with a comment saying
@@ -222,7 +225,7 @@ why. When all is green it comments «approved by the lead's AI: review + Codex +
 `factory merge 262`: CHECK again on the PR's head in a fresh worktree, the lead's approval, a squash of exactly that head;
 every task the PR links is marked landed (`Custom.FactoryLanded`), so the tasks waiting for it can start. Tell those developers.
 
-`factory review-pr --summary --pc <lead pc>` prints the day's merged, returned, held and escalated PRs, one line of why each.
+`factory review-pr --summary` prints the day's merged, returned, held and escalated PRs, one line of why each.
 An escalated PR is the lead's to rule on, then `factory merge 262` by hand.
 
 **The release.** At the sprint's end, in the integration branch's worktree, pushed: `factory verify --full` (CHECK whole), then
@@ -232,17 +235,17 @@ An escalated PR is the lead's to rule on, then `factory merge 262` by hand.
 changes a file neither side changed stops with «source change required»: make that change in the integration branch first.
 It never completes a pull request; completing each is your own step.
 
-**Retention.** `factory prune --pc <pc>` lists the task worktrees whose item landed more than 30 days ago (`--days`), and the
+**Retention.** `factory prune` lists the task worktrees whose item landed more than 30 days ago (`--days`), and the
 items not landed, which stay; `--apply` removes the listed ones.
 
 **What waits for you: `factory inbox` and the watch.** Messages between Claude sessions reach only the same PC, so Azure is the
-team's channel and each PC asks it. `factory inbox --pc <pc>` (read only) lists what waits for whoever the token is, each line
+team's channel and each PC asks it. `factory inbox` (read only) lists what waits for whoever the token is, each line
 ending with its next command. A developer: tasks of the current sprint to start (`factory start …`), tasks that wait for
 another to land (never startable), tasks the lead sent back Active with a note (`factory open …`), and their pull requests
 with review comments or a vote. The lead (the one CLAUDE.md names, or the required reviewer `init` set): pull requests waiting
 for `factory merge <pr>`, the sync pull request for `factory sync-pr <NN>`, requests with no spec yet, and Active tasks
 unchanged for `--days` (3). `--json` gives `{kind, id, title, why, next}` per entry; `--new` lists only what this PC has not
-shown before (`<pcs>\<pc>\.factory\inbox-seen.json`). Say **"bring me my tasks"** («هات التاسكات اللي عليّ»): `dev-task` shows
+shown before (`<clone>-work\<this PC>\.factory\inbox-seen.json`). Say **"bring me my tasks"** («هات التاسكات اللي عليّ»): `dev-task` shows
 the list and starts the first startable task. Say **"watch my inbox"** («راقب المهام»): `watch-inbox` runs it every 10 minutes
 (`/loop`) and says only what is new; for the lead it only tells, it never merges or approves.
 When the PC is off, Azure's own e-mail notifications (a work item assigned to me, a pull request review requested) are the fallback.
@@ -252,7 +255,7 @@ When the PC is off, Azure's own e-mail notifications (a work item assigned to me
 | Message | What to do |
 |---|---|
 | `item X waits for KEY (item N) to land first` | wait until the lead merges N |
-| `origin/<target> moved since this task started` | `factory update <id> --pc <pc>` (exit 5: merged, verify again; exit 4: a conflict — resolve each hunk from both sides, `git add`, then `factory resolved --worktree <wt> --map <file>`; exit 7: a generated file conflicts — run its generator) |
+| `origin/<target> moved since this task started` | `factory update <id>` (exit 5: merged, verify again; exit 4: a conflict — resolve each hunk from both sides, `git add`, then `factory resolved --worktree <wt> --map <file>`; exit 7: a generated file conflicts — run its generator) |
 | `a merge in the branch is not recorded` | merge only with `factory update`; a hand-finished merge goes through `factory resolved` |
 | `locked: …` (exit 9) | another worktree creation or merge runs on this PC: wait; remove the lock only when its holder is gone |
 | `item X is in '…', not the current sprint '…'` | ask the lead to move it into the sprint |

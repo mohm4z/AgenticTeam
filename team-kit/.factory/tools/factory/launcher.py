@@ -36,6 +36,7 @@ class LaunchRefused(Exception):
 
 
 def pc_dir(pcs_root, pc):
+    """This PC's files under the work folder (identity.work_root): <work>/<pc>/.factory; its worktrees are <work>/<pc>/wt."""
     return os.path.join(pcs_root, pc, ".factory")
 
 
@@ -244,7 +245,8 @@ def launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=None, feature
     with open(rec_path, encoding="utf-8") as f:
         rec = json.load(f)
     boards = B.open_boards(boards_spec)
-    lost = claims.confirm(boards, {"item": int(item_id), "pc": pc, "generation": rec["generation"]})
+    held = rec.get("claim") or rec["pc"]                 # a record from before the person was recorded holds the bare PC
+    lost = claims.confirm(boards, {"item": int(item_id), "pc": pc, "claim": held, "generation": rec["generation"]})
     if lost:
         raise LaunchRefused(lost)
     item = boards.get(item_id)
@@ -277,7 +279,7 @@ def launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=None, feature
     os.makedirs(state, exist_ok=True)
     settings_path = os.path.join(state, "settings.json")
     render_settings(settings_path, hooks_file)
-    b = {"item": int(item_id), "generation": rec["generation"], "pc": pc, "profile": profile,
+    b = {"item": int(item_id), "generation": rec["generation"], "pc": pc, "claim": held, "profile": profile,
          "class": cls or PROFILES[profile]["cls"], "worktree": os.path.abspath(wt), "paths": item_paths, "state_dir": state,
          "boards": boards_spec, "feature": feature, "branch": branch, "base_sha": base_sha,
          "factory_release": RELEASE, "identifiers": list(identifiers), "stage_models": stage_models or {},

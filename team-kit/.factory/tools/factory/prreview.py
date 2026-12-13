@@ -6,7 +6,7 @@ Two calls per pull request, so the lead's agent works between them (.claude/skil
 
 prepare (`factory review-pr <pr>`): the PR, its one linked task's acceptance and its story's acceptance; a worktree of the
 lead's clone at the PR's head; the Codex hunt over the PR's diff (review.hunt_pr, the same call as a task's hunt); the
-escalation checks. It writes packet.json in <lead pc>/.factory/reviews/<pr>/ and changes nothing in Azure.
+escalation checks. It writes packet.json in <work>/<lead's pc>/.factory/reviews/<pr>/ and changes nothing in Azure.
 
 apply (`factory review-pr <pr> --apply`): reads findings.json, the agent's verdict (its review of the acceptance against the
 diff and of each addition beyond the task, and the refute pass over its own and Codex's findings), then, in this order:
@@ -18,7 +18,7 @@ diff and of each addition beyond the task, and the refute pass over its own and 
 - hold: the hunt did not answer, the PR's own facts, or CHECK on its head is red: left open with a comment saying why.
 - merge: the same path as `factory merge` (CHECK again on the head in a fresh worktree, the lead's vote, a squash of exactly
   that head, the tasks marked landed), after a comment saying it was the lead's AI.
-Each outcome is one line of <lead pc>/.factory/review-log.jsonl; `factory review-pr --summary` prints them.
+Each outcome is one line of <work>/<lead's pc>/.factory/review-log.jsonl (the work folder: identity.work_root); `factory review-pr --summary` prints them.
 """
 import datetime
 import json
@@ -450,7 +450,7 @@ def apply(api, boards, pr_id, folder, config, clone, recheck, log_path, now=_now
 
 
 def cli(a, pcs_root):
-    """The command line's review-pr: prepare, --apply or --summary, on the lead's PC (a.pc names it)."""
+    """The command line's review-pr: prepare, --apply or --summary, on the lead's PC (a.pc: this PC unless --pc overrides)."""
     from . import launcher
     try:
         sys.stdout.reconfigure(errors="replace")

@@ -112,12 +112,15 @@ def check_blocked_words(path=None):
 
 
 def check_pcs():
-    root = os.environ.get("FACTORY_PCS")
-    if not root:
-        return WARN, "FACTORY_PCS is not set: the factory uses %s, the folder you run it from" % os.path.join(os.getcwd(), "pcs"),             "set FACTORY_PCS to your work folder (docs/dev-cycle.md §1)"
-    if not os.path.isdir(root):
-        return FAIL, "FACTORY_PCS names a missing folder", "create it, then clone the product into <it>/<pc>/<repo>"
-    return OK, "work folder exists", None
+    """Where lanes and sessions go: beside the clone, wherever the clone is; FACTORY_PCS only when someone set it."""
+    from . import identity
+    root = identity.work_root()
+    if os.environ.get(identity.WORK_ENV, "").strip():
+        if not os.path.isdir(root):
+            return FAIL, "FACTORY_PCS names a missing folder: %s" % root, \
+                "create that folder, or remove FACTORY_PCS so lanes go beside the clone"
+        return OK, "lanes and sessions go to %s (FACTORY_PCS)" % root, None
+    return OK, "lanes and sessions go to %s, beside the clone" % root, None
 
 
 def check_azure(call=None):
@@ -401,12 +404,11 @@ def check_team(others_failed, call=None, boards=None, pc=None, kit=None, project
     needs to work."""
     import datetime
     from . import boards as B
+    from . import identity
     from . import team as T
-    pc = pc if pc is not None else T.pc_name()
-    if not pc:
-        return WARN, "no PC name: this clone is not at <FACTORY_PCS>\\<pc>\\<repository>, so the team's PC registry is " \
-                     "not written", "clone the product at <work folder>\\<pc>\\<repository> (docs/dev-cycle.md §1)"
     try:
+        pc = pc if pc is not None else identity.this_pc()
+        old = identity.old_pcs(pc)
         if call is None:
             from . import azdo
             call, project = azdo.call, azdo.PROJECT
@@ -419,8 +421,7 @@ def check_team(others_failed, call=None, boards=None, pc=None, kit=None, project
             on, why = False, "the roster not read (%s)" % e
         boards = boards or B.open_boards()
         item = T.registry(boards, create=False)
-        mine = [l for l in (T.parse_lines(item["fields"].get("System.Description")) if item else [])
-                if l["pc"].casefold() == pc.casefold() and l["name"] == me["name"]]
+        mine = T.mine(T.parse_lines(item["fields"].get("System.Description")) if item else [], pc, me["name"], old)
         kit = kit or T.kit_commit()
         if not kit:
             return WARN, "the kit's commit not read (git log on .factory): the registry is not written", \
@@ -428,14 +429,17 @@ def check_team(others_failed, call=None, boards=None, pc=None, kit=None, project
         team_name = team or "the team"
         roster_text = why or ("on %s's roster" % team_name if on else "not on %s's roster" % team_name)
         roster_fix = None if on else ("the token needs %s" % T.SCOPES if why else TEAM_FIX % team_name)
-        if mine and mine[0]["kit"] == kit:
-            return (OK if on else WARN), "%s; %s's line is current (kit %s)" % (roster_text, pc, kit), roster_fix
+        if mine and mine[0]["line"] == T.line_text(mine[0]["pc"], mine[0]["name"], mine[0]["date"], kit) and \
+                mine[0]["pc"].casefold() == pc.casefold():                # the new order, this PC's name, this kit
+            return (OK if on else WARN), "%s; %s — %s: the line is current (kit %s)" % (roster_text, me["name"], pc, kit), \
+                roster_fix
         was = "stale (kit %s, now %s)" % (mine[0]["kit"], kit) if mine else "missing"
         if others_failed:
-            return WARN, "%s; %s's line in «%s» is %s: not written while a check above FAILs" % (
-                roster_text, pc, T.REGISTRY_TITLE, was), "fix the FAIL lines, then run factory doctor again"
-        T.record(boards, pc, me["name"], today or datetime.date.today().isoformat(), kit)
-        return WARN, "%s; %s's line in «%s» was %s: written now" % (roster_text, pc, T.REGISTRY_TITLE, was), roster_fix
+            return WARN, "%s; %s — %s: the line in «%s» is %s: not written while a check above FAILs" % (
+                roster_text, me["name"], pc, T.REGISTRY_TITLE, was), "fix the FAIL lines, then run factory doctor again"
+        T.record(boards, pc, me["name"], today or datetime.date.today().isoformat(), kit, old_pcs=old)
+        return WARN, "%s; %s — %s: the line in «%s» was %s: written now" % (roster_text, me["name"], pc, T.REGISTRY_TITLE,
+                                                                          was), roster_fix
     except Exception as e:                  # the team is never a FAIL: Azure unread is a warning here
         return WARN, "the team not read (%s)" % str(e)[:100], "run factory doctor again once Azure answers"
 
