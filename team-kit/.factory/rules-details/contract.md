@@ -1,19 +1,19 @@
 # Contract — the full rules
 
 ## Errors
-- The catalogue is the only way to raise an error that compiles: the exception types have no public constructor. A guard check fails on a duplicate code, a malformed code, a prefix that disagrees with its category, a gap in the numbering, a repeated message and a broken placeholder.
-- The code is the only origin the caller sees; internal names (class, action) go to the log line only. The screen shows the code and the correlation id beside the message, so support finds the log line.
+- The catalogue is the only way to make an error that compiles: the error type has no public constructor and no string factory. An expected failure is a value returned to the caller, never thrown; an exception is for the unexpected only, and each boundary handles it once. A guard check fails on a duplicate code, a malformed code, a prefix that disagrees with its category, a gap in the numbering, a repeated message and a broken placeholder.
+- The code is the only origin the caller sees; internal names (class, action) go to the log line only. The screen shows the code and the answer's reference (its error id or trace id) beside the message, so support finds the log line.
 
 ## API responses
 - The success and failure shapes are the project's one envelope (Project values: API envelope), the same for every endpoint.
-- Leave only through the shared response helpers. A failure is thrown from the error catalogue and the middleware maps it.
+- Leave only through the shared response helpers. A failure is a value made from the error catalogue, and the shared helper maps it to the answer.
 - The HTTP status is the status: no status, success flag, page count, internal reference, controller or action name on the wire.
 - The server sends no success sentence. Confirmation text lives in the client's label file.
 - A write with nothing to return answers 204; a 200 carrying `true` only repeats the status.
 - Versioning and compatibility rules are written before a public contract changes.
 - Never return an entity. Project to a DTO in the query.
 - An unexpected exception says nothing to the caller. The detail goes to the log.
-- Every response carries a correlation id header, set once by the middleware and again after any rewrite that clears headers. It is never in a body. If the project has a real-time channel, a message's meta carries the originating request's id.
+- The correlation id is the W3C trace id: the caller sends `traceparent`, every hop continues it, and no other correlation header is created. A failure answer carries the trace id in its body (Project values: API envelope). If the project has a real-time channel, a message's meta carries the originating request's trace id.
 - The API documents itself. The reference page reads the OpenAPI document, so a new endpoint appears with its verb, path, parameters, schemas and failures, and no hand-kept list exists.
   - An endpoint owes the document a standard exit, or `[ProducesResponseType]` for a non-standard 2xx. A bare `ActionResult` is guessed from the verb, and the guess is wrong.
   - Never hide an endpoint from the document unless it is genuinely not part of the API.

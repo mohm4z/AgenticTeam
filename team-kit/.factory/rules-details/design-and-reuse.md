@@ -22,7 +22,7 @@
 The same SELECT, insert, converter, logic or repository class written twice is a defect, on the server and on the client.
 - **Every coder's report lists each new query, class, method, converter, helper, component, hook, CSS rule and label key it added**, with what it searched for first and why nothing existing fit. A report without that list is not done.
 - **The gate checks each listed item against the codebase** and the merged diff for anything not listed. A duplicate fails the gate, gets a work item, and is moved onto the existing one before the lane closes.
-- **Server data access has one hierarchy.** Each table has one repository class in the data project that owns its queries (select, search, count, insert, update, delete) and returns records declared beside it. Services, jobs and controllers depend on its interface and never write LINQ on that table's generic repository or `DbSet`. A business rule a query needs stays in the logic layer and is passed in as an argument; the data project names no business code. Other databases the system touches follow the same rule. A guard check fails on data access outside a table's repository. For a table not yet moved, search first and reuse an equivalent, or move it into one shared place.
+- **Server data access has one hierarchy.** Each table has one repository class in the data project that owns its writes and tracked loads (insert, update, delete), and one read store that owns its reads (select, search, count) and returns records declared beside it. Services, jobs and controllers depend on their interfaces and never write LINQ on that table's generic repository or `DbSet`. A business rule a query needs stays in the logic layer and is passed in as an argument; the data project names no business code. Other databases the system touches follow the same rule. A guard check fails on data access outside a table's repository. For a table not yet moved, search first and reuse an equivalent, or move it into one shared place.
 - **The client follows the same hierarchy.** Every call to the server is one function per endpoint. Every server resource has one hook with its key from one key file, used by every screen that reads it. An answer's type is declared once. A page never calls the HTTP client or `fetch` itself and never writes its own query key. Once a resource has its hook, a guard check fails on a direct call or inline key for it elsewhere.
 - **Logic is generic, written once.** Before writing a rule or calculation, search for where the system does the same kind of thing. Use it or make it generic: differences become parameters or data, such as a strategy chosen by a column. A second way is a finding with its work item. The spec names what was searched and what is reused; the report and the gate check it.
 
@@ -48,7 +48,15 @@ Every coder follows best practice and repeats nothing; the review and the gate c
 **Design**
 - One responsibility per class and per method. A method that needs section comments is split.
 - Depend on interfaces registered in DI, never on a concrete class across layers. No `new` of a service, no static state that holds data between requests.
-- A pattern only where it removes a real duplication or coupling. No abstraction with a single implementation and no second use in sight.
+- A pattern only where it removes a real duplication or coupling.
+- An interface stands at a boundary or where several implementations exist today, never "for later":
+  - A **port** is an interface the logic layer declares for what it needs from outside it (a store, an outside system,
+    the unit of work) and the data or adapter layer implements. One implementation is normal: the port is what keeps
+    the logic layer free of the database and the network, and the layer guard holds it.
+  - Several implementations that exist today (one connector per vendor, strategies chosen by data) share one interface.
+  - Inside a layer a class is used directly: no interface for one class (`IOrderService` for `OrderService`),
+    none added only so a test can mock it (a test mocks ports only), and none over what the platform already gives
+    (`TimeProvider`, `ILogger<T>`, `IOptions<T>`, `IHttpClientFactory`).
 - Async all the way, with the `CancellationToken` passed on. No `.Result`, `.Wait()` or `async void`.
 - Composition over inheritance. No file is named for a kind rather than a responsibility (`Models`, `Types`, `Common`, `Helpers`, `Misc`, `Utils`): utilities are grouped by responsibility, and a business rule in a vaguely named helper is a defect. One test class per file, each test named for one behaviour; one client component per file, its props type beside it.
 
@@ -59,7 +67,7 @@ Every coder follows best practice and repeats nothing; the review and the gate c
 - An uploaded file is checked for size, type and content, and never served back with a type the client chose.
 - A resource is fetched by its id only together with the caller's right to it.
 - The review names the web attack classes: cross-site scripting, request forgery, server-side request forgery, unsafe deserialisation and path traversal. Cross-origin access is narrow; cookies are Secure and HttpOnly with a chosen SameSite; TLS, the content security policy and the security headers are configured and tested.
-- A secret or personal value also stays out of screenshots and the client bundle. Sensitive values are encrypted at rest and masked by default; revealing one needs its permission and writes an audit line. An upload is stored under a name the server makes. Retention and deletion of personal data are set per class of data. A report never accepts query text from the browser.
+- A secret or personal value also stays out of screenshots and the client bundle. Sensitive values are encrypted at rest and masked by default; revealing a personal value needs its permission and writes an audit line; a secret is never read back after it is set. An upload is stored under a name the server makes. Retention and deletion of personal data are set per class of data. A report never accepts query text from the browser.
 
 **Usability** (every screen)
 - Every action has its loading, empty, error and success state and, where they apply, retry, disabled and denied; nothing waits silently. A dashboard shows a failure or a gap in its data, never a plausible zero.
