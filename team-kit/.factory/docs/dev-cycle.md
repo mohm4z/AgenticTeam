@@ -197,7 +197,7 @@ branch), and makes it this session's task. It is refused while a task this one w
 current sprint, for a second branch of the same task, for a branch name already taken on the server, or for a main branch as its
 base (`--base`). Its pull request goes to that sprint branch.
 
-The session then reads the task, writes its lane spec (`specs/<feature>/tasks/3280/SPEC.md` in the worktree) until
+The session then reads the task and its story itself (`factory show`, with no id), writes its lane spec (`specs/<feature>/tasks/3280/SPEC.md` in the worktree) until
 `factory spec-check --kind lane` passes, and has it argued (`factory argue`; a task tagged `small` skips it); then `factory code-gate`
 opens the coder's gate — before it, the guard refuses every source write. Nothing goes back to the lead before the code is
 finished: he reviews the pull request. Something you add beyond the task is allowed: list it under SCOPE in the report, so his

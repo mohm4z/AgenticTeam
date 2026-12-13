@@ -33,7 +33,8 @@ paths and code gate; while this session works on a task, nothing else in the clo
    sprint's branch `origin/sprint/NN`, its PR's target, with its binding, and makes the task this session's own. It prints
    the worktree, the branch, the base sha and the paths: keep them for the steps below. Refused while a task it waits for has
    not landed: say which, and stop. Steps 2–8 run in this session, with no terminal and no command typed by the developer.
-2. **Read the task.** Its acceptance and paths (Boards), and the parent item's spec (its acceptance field): the `AC-n` this task
+2. **Read the task.** `factory show` (no id: this session's task and its parent story, read by this session itself, never
+   asked of the developer): its acceptance and paths, and the parent item's spec (its acceptance field): the `AC-n` this task
    covers are the definition of done. Read the code the paths name before writing.
 2b. **Spec, argue, gate.** Write the task's lane spec at `specs/<feature>/tasks/<id>/SPEC.md` (`spec-feature`, from the
    scout's `SCOUT.md`) until `factory spec-check <SPEC.md> --kind lane --root <worktree>` passes; argue it (`factory argue`,

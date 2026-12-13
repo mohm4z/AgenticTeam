@@ -73,8 +73,9 @@ def main(argv=None):
     s = sub.add_parser("request", help="the lead files a hand-written request; again with --spec once it is clarified")
     s.add_argument("text"); s.add_argument("--title"); s.add_argument("--spec"); s.add_argument("--type", default="User Story")
     s.add_argument("--iteration"); s.add_argument("--area")
-    s = sub.add_parser("show", help="the register: each item as JSON with its description, acceptance and parent (read only)")
-    s.add_argument("ids", nargs="+", type=int)
+    s = sub.add_parser("show", help="the register: each item as JSON with its description, acceptance and parent (read only); "
+                                    "with no id, the task this session works on and its parent story")
+    s.add_argument("ids", nargs="*", type=int)
     s = sub.add_parser("note", help="a comment on an item's history, from a file")
     s.add_argument("item", type=int); s.add_argument("--file", required=True)
     s = sub.add_parser("add", help="items from a JSON file of rows; every row checked first; an existing title is kept")
@@ -201,6 +202,14 @@ def main(argv=None):
                 _print(register.setup(apply=a.apply))
                 return 0
             boards = B.open_boards(a.boards)
+            if a.cmd == "show" and not a.ids:            # item 31a: the session reads its own task and story, no id typed
+                own = BND.load() or BND.active(_pcs(a), BND.session_id())
+                if not own:
+                    print("give the item ids: this session works on no task (factory start or factory resume takes one)",
+                          file=sys.stderr)
+                    return 2
+                parent = (register.show(boards, [own["item"]])["items"] or [{}])[0].get("parent")
+                a.ids = [own["item"]] + ([parent] if parent else [])
             out = {"show": lambda: register.show(boards, a.ids), "note": lambda: register.note(boards, a.item, a.file),
                    "add": lambda: register.add(boards, a.file), "activate": lambda: register.activate(boards, a.item),
                    "close": lambda: register.close(boards, a.item, a.file)}[a.cmd]()

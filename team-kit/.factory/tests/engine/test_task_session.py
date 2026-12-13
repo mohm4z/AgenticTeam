@@ -6,6 +6,7 @@ session makes it. A session's open task is the one its own record names (<work>/
 `factory start` and `factory resume` from CLAUDE_CODE_SESSION_ID): while it holds one, the clone is not written. A session with no
 record keeps today's rules.
 """
+import io
 import json
 import os
 import re
@@ -63,14 +64,14 @@ class TaskGuard(unittest.TestCase):
         self.a = bind(self.work, "dev1", 7, ["src/A/**", "tests/A/**"])
         self.b = bind(self.work, "dev1", 8, ["src/B/**"])
 
-    def answer(self, tool, given, session="s-one", agent=None, cwd=None):
+    def answer(self, tool, given, session="s-one", agent=None, cwd=None, role=None):
         call = {"hook_event_name": "PreToolUse", "session_id": session, "cwd": cwd or self.clone, "tool_name": tool,
                 "tool_input": given}
         if agent:
             call.update(agent_id="a1", agent_type=agent)
         env = {k: v for k, v in os.environ.items()
                if k not in ("FACTORY_PCS", "FACTORY_BINDING", "CLAUDE_CODE_SESSION_ID", "KIT_ROLE")}
-        env.update(KIT_TOKEN_STATE="ok", KIT_WORK=os.path.join(self.dir, "kit-work"))
+        env.update(KIT_TOKEN_STATE="ok", KIT_WORK=os.path.join(self.dir, "kit-work"), **({"KIT_ROLE": role} if role else {}))
         run = subprocess.run([sys.executable, "-I", self.guard], input=json.dumps(call), capture_output=True, text=True,
                              encoding="utf-8", timeout=60, env=env)
         self.assertEqual(run.returncode, 0, run.stderr)
@@ -190,6 +191,19 @@ class TaskGuard(unittest.TestCase):
         BND.revoke(self.a, "lost")
         self.assertEqual(self.write(os.path.join(self.clone, "backend", "X.cs"))[0], "allowed")
 
+    # -- 31a: the session reads its own task and story itself
+
+    def test_31a_the_session_reads_its_own_task_from_boards_with_no_command_typed(self):
+        self.take(self.a)
+        for role in (None, "developer"):
+            with self.subTest(role=role):
+                for line in ("factory show", "factory show 7 100", "python -m factory show 7", "factory inbox --repo . --json",
+                             "factory journal"):
+                    self.assertEqual(self.shell(line, role=role)[0], "allowed", line)
+                self.assertEqual(self.shell("factory show 7", role=role, agent="command-runner")[0], "allowed")
+        self.assertEqual(self.shell("factory merge 5", role="developer")[0], "refused")             # the lead's, as before
+        self.assertEqual(self.shell("factory verify --base abc")[0], "refused")                    # a worker's, as before
+
     # -- a session with no task keeps today's rules
 
     def test_a_session_with_no_task_keeps_todays_rules(self):
@@ -295,6 +309,22 @@ class Launcher(unittest.TestCase):
         self.assertEqual(cli._binding_of(a)["_path"], out["binding"])
         with mock.patch.dict(os.environ, {BND.SESSION_ENV: "s-two"}):
             self.assertIsNone(cli._binding_of(a))
+
+    def test_31a_factory_show_with_no_id_reads_this_sessions_task_and_its_story(self):
+        story = self.boards.create("User Story", {"System.Title": "Cancel an order", "Microsoft.VSTS.Common.AcceptanceCriteria": "AC-1"})["id"]
+        task = self.boards.create("Task", {"System.Title": "Cancel endpoint", "System.State": "Ready",
+                                           B.FIELD_PATHS: "src/Orders.Api/Cancel/**"}, parent_id=story)["id"]
+        self.item = task
+        self.start()
+        from factory import __main__ as cli
+        out = io.StringIO()
+        with mock.patch("sys.stdout", out):
+            code = cli.main(["--boards", self.spec, "--pcs", self.pcs, "show"])
+        self.assertEqual(code or 0, 0)
+        shown = json.loads(out.getvalue())
+        self.assertEqual([i["id"] for i in shown["items"]], [task, story])
+        with mock.patch.dict(os.environ, {BND.SESSION_ENV: "s-two"}), mock.patch("sys.stderr", io.StringIO()):
+            self.assertNotEqual(cli.main(["--boards", self.spec, "--pcs", self.pcs, "show"]), 0)   # no task here: name one
 
     def test_finish_leaves_the_session_free(self):
         out = self.start()
