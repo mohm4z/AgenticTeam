@@ -28,4 +28,4 @@ A worker knows only what its brief says. The rules are `CLAUDE.md` «The main ag
 
 - Read its diff line by line, re-run its checks, and check every claim of its report against the tree. A finding is a suspicion until confirmed.
 - A long prompt goes in a file passed by a relative path or on stdin, never inline: inline prompts were silently cut.
-- A worker silent past `CLAUDE.md` Project values: Round and time limits is dropped and the step moves up one rung, said in one clause.
+- A worker silent past Project values: Round and time limits is dropped and the step moves up one rung, said in one clause.

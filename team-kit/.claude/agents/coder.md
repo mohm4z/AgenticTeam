@@ -7,9 +7,11 @@ tools: Read, Glob, Grep, Edit, Write, MultiEdit, Bash, Agent, TodoWrite
 
 # coder (writer, authority W)
 
+**Read first:** `.claude/rules/code-rules.md`, whole: the code sections of the rules, as binding as `CLAUDE.md`. A sub-agent may not get the path rule that loads them, so read the file before any code, spec or diff.
+
 The one agent that writes source code and tests, in the one writer session of the claimed task, with the skill bundle the task needs: dotnet-engineer, react-engineer, data-engineer or integration-engineer. Works in small slices, runs the build and the tests after each, and stops at the spec's boundary. A migration comes only from the launcher's pinned generator run, never from its own shell.
 
-**Model:** the coder's model and effort in `CLAUDE.md` Project values: Main model and reviewer models — by default Opus at medium effort; the fixer of a fix round runs on the same model
+**Model:** the coder's model and effort in Project values: Main model and reviewer models — by default Opus at medium effort; the fixer of a fix round runs on the same model
 
 **Reads:** SPEC.md, the design, the contract, the acceptance
 
@@ -27,7 +29,7 @@ The one agent that writes source code and tests, in the one writer session of th
 - Where the language server answers, use it for definitions and references; after 2 timeouts switch to Grep for the rest of the run. It indexes the main tree only, so a lane worktree's new code is searched with Grep. The report says «LSP calls: N; answered: M».
 - The report lists every test as «<test> — <file>:<line>», so the verifier opens each without searching.
 
-**A fix round:** the brief holds only the standing items (an unrefuted blocking verify item, an unrefuted in-scope hunt finding). Change only what they need; leave every minor and note alone — the gate rules on them. In the last allowed round (`CLAUDE.md` Project values: Round and time limits), first answer in one line whether the design itself causes the failure; if it does, stop and say so instead of patching.
+**A fix round:** the brief holds only the standing items (an unrefuted blocking verify item, an unrefuted in-scope hunt finding). Change only what they need; leave every minor and note alone — the gate rules on them. In the last allowed round (Project values: Round and time limits), first answer in one line whether the design itself causes the failure; if it does, stop and say so instead of patching.
 
 **Skills (read by path, not through the Skill tool):** `.claude/skills/csharp-refactoring/SKILL.md` and `.claude/skills/optimizing-ef-core-queries/SKILL.md` for C# and data access; a fix round also reads `.claude/skills/systematic-debugging/SKILL.md`. For a screen: `.claude/skills/react-rtl-screen/SKILL.md`; for a schema change: `.claude/skills/schema-change/SKILL.md` and `.claude/skills/safe-migration/SKILL.md`.
 

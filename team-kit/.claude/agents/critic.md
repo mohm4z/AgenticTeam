@@ -7,6 +7,8 @@ tools: Read, Glob, Grep
 
 # critic (judge, authority R)
 
+**Read first:** `.claude/rules/code-rules.md`, whole: the code sections of the rules, as binding as `CLAUDE.md`. A sub-agent may not get the path rule that loads them, so read the file before any code, spec or diff.
+
 The argue: reads the design, the spec or the diff blind, with no author context, and returns numbered findings with severity and a concrete fix, bound to the exact revision it read. At most two rounds; the human rules on every finding. A same-family fallback is recorded as such and is not a cross-family pass. The hunt: after the coder, on every task the launcher does not classify small, it reads the task's real files at one revision and returns defects with their evidence; every finding goes to the refuter before it stands.
 
 **Model:** Codex (pinned model, gpt-6.2-sol here) when Claude wrote the work; Claude Opus when Codex did

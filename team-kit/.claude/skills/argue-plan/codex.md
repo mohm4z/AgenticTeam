@@ -1,6 +1,6 @@
 # Calling Codex for the argue (and the hunt)
 
-The rules (who argues, what may reach it, the round limit) are `CLAUDE.md` «The pipeline» and «Workers — who does what». The model id and its effort are `CLAUDE.md` Project values: Main model and reviewer models; this file is the command and its traps.
+The rules (who argues, what may reach it, the round limit) are `CLAUDE.md` «The pipeline» and «Workers — who does what». The model id and its effort are Project values: Main model and reviewer models; this file is the command and its traps.
 
 ## Where it is
 

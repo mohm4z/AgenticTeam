@@ -8,7 +8,7 @@ description: Set up the project for the team lead — Claude sets the lead's PC 
 The lead never runs a list of commands: you run them, explain each line, and ask him only for what only he can do — press Yes
 on a Windows permission window (UAC), type the token or the blocked words in Notepad, sign in, add people in Azure. Every
 decision is one question with options, the recommended one first, each with one concrete example. Answer in the project's
-answer language (CLAUDE.md «Project values: Answer language»), short and plain, one step at a time.
+answer language («Project values: Answer language»), short and plain, one step at a time.
 
 **You never read**, open, print or repeat the token file or `blocked-words.txt`; never ask for a token or a blocked word in the
 chat.
@@ -17,8 +17,9 @@ chat.
    `pc-setup` skill to its end first, in the same setup mode.
 2. **Where the project stands.** You run `factory init` (a dry run: it changes nothing) and tell the lead in two lines how many
    steps are left. Then take each `✗` (and each `!`) in its order:
-   - **Project values.** Each empty row of CLAUDE.md «Project values» is one question with options (recommended first); you
-     write the answer into the row and say what you wrote.
+   - **Project values.** Each empty row of `docs/PROJECT-VALUES.md` is one question with options (recommended first); you
+     write the answer into the row and say what you wrote. The Answer language row is written the same in `CLAUDE.md`
+     «Project values» too.
    - **Command guard and path rules.** Fill `command-rules.json`'s values from the repository (you read its top level and its
      secret files' names, never their content). A path rule marked «!» matches no file yet: explain it is fine until the first
      such file lands, and change its glob when the lead names the folder.

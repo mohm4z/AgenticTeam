@@ -5,6 +5,8 @@ description: "after the coder, on every task the launcher does not classify smal
 
 # code-hunt
 
+**Read first:** `.claude/rules/code-rules.md`, whole, before the first code file, spec or diff: the code sections of the rules this work is held to. A session loads them by itself only once it reads a code file.
+
 after the coder, on every task the launcher does not classify small, the critic hunts defects in the task's real files, never with the coder's model family; small means every path in the diff matches the decision table's small patterns (labels, wording and documents outside contracts/, release and rules), published with fixtures, and any risk-path pattern overrides it
 
 ## Who

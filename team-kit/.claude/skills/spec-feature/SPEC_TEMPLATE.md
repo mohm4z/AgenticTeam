@@ -47,7 +47,7 @@
 <!-- Each new or changed function, type, component or hook: its exact signature, in a fenced block. -->
 
 ### Reuse signatures
-<!-- One line per reused item: «- `<signature>` — `<path>:<line>`» (CLAUDE.md «Reuse is proved»). -->
+<!-- One line per reused item: «- `<signature>` — `<path>:<line>`» (code-rules.md «Reuse is proved»). -->
 
 ### Pattern
 <!-- One line: «- `<path>:<a>-<b>` — <what to copy from it>», the closest existing piece of the same kind. -->
@@ -96,10 +96,10 @@
      (zero calls, nothing written) is its own row. An amendment that changes behaviour adds or edits a row. -->
 
 ## REUSE
-<!-- What was searched for first, and what is reused instead of written again (CLAUDE.md «Reuse is proved»). -->
+<!-- What was searched for first, and what is reused instead of written again (code-rules.md «Reuse is proved»). -->
 
 ## DELETED
-<!-- What the change leaves unused and deletes, or «none — <why>» (CLAUDE.md «Nothing left unused after a change»). -->
+<!-- What the change leaves unused and deletes, or «none — <why>» (code-rules.md «Nothing left unused after a change»). -->
 
 ## DONE WHEN
 <!-- The observable conditions, numbered «1. …» and written before the two subsections, each naming on its own numbered line
@@ -118,7 +118,7 @@
      row per check only the gate can run (a live server, a render, another PC): both cells filled. -->
 
 ## RULES
-<!-- The build step, the install, the language, and the sections of CLAUDE.md the lane is held to. The argue's amendments are
+<!-- The build step, the install, the language, and the sections of CLAUDE.md and `.claude/rules/code-rules.md` the lane is held to. The argue's amendments are
      written into the sections above before the coder starts, and the tail «## AMENDMENTS — …» keeps the record, each ruling
      one line «- A<k> … — weighed: <the other option> — checked: `<path>:<line>` or none — <why>» (code S20); a ruling during
      the run that adds a requirement goes to a carry lane. -->

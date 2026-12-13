@@ -5,6 +5,8 @@ description: "A developer takes one Azure Boards task from claim to an open pull
 
 # dev-task — one task, from claim to pull request
 
+**Read first:** `.claude/rules/code-rules.md`, whole, before the first code file, spec or diff: the code sections of the rules this work is held to. A session loads them by itself only once it reads a code file.
+
 **Who runs it:** the developer the task is assigned to, on their own PC, from their clone of the product repository.
 **Input:** the task id, or none («bring me my tasks»). **Output:** a pull request linked to the task, its description the report and the evidence.
 

@@ -5,6 +5,8 @@ description: "the diff against the spec, at one revision. Used at step 13 (Sync,
 
 # diff-review
 
+**Read first:** `.claude/rules/code-rules.md`, whole, before the first code file, spec or diff: the code sections of the rules this work is held to. A session loads them by itself only once it reads a code file.
+
 the diff against the spec, at one revision
 
 ## Who

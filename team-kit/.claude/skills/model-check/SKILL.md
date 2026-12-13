@@ -5,7 +5,7 @@ description: "Before a stage relies on a model: check that it answers, and that 
 
 # model-check
 
-The models and their efforts are `CLAUDE.md` Project values: Main model and reviewer models.
+The models and their efforts are Project values: Main model and reviewer models.
 
 ## Ping before trusting
 

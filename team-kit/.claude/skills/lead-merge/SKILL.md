@@ -5,6 +5,8 @@ description: "The lead's AI reviews each task's pull request on the lead's PC an
 
 # lead-merge — the auto review of task PRs, and the lead's release
 
+**Read first:** `.claude/rules/code-rules.md`, whole, before the first code file, spec or diff: the code sections of the rules this work is held to. A session loads them by itself only once it reads a code file.
+
 **Who runs it:** the lead's agent, on the lead's PC, with the lead's token: under the lead's standing word it merges task pull
 requests into the integration branch on its own. **Input:** the PR number (the watch loop and `factory inbox` give it).
 **Output:** one line of `review-log.jsonl`: the PR merged (squash) and its task landed, returned to the developer, held, or

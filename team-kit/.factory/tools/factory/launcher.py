@@ -93,7 +93,7 @@ def check_folder_name(name, what="name"):
     return s
 
 
-# CLAUDE.md «Project values: Task branch pattern»: <kind>/<id>-<short-name>, the kind from the item's type; factory.json
+# «Project values: Task branch pattern»: <kind>/<id>-<short-name>, the kind from the item's type; factory.json
 # branches.kinds renames a kind. A design session works on docs/<id>-<short-name>.
 BRANCH_KINDS = {"Task": "task", "Bug": "bug", "User Story": "story", "Enhancement": "enhancement"}
 SPRINT_NUMBER = re.compile(r"(\d+)\s*$")

@@ -44,7 +44,7 @@ its value.
 | the permission catalogue | `backend/Modules/Identity/Project.Identity.Contracts/Security/PermissionCodes.cs` |
 | a page's route, permission and port scope (`SEC_PAGES`) | `backend/Project.Logic/Seeding/PageCatalog.cs` — find the page whose screen calls the endpoint |
 | the error catalogue (code, status, Arabic message) | `backend/BuildingBlocks/Project.Logic.Common/Errors/` (`Errors.<Area>.cs`) |
-| the response envelope and its test | «API responses» in `CLAUDE.md`; `tests/Project.Tests/ApiContractTests.cs` |
+| the response envelope and its test | «API responses» in `.claude/rules/code-rules.md`; `tests/Project.Tests/ApiContractTests.cs` |
 | how the API describes itself (static) | `backend/Host/Project.Api/Infrastructure/OpenApiDocumentation.cs`, the host's gate that maps it in `backend/Host/Project.Api/Program.cs` (search `MapOpenApi`), and the wire tests of the envelope and the statuses — `tests/Project.Tests/ApiContractTests.cs` and the controller's own tests (an action called directly proves the action, not the HTTP answer through the pipeline); the live description at `/openapi/v1.json` is read only from a server already running on this PC — a document never starts one, and «Workers» says who may run a live check |
 | the Postman collections of the outside systems | `tools/postman/` |
 
@@ -53,11 +53,11 @@ its value.
 | Fact | Where |
 |---|---|
 | settings: keys, levels, ranges, requirements | `backend/Modules/Configuration/Project.Configuration.Contracts/Settings/SettingKeys.cs` and the same folder |
-| cache lifetimes | `backend/Modules/Cache/Project.Cache.Contracts/CacheLifetimes.cs`; «Caching» in `CLAUDE.md` |
+| cache lifetimes | `backend/Modules/Cache/Project.Cache.Contracts/CacheLifetimes.cs`; «Caching» in `.claude/rules/code-rules.md` |
 | background jobs, their schedule and contract | `backend/Modules/BackgroundJobs/Project.BackgroundJobs.Infrastructure/JobSchedule.cs` (every recurring job — a job's entry point), `backend/Modules/BackgroundJobs/Project.BackgroundJobs.Infrastructure/`, `backend/Modules/BackgroundJobs/Project.BackgroundJobs.Contracts/` |
 | the workflow engine and its tables | `backend/Modules/Workflow/Project.Workflow/`, `backend/Modules/Workflow/Project.Workflow.Contracts/`; `docs/ARCHITECTURE.md` «The workflow platform» |
 | concurrency and idempotency policy | `.factory/rules-details/runtime.md` |
-| the numbers (targets and their status) | «The numbers» in `CLAUDE.md` |
+| the numbers (targets and their status) | Project values: Performance targets; «Performance» in `.claude/rules/code-rules.md` |
 | the end-to-end journeys used as tests | `docs/TestScenarios.md` |
 
 ## Outside systems (HLD §4, §9)
@@ -76,7 +76,7 @@ its value.
 |---|---|
 | the environments and the build | `docs/DEPLOYMENT.md`, `deploy/publish.ps1` |
 | the Kubernetes objects and the containers | `deploy/kubernetes/`, `deploy/container/` |
-| what stays in a configuration file and what is a setting row | «Built once, configured per environment» in `CLAUDE.md` (read the key names only — never print a value) |
+| what stays in a configuration file and what is a setting row | «Built once, configured per environment» in `.claude/rules/code-rules.md` (read the key names only — never print a value) |
 
 ## Client (LLD «UI design»)
 
