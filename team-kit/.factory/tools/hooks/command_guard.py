@@ -198,7 +198,7 @@ def check_token(call, rules):
     if state == "refused":
         tool = call.get("tool_name") or ""
         if tool in SHELLS and read_only_line(str((call.get("tool_input") or {}).get("command") or ""), rules["commands"]): return
-        deny(f"رفض Azure token هذا الجهاز، فلا عمل غير القراءة حتى يُصلَح. {reason} الحل: صلاحية «Work Items: Read & write» في token المطوّر: "
+        deny(f"رفض Azure token هذا الجهاز، فلا عمل غير القراءة حتى يُصلَح. {reason} الحل: صلاحية «{probe.SCOPE}» في token المطوّر: "
              f".factory/docs/dev-cycle.md، فقرة «Your token». ثم اسأل من جديد: python .factory/tools/hooks/token_probe.py. الممنوع الآن: {tool}.")
     if state == "silent" and warn_now(probe, call.get("session_id")):
         warning = f"تعذّر فحص token هذا الجهاز في Azure، والعمل مستمر: {reason} إن رفض Azure كتابة فسيتوقف kit عندها."

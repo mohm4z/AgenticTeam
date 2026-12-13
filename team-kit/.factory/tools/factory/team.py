@@ -16,7 +16,7 @@ import re
 import subprocess
 
 from . import boards as B
-from . import launcher, register, selection
+from . import launcher, register, scopes, selection
 
 REGISTRY_TITLE = "Team PCs"
 REGISTRY_TAG = "factory-pcs"
@@ -25,7 +25,6 @@ REGISTRY_HEAD = ("One line per person and PC that passed factory doctor with no 
 OLD_HEAD = ("One line per person and PC that passed factory doctor with no FAIL: <pc> — <name> — ready — <date>, "
             "kit <commit>. Written by factory doctor, read by factory team; never edited by hand.")
 LINE = re.compile(r"^(?P<name>\S.*?) — (?P<pc>[^—]+?) — ready — (?P<date>\d{4}-\d{2}-\d{2}), kit (?P<kit>\S+)$")
-SCOPES = "«Work Items: Read» (the sprint's capacities) or «Project and Team: Read» (the team's members)"
 
 
 class Unread(Exception):
@@ -78,12 +77,18 @@ def whoami(call, project=None):
     s, me = call("GET", "connectionData", org_level=True, version="7.1-preview")
     user = (me or {}).get("authenticatedUser") or {}
     if s != 200 or not user.get("id"):
-        raise Unread("connectionData: HTTP %s" % s)
+        raise Unread("connectionData: HTTP %s%s" % (s, _refused(s, "connectionData")))
     given = (user.get("customDisplayName"), user.get("providerDisplayName"))
     mail = ((user.get("properties") or {}).get("Account") or {}).get("$value") or next((v for v in given if _is_mail(v)), "")
     name = _a_name(*given) or _name_elsewhere(call, user["id"], project) or next((v for v in given if v), None) or mail \
         or user["id"]
     return {"id": user["id"], "name": name, "mail": mail}
+
+
+def _refused(status, path):
+    """For a 401/403, what the token lacks and the fix, naming the scope this call needs (scopes.refusal); else ""."""
+    said = scopes.refusal(status, path)
+    return " — " + said if said else ""
 
 
 def _member(m):
@@ -105,25 +110,25 @@ def read_roster(call, project, team=None):
                      "members": [_member(r.get("teamMember") or {}) for r in rows if r.get("teamMember")]}
             if found["members"]:
                 return found
-        tried.append("the sprint's capacities: HTTP %s" % s)
+        tried.append("the sprint's capacities: HTTP %s%s" % (s, _refused(s, "work/teamsettings/iterations")))
     else:
-        tried.append("no current sprint (HTTP %s)" % s)
+        tried.append("no current sprint (HTTP %s)%s" % (s, _refused(s, "work/teamsettings/iterations")))
     ref = team
     if ref is None:
         s, info = call("GET", "projects/%s" % project, org_level=True)
         ref = ((info or {}).get("defaultTeam") or {}).get("id") if s == 200 else None
         project = (info or {}).get("id") or project if s == 200 else project
         if not ref:
-            tried.append("the project's default team: HTTP %s" % s)
+            tried.append("the project's default team: HTTP %s%s" % (s, _refused(s, "projects")))
     if ref:
         s, body = call("GET", "projects/%s/teams/%s/members" % (project, ref), org_level=True)
         if s == 200:
             return {"team": team, "source": "members",
                     "members": [_member(m.get("identity") or {}) for m in (body or {}).get("value") or []]}
-        tried.append("the team's members: HTTP %s" % s)
+        tried.append("the team's members: HTTP %s%s" % (s, _refused(s, "projects")))
     if found is not None:
         return found
-    raise Unread("%s; the token needs %s" % ("; ".join(tried), SCOPES))
+    raise Unread("; ".join(tried))
 
 
 def on_roster(me, roster):

@@ -42,9 +42,16 @@ Run it with a long timeout (600000 ms): an install can take minutes, and the scr
      the line names; several: `-Install a,b`).
 3. **What only the developer can do.** For each one still `✗`, say exactly what to click or type, wait for their «done», then
    you run `-Check` again and confirm that line turned `✓` before the next:
-   - **The token.** The script opens the token file in Notepad. In Azure DevOps: the user icon (top right) → Personal access
-     tokens → New Token → this organisation, scopes **Work Items: Read & write** and **Code: Read & write** (the lead also
-     needs those `.factory/docs/dev-cycle.md` §1 names) → Create → copy. In Notepad: paste it after `AZDO_PAT=`, save, close.
+   - **The token.** The script opens the token file in Notepad and prints the scopes to tick. In Azure DevOps: the user icon
+     (top right) → Personal access tokens → New Token → this organisation → Scopes: Custom defined (Show all scopes) → tick
+     each scope of the one list (`factory scopes --list`), one per line as you read them out:
+     Token scopes, developer: **Code: Read & write** · **Work Items: Read & write** · **Project and Team: Read** · **Identity: Read**.
+     The lead ticks the lead's list instead (`.factory/docs/dev-cycle.md` §1). Then Create → copy; in Notepad paste it after
+     `AZDO_PAT=`, save, close.
+   - **The token's scopes.** Right after, the script probes each scope live: one line per scope, `✓`, or `✗` with its name
+     and the fix. For each `✗`, tell the developer exactly: «Edit the token in Azure, tick <scope>, Save; the token itself
+     does not change»; on their «done» you run `-Check` again (or `factory scopes`): the token is never asked for again.
+     The PC is not ready while a scope is `✗`. A line that says UNVERIFIED is read out as such, never as a tick.
    - **The blocked words** are information only, never a step: `✓ blocked words: from the project (N)`, or
      `- waiting for the lead's project setup` while the project has none yet (say so once; nothing to do on this PC).
      A `✗` line here is an old local copy from before the list was the project's, holding words the project's list lacks:

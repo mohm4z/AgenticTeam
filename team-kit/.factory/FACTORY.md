@@ -50,6 +50,16 @@ merge types) and the process of step 7. Branch security is read and reported, ne
 the repository, fill a row, add a member) stays a ✗ line with the exact step, and the next run checks it again. A second
 run changes nothing that is right. The steps below are the same work by hand.
 
+**The lead's token.** Its scopes are the lead's list of the one list (`.factory/tools/dev-pc/dev-pc.manifest.json`
+«tokenScopes», read by `factory scopes`, `factory init` and `factory doctor`), ticked when the token is made (User settings →
+Personal access tokens → New Token → Custom defined):
+
+Token scopes, lead: **Code: Read, write, & manage** · **Work Items: Read & write** · **Project and Team: Read** · **Identity: Read** · **Process: Read, write, & manage** · **Security: Read & manage**
+
+`factory init`'s token step probes each live, one line each: ✓, or ✗ with its name and the fix «Edit the token in Azure,
+tick <scope>, Save; the token itself does not change»; init is not done while one is ✗. `factory scopes --role lead` is
+the same probe alone.
+
 **The team.** The roster is the Azure team's members: the team `factory.json` names (`"team"`), else the project's default
 team. It is read through the current sprint's capacities (the Work Items scope answers them), else the team's members API;
 `factory init`'s team step and `factory team` read it the same way. The PC registry is one Task, «Team PCs», tagged
@@ -114,8 +124,8 @@ Custom.FactoryClaimPC; `tools/factory/claims.py` says how it is matched and how 
    the Azure team whose members are the roster (default: the project's default team). The reader refuses an unknown top-level key (a key starting with
    `_` is a comment) and `__proto__` anywhere.
 7. **The tracker's fields.** The project must use an inherited process: a system one cannot take a field, so first make an
-   inherited child of it and move the project to it (Organization settings → Process). With a token that also has
-   **Process: Read, write, & manage** (`.factory/docs/dev-cycle.md` §1 «Your token»), run `factory setup`: a dry run that only reads and
+   inherited child of it and move the project to it (Organization settings → Process). With the lead's token
+   («The lead's token» above), run `factory setup`: a dry run that only reads and
    lists what it would do. Then `factory setup --apply` creates the kit's `Custom.Factory*` fields, adds them to Task, Bug,
    User Story and Enhancement, and creates Enhancement on the Requirements backlog when the process lacks it. A second run
    keeps everything; a refusal shows Azure's own message.

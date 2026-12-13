@@ -84,9 +84,13 @@ git clone https://dev.azure.com/<org>/<project>/_git/orders E:\Shop
 The factory lives inside the product's repository (`.factory/FACTORY.md`), so this one clone brings the rules, agents, skills, guards
 and the `factory` command. The first clone opens the browser once to sign you in (Git Credential Manager); later fetches and pushes use that sign-in.
 
-**Your token.** Create a personal access token in Azure DevOps (User settings → Personal access tokens) for the organisation, with
-two scopes: **Work Items** Read & write, **Code** Read & write. Save it in a file outside every
-repository, for example `%USERPROFILE%\.factory\factory.env`, written in Notepad (never typed on a command line):
+**Your token.** Create a personal access token in Azure DevOps (User settings → Personal access tokens → New Token) for the
+organisation; under Scopes choose Custom defined (Show all scopes) and tick each scope of the one list
+(`.factory/tools/dev-pc/dev-pc.manifest.json` «tokenScopes»; `factory scopes --list` prints it, `setup.ps1` shows it):
+
+Token scopes, developer: **Code: Read & write** · **Work Items: Read & write** · **Project and Team: Read** · **Identity: Read**
+
+Save it in a file outside every repository, for example `%USERPROFILE%\.factory\factory.env`, written in Notepad (never typed on a command line):
 
 ```
 AZDO_ORG=<org>
@@ -96,11 +100,20 @@ AZDO_PAT=<your token>
 
 The factory reads only this file, pins every call to that one project, and never prints the token.
 
-The lead's token adds a fourth scope, **Process** Read, write, & manage, for `factory setup` (`.factory/FACTORY.md`, «The tracker's
-fields»): it creates the kit's fields and types on the project's process, once per project. For `factory init` and
-`factory sprint-start` it also has **Code** Read, write, & manage (the branch policies, the sprint's branch) and **Project and
-Team** Read; to have `factory init` read branch security, **Security** Read & manage and **Identity** Read. A developer's
-token never needs these.
+Right after the token is saved, `setup.ps1` probes each scope live through `factory scopes` (the token stays in its file),
+one line each: ✓, or ✗ with its name and the fix «Edit the token in Azure, tick <scope>, Save; the token itself does not
+change». Setup is not done while a line is ✗; after the fix it probes again without asking for the token. A write is
+proved by a request Azure cannot carry out (a work item validated, never saved; a pull request with no branches); what no
+such request proves says UNVERIFIED in its own line. `factory doctor` probes the same list, and any command Azure refuses
+with 401 or 403 names the scope that call needs.
+
+The lead's token ticks the lead's list instead (`factory scopes --role lead`; `factory init` probes it as its token step):
+
+Token scopes, lead: **Code: Read, write, & manage** · **Work Items: Read & write** · **Project and Team: Read** · **Identity: Read** · **Process: Read, write, & manage** · **Security: Read & manage**
+
+Process is for `factory setup` (`.factory/FACTORY.md`, «The tracker's fields»: the kit's fields and types on the project's
+process, once per project); Code's manage level for the branch policies and the sprint's branch (`factory init`,
+`factory sprint-start`); Security for `factory init`'s reading of branch security. A developer's token never needs these.
 
 **Environment.** Set two user variables once, then open a new terminal (`FACTORY_PCS` and `FACTORY_PC` are optional
 overrides nobody is asked for):

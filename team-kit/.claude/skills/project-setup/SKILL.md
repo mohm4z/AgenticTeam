@@ -32,9 +32,12 @@ chat.
      secret files' names, never their content). A path rule marked «!» matches no file yet: explain it is fine until the first
      such file lands, and change its glob when the lead names the folder.
    - **factory.json.** Propose its values from the repository (the solution, the client, the branches), ask, then write it.
-   - **The token's scopes.** Say exactly where and what to tick: Azure DevOps → the user icon → Personal access tokens → the
-     token → Edit → **Work Items: Read & write**, **Code: Read & write**, **Process: Read, write, & manage** (the lead's alone) →
-     Save. Then run `factory init` again.
+   - **The token's scopes.** `factory init`'s token step probes each scope of the lead's list live, one line each. Before the
+     token is made, read the list out (`factory scopes --role lead --list`):
+     Token scopes, lead: **Code: Read, write, & manage** · **Work Items: Read & write** · **Project and Team: Read** · **Identity: Read** · **Process: Read, write, & manage** · **Security: Read & manage**.
+     For each `✗`, say exactly: Azure DevOps → the user icon → Personal access tokens → the token → Edit → tick <scope> →
+     Save; the token itself does not change. Then run `factory init` again (or `factory scopes --role lead`); a line that
+     says UNVERIFIED is read out as such.
    - **Repository and main branch.** Only the lead creates them in Azure Repos: give the page and the names to type.
    - **Branch policies and the process.** Show the planned change the dry run printed, ask «apply it?» (yes recommended), and
      on a yes you run `factory init --apply`, then the dry run again to confirm.

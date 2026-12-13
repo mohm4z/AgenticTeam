@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 import _util  # noqa: F401  (puts the factory's lib on the path)
-from factory import doctor, gatekeeper, project_init as PI
+from factory import doctor, gatekeeper, project_init as PI, scopes
 
 REPO_ID, PROJECT_ID, LEAD = "rid", "pid", "lead-id"
 MAIN_SHA = "a" * 40
@@ -31,11 +31,24 @@ class FakeAzure:
         self.writes = []
 
     def __call__(self, method, path, body=None, org_level=False, version=None, content_type=None, host=None, **kw):
-        if method != "GET":
+        # the token step's probe (scopes.py): a query, and two writes Azure cannot carry out; none changes anything
+        probe = method == "POST" and (path == "wit/wiql" or "validateOnly=true" in path or
+                                      (path.endswith("/pullrequests") and body == {}))
+        if method != "GET" and not probe:
             self.writes.append((method, path, body))
         for r in self.refuse:
             if path.startswith(r):
                 return 403, {"message": "TF401027: refused"}
+        if path == "wit/wiql":
+            return 200, {"workItems": []}
+        if "validateOnly=true" in path:
+            return 200, {"id": -1}
+        if probe:
+            return 400, {"message": "the pull request names no branches"}
+        if path.startswith("projects/p/teams"):
+            return 200, {"value": [{"id": "tid"}]}
+        if path.startswith("accesscontrollists/") and "token=repoV2&" in path:
+            return 200, {"value": []}
         if path == "projects/p":
             return 200, {"id": PROJECT_ID, "name": "p", "defaultTeam": {"id": "tid", "name": "p Team"}}
         if path == "projects/%s/teams/tid/members" % PROJECT_ID:
@@ -342,9 +355,24 @@ class Init(unittest.TestCase):
     def test_a_refused_token_names_the_scope_and_skips_azure(self):
         az = FakeAzure(refuse=("git/repositories",))
         code, lines = self.run_init(az)
-        line = self.item(lines, "token")
-        self.assertIn("Code", line)
+        self.assertEqual(code, 1)
+        code_scope = scopes.needed("Code", "lead")
+        line = self.item(lines, code_scope)
+        self.assertIn("✗", line)
+        self.assertIn("tick «%s»" % code_scope, line)
+        self.assertIn("not read: the token step above", self.item(lines, "repository"))
         self.assertNotIn("AZDO_PAT", "\n".join(lines))
+
+    def test_the_token_step_shows_one_line_per_scope_of_the_leads_list(self):
+        # item 30: the lead's token, probed live, one row per scope; all present → each ✓
+        code, lines = self.run_init(FakeAzure())
+        self.assertIn("✓", self.item(lines, "token"))
+        for name in scopes.names("lead"):
+            self.assertIn("✓", self.item(lines, name))
+        code, lines = self.run_init(FakeAzure(refuse=("work/processes",)))
+        line = self.item(lines, scopes.needed("Process", "lead"))
+        self.assertIn("✗", line)
+        self.assertIn("the token itself does not change", line)
 
     def test_no_current_sprint_names_the_command(self):
         code, lines = self.run_init(FakeAzure(), apply=True)

@@ -23,7 +23,7 @@ import os
 import re
 
 from . import boards as B
-from . import cycle, identity, launcher
+from . import cycle, identity, launcher, scopes
 from . import project_init as PI
 
 STARTABLE = ("New", "Ready", "To Do")
@@ -58,7 +58,7 @@ def whoami(call):
     try:
         return team.whoami(call)
     except team.Unread as e:
-        raise Refused("who is signed in could not be read (%s): the token is refused" % e)
+        raise Refused("who is signed in could not be read (%s)" % e)
 
 
 def _names(text, me):
@@ -109,14 +109,20 @@ class _Sprint:
         return getattr(self.boards, name)
 
 
+def _refused(status, path):
+    """For a 401/403, what the token lacks: the scope this call needs from the one list, and the fix; else ""."""
+    said = scopes.refusal(status, path)
+    return ": " + said if said else ""
+
+
 def _wiql(call, types, where=""):
     q = ("SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.WorkItemType] IN (%s) "
          "AND [System.State] IN (%s)%s ORDER BY [Microsoft.VSTS.Common.Priority], [System.Id]"
          % (", ".join("'%s'" % t for t in types), ", ".join("'%s'" % s for s in OPEN), where))
     s, b = call("POST", "wit/wiql", body={"query": q}, timeout=B.READ_TIMEOUT)
     if s != 200:
-        raise Refused("the work items could not be read (HTTP %s %s): the token needs «Work Items: Read»"
-                      % (s, str((b or {}).get("message", ""))[:120]))
+        raise Refused("the work items could not be read (HTTP %s %s)%s"
+                      % (s, str((b or {}).get("message", ""))[:120], _refused(s, "wit/wiql")))
     return [w["id"] for w in (b or {}).get("workItems") or []]
 
 
@@ -133,7 +139,7 @@ def _active_prs(call, creator=None):
         path += "&searchCriteria.creatorId=" + creator
     s, b = call("GET", path)
     if s != 200:
-        raise Refused("the pull requests could not be read (HTTP %s): the token needs «Code: Read»" % s)
+        raise Refused("the pull requests could not be read (HTTP %s)%s" % (s, _refused(s, "git/pullrequests")))
     return (b or {}).get("value") or []
 
 

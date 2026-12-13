@@ -12,7 +12,7 @@ import subprocess
 import time
 import urllib.parse
 
-from . import doctor, gatekeeper, register, selection
+from . import doctor, gatekeeper, register, scopes, selection
 from . import team as T
 
 OK_MARK, LEFT_MARK, NOTE_MARK, SKIP_MARK = "✓", "✗", "!", "-"
@@ -34,7 +34,7 @@ MERGE_TYPES = {"squash": "allowSquash", "noFastForward": "allowNoFastForward", "
 INTEGRATION_MERGE = ("squash", "noFastForward")
 MAIN_MERGE = ("noFastForward",)
 
-GIT_NAMESPACE = "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87"   # Azure's «Git Repositories» security namespace
+GIT_NAMESPACE = scopes.GIT_NAMESPACE
 FORCE_PUSH, BYPASS_PUSH, BYPASS_PR = 8, 128, 32768
 GUARDED = ((FORCE_PUSH, "Force push"), (BYPASS_PUSH, "Bypass policies when pushing"),
            (BYPASS_PR, "Bypass policies when completing pull requests"))
@@ -295,7 +295,7 @@ def integration_scope(pattern):
 def _ref_sha(call, rid, branch):
     s, b = call("GET", "git/repositories/%s/refs?filter=heads/%s" % (rid, branch))
     if s != 200:
-        raise Refused(register._refusal("the branches could not be read", s, b, "Code: Read"))
+        raise Refused(register._refusal("the branches could not be read", s, b, "Code"))
     return next((r["objectId"] for r in (b or {}).get("value") or [] if r.get("name") == "refs/heads/" + branch), None)
 
 
@@ -361,11 +361,11 @@ def _short(ref, match):
 def step_policies(call, rid, targets, pattern, apply):
     s, me = call("GET", "connectionData", org_level=True, version="7.1-preview")
     if s != 200:
-        return LEFT_MARK, register._refusal("who is signed in could not be read", s, me, "the token is refused")
+        return LEFT_MARK, register._refusal("who is signed in could not be read", s, me, None)
     lead = me["authenticatedUser"]["id"]
     s, configs = call("GET", "policy/configurations")
     if s != 200:
-        return LEFT_MARK, register._refusal("the policies could not be read", s, configs, "Code: Read")
+        return LEFT_MARK, register._refusal("the policies could not be read", s, configs, "Code")
     plan = plan_policies((configs or {}).get("value") or [], rid, wanted_policies(targets, pattern, lead))
     counts = collections.Counter(p[0] for p in plan)
     notes = []
@@ -379,7 +379,7 @@ def step_policies(call, rid, targets, pattern, apply):
                 continue
             if st not in (200, 201):
                 return LEFT_MARK, register._refusal("%s on %s could not be set" % (name, _short(ref, match)), st, b,
-                                                    "Code: Read, write, & manage")
+                                                    "Code")
         s, configs = call("GET", "policy/configurations")
         status, found, _ = doctor.branch_policy_verdict((configs or {}).get("value") or [], rid, targets)
         if status != doctor.OK:
@@ -414,8 +414,8 @@ def step_security(call, project_id, rid, branches):
         for token in ("repoV2/%s" % project_id, "repoV2/%s/%s" % (project_id, rid), branch_token(project_id, rid, branch)):
             s, b = call("GET", "accesscontrollists/%s?token=%s&includeExtendedInfo=true" % (GIT_NAMESPACE, token), org_level=True)
             if s != 200:
-                return NOTE_MARK, ("not read (%s): the token lacks «Security: Read & manage». Check by hand: Repos → Branches → "
-                                   "the branch's «…» → Branch security: no one may Bypass policies or Force push" % s)
+                return NOTE_MARK, ("not read (%s): %s. Check by hand: Repos → Branches → the branch's «…» → Branch security: "
+                                   "no one may Bypass policies or Force push" % (s, scopes.lacks(scopes.needed("Security", "lead"))))
             for acl in (b or {}).get("value") or []:
                 for d, ace in (acl.get("acesDictionary") or {}).items():
                     allow = ((ace.get("extendedInfo") or {}).get("effectiveAllow")) or ace.get("allow") or 0
@@ -434,22 +434,12 @@ def step_security(call, project_id, rid, branches):
     return NOTE_MARK, text + " — reported only: changing it is the lead's choice (Repos → Branches → «…» → Branch security)"
 
 
-PROBES = (("Project and Team: Read", "projects/{project}", True), ("Code: Read", "git/repositories", False),
-          ("Work Items: Read", "wit/workitemtypes", False), ("Process: Read", "work/processes", True))
-SCOPES_NEEDED = ("Work Items: Read & write (the iteration), Code: Read, write, & manage (the policies, the sprint branch), "
-                 "Process: Read, write, & manage (the fields), Project and Team: Read; to read branch security, also "
-                 "Security: Read & manage and Identity: Read")
-
-
 def step_token(call, project):
-    refused = []
-    for scope, path, org in PROBES:
-        s, _ = call("GET", path.format(project=urllib.parse.quote(project, safe="")), org_level=org)
-        if s != 200:
-            refused.append("%s (HTTP %s)" % (scope, s))
-    if refused:
-        return LEFT_MARK, "refused: %s. The lead's token needs %s" % (", ".join(refused), SCOPES_NEEDED), refused
-    return OK_MARK, "reads answered; the writes need %s" % SCOPES_NEEDED, []
+    """The lead's token: the token itself, then one row per scope of the lead's list (tools/dev-pc/dev-pc.manifest.json
+    «tokenScopes», probed by scopes.probe). (mark, text, [(mark, scope, text)], [scopes not ✓])."""
+    result = scopes.probe(call, project, "lead")
+    rows = [(r["mark"], r["scope"], r["text"]) for r in result["rows"]]
+    return result["token"]["mark"], result["token"]["text"], rows, [r["scope"] for r in result["rows"] if r["mark"] != OK_MARK]
 
 
 def _who(descriptor):
@@ -529,10 +519,12 @@ def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=pr
     except Exception:
         config, targets, pattern = {}, [], None
 
-    mark, text, refused = step_token(call, project)
+    mark, text, scope_rows, refused = step_token(call, project)
     show(mark, "token", text)
+    for row in scope_rows:
+        show(*row)
     s, info = call("GET", "projects/%s" % urllib.parse.quote(project, safe=""), org_level=True)
-    azure = s == 200 and not any(r.startswith("Code") for r in refused)
+    azure = s == 200 and mark == OK_MARK and not any(scopes.area(r) == "Code" for r in refused)
     rid = None
     if not azure:
         for name in STEP_NAMES[STEP_NAMES.index("repository"):STEP_NAMES.index("branch security") + 1]:
@@ -664,7 +656,7 @@ def sprint_start(call, root, number, start=None, finish=None, length=None, apply
     branch = pattern.replace("{sprint}", str(number))
     s, tree = call("GET", "wit/classificationnodes/Iterations?$depth=10")
     if s != 200:
-        raise Refused(register._refusal("the iterations could not be read", s, tree, "Work Items: Read"))
+        raise Refused(register._refusal("the iterations could not be read", s, tree, "Work Items"))
     nodes = _nodes(tree)
     existing = next((n for n in nodes if n["name"] == name), None)
 
@@ -703,7 +695,7 @@ def sprint_start(call, root, number, start=None, finish=None, length=None, apply
     repo = _origin_repo(root)
     s, r = call("GET", "git/repositories/%s" % urllib.parse.quote(repo or "", safe=""))
     if s != 200:
-        raise Refused(register._refusal("the repository %r could not be read" % repo, s, r, "Code: Read"))
+        raise Refused(register._refusal("the repository %r could not be read" % repo, s, r, "Code"))
     rid = r["id"]
     base_sha = _ref_sha(call, rid, base)
     if not base_sha:
@@ -732,17 +724,17 @@ def sprint_start(call, root, number, start=None, finish=None, length=None, apply
         s, b = call("POST", "wit/classificationnodes/Iterations", body={"name": name, "attributes": {
             "startDate": start.isoformat() + "T00:00:00Z", "finishDate": finish.isoformat() + "T00:00:00Z"}})
         if s not in (200, 201):
-            raise Refused(register._refusal("%s could not be created" % name, s, b, "Work Items: Read & write"))
+            raise Refused(register._refusal("%s could not be created" % name, s, b, "Work Items"))
         node_id = b["identifier"]
     if todo["team"]:
         s, b = call("POST", "work/teamsettings/iterations", body={"id": node_id})
         if s not in (200, 201):
-            raise Refused(register._refusal("%s could not be selected for the team" % name, s, b, "Work Items: Read & write"))
+            raise Refused(register._refusal("%s could not be selected for the team" % name, s, b, "Work Items"))
     if todo["branch"]:
         s, b = call("POST", "git/repositories/%s/refs" % rid, content_type="application/json",
                     body=[{"name": "refs/heads/" + branch, "oldObjectId": ZERO, "newObjectId": base_sha}])
         if s not in (200, 201) or not all(u.get("success") for u in (b or {}).get("value") or [{}]):
-            raise Refused(register._refusal("%s could not be cut" % branch, s, b, "Code: Read & write"))
+            raise Refused(register._refusal("%s could not be cut" % branch, s, b, "Code"))
     os.makedirs(os.path.dirname(memory), exist_ok=True)
     with open(memory, "w", encoding="utf-8") as f:
         json.dump({"length_days": length}, f)

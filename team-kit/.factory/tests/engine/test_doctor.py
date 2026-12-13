@@ -116,16 +116,18 @@ class DoctorTests(unittest.TestCase):
         def boom(*a, **k):
             raise RuntimeError("no processes here")
         with mock.patch.object(doctor, "check_hooks", lambda run=None: (doctor.OK, "stub", None)), \
-                mock.patch.object(doctor, "check_azure", lambda call=None: (doctor.FAIL, "stub", "fix")),                 mock.patch.object(doctor, "check_branch_policies", lambda: (doctor.WARN, "stub", "fix")), \
+                mock.patch.object(doctor, "check_azure", lambda call=None: (doctor.FAIL, "stub", "fix")), \
+                mock.patch.object(doctor, "check_scopes", lambda: (doctor.FAIL, "stub", "fix")),                 mock.patch.object(doctor, "check_branch_policies", lambda: (doctor.WARN, "stub", "fix")), \
                 mock.patch.object(doctor, "check_team", lambda others_failed: (doctor.WARN, "stub", "fix")):
             rows = doctor.run_all(run=boom)
-        self.assertEqual(len(rows), 18)
+        self.assertEqual(len(rows), 19)
         self.assertTrue(all(r["status"] in (doctor.OK, doctor.WARN, doctor.FAIL) for r in rows))
         json.dumps(rows)
         with mock.patch.object(doctor, "check_hooks", lambda run=None: (doctor.OK, "stub", None)):
             offline = doctor.run_all(run=boom, offline=True)
         self.assertNotIn("azure", [r["check"] for r in offline])
         self.assertNotIn("branch policies", [r["check"] for r in offline])
+        self.assertNotIn("token scopes", [r["check"] for r in offline])
         self.assertNotIn("team", [r["check"] for r in offline])
 
 
