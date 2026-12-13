@@ -289,6 +289,33 @@ class TheProjectsBlockedWords(unittest.TestCase):
                 self.assertEqual(bool(result.failures), bad, lines)
 
 
+class TempCleanup(unittest.TestCase):
+    """Item 29a: a test's temp folder still held for a moment on a loaded PC never fails the test."""
+
+    def test_a_held_folder_is_retried_then_left(self):
+        d = tempfile.mkdtemp(prefix="factory-held-")
+        calls = []
+
+        def held(path, **kw):
+            calls.append(path)
+            if len(calls) < 3:
+                raise OSError(145, "The directory is not empty")
+            os.rmdir(path)
+
+        with mock.patch.object(_util.shutil, "rmtree", held), mock.patch.object(_util.time, "sleep"):
+            _util._remove(d, {})
+        self.assertEqual((len(calls), os.path.exists(d)), (3, False))
+        d = tempfile.mkdtemp(prefix="factory-held-")
+        self.addCleanup(shutil.rmtree, d, True)
+
+        def never(path, ignore_errors=False, **kw):
+            if not ignore_errors:
+                raise OSError(145, "The directory is not empty")
+
+        with mock.patch.object(_util.shutil, "rmtree", never), mock.patch.object(_util.time, "sleep"):
+            _util._remove(d, {})                                     # no error: the folder is left for the temp cleanup
+
+
 class SetupScript(unittest.TestCase):
     """setup.ps1 needs no Python: it reads the manifest itself, installs what is missing with winget, and sets the PC's
     variables without setx."""
@@ -550,20 +577,20 @@ class SetupInAClone(unittest.TestCase):
         os.makedirs(os.path.join(top, "anywhere", ".secrets"))
         with open(os.path.join(top, "anywhere", ".secrets", "pilot.env"), "w", encoding="utf-8") as f:
             f.write("AZDO_ORG=o\n")
-        out = self.check(script, PATH=npm + os.pathsep + os.environ["PATH"])
-        self.assertIn("✓", self.line(out, "dotnet"))
+        out = self.check(script, PATH=npm + os.pathsep + os.environ["PATH"])   # item 29a: each check below shows the run
+        self.assertIn("✓", self.line(out, "dotnet"), out[-3000:])
         claude = self.line(out, "claude")
-        self.assertIn("✗", claude)
-        self.assertIn("npm uninstall -g @anthropic-ai/claude-code", claude)
-        self.assertNotIn("not signed in", claude)
+        self.assertIn("✗", claude, out[-3000:])
+        self.assertIn("npm uninstall -g @anthropic-ai/claude-code", claude, out[-3000:])
+        self.assertNotIn("not signed in", claude, out[-3000:])
         token = self.line(out, "token file")                       # the file doctor finds without FACTORY_ENV
-        self.assertIn("✓", token)
-        self.assertIn("pilot.env", token)
+        self.assertIn("✓", token, out[-3000:])
+        self.assertIn("pilot.env", token, out[-3000:])
         pc = self.line(out, "pc name")
-        self.assertIn("✓", pc)
-        self.assertIn("this PC: %s; you: " % os.environ.get("COMPUTERNAME", ""), pc)
-        self.assertIn("✓", self.line(out, "work folder"))
-        self.assertIn(os.path.join(top, "anywhere", "repo-work"), self.line(out, "work folder"))
+        self.assertIn("✓", pc, out[-3000:])
+        self.assertIn("this PC: %s; you: " % os.environ.get("COMPUTERNAME", ""), pc, out[-3000:])
+        self.assertIn("✓", self.line(out, "work folder"), out[-3000:])
+        self.assertIn(os.path.join(top, "anywhere", "repo-work"), self.line(out, "work folder"), out[-3000:])
 
     def test_a_missing_pin_names_the_sdk_and_a_clone_anywhere_is_never_a_layout_failure(self):
         _, script = self.clone("99.0.100")

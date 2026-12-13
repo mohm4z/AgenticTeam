@@ -3,6 +3,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # the kit: <product>/.factory
 PROJECT = os.path.dirname(ROOT)   # the product's root, holding CLAUDE.md and .claude/
@@ -22,8 +23,23 @@ def tempdir(case, prefix="factory-"):
     """A temporary folder removed after the test, so repeated runs leave nothing behind."""
     d = tempfile.mkdtemp(prefix=prefix)
     kw = {"onexc": _force} if sys.version_info >= (3, 12) else {"onerror": _force}
-    case.addCleanup(lambda: os.path.exists(d) and shutil.rmtree(d, **kw))
+    case.addCleanup(_remove, d, kw)
     return d
+
+
+def _remove(d, kw, tries=6):
+    """Item 29a: on a loaded Windows PC a child process (git, PowerShell) may still hold a file for a moment after it
+    exits, and rmtree then fails with «directory is not empty». A cleanup is retried with a short wait, and a folder that
+    still will not go is left in the temp folder: removing it is housekeeping, never what a test proves."""
+    for i in range(tries):
+        if not os.path.exists(d):
+            return
+        try:
+            shutil.rmtree(d, **kw)
+            return
+        except OSError:
+            time.sleep(0.1 * (2 ** i))
+    shutil.rmtree(d, ignore_errors=True)
 
 
 def words_clone(case, words=None, commit=True, project_words=None, kit_code=False):
