@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import _util
 
@@ -247,13 +248,45 @@ class TheProjectsBlockedWords(unittest.TestCase):
 
     def test_git_never_ignores_the_list_and_the_example_stays_for_a_new_project(self):
         import fnmatch
-        for folder, _, files in os.walk(KIT):
-            if ".gitignore" in files:
-                with open(os.path.join(folder, ".gitignore"), encoding="utf-8") as f:
-                    patterns = [l.strip().lstrip("/") for l in f if l.strip() and not l.lstrip().startswith(("#", "!"))]
-                with self.subTest(gitignore=os.path.relpath(os.path.join(folder, ".gitignore"), KIT)):
-                    self.assertFalse([p for p in patterns if fnmatch.fnmatch("blocked-words.txt", p.split("/")[-1])])
+        listed = os.path.join(_util.ROOT, "tools", "guards", "blocked-words.txt")
+        product = os.path.dirname(os.path.normpath(_util.ROOT))      # the product's own .gitignore files, never a parent's
+
+        def ignores(pattern, rel):
+            # git's reading: a pattern with no inner "/" matches a name at any depth; one with a "/" is anchored to its
+            # .gitignore's folder (.vscode/* is that folder's content, never a bare *); a leading **/ matches any depth
+            pattern = pattern.lstrip("/").rstrip("/") if "/" in pattern.strip("/") else pattern.strip("/")
+            if "/" not in pattern:
+                return any(fnmatch.fnmatch(part, pattern) for part in rel.split("/"))
+            return fnmatch.fnmatch(rel, pattern) or fnmatch.fnmatch(rel, pattern + "/*") or (pattern.startswith("**/") and (
+                fnmatch.fnmatch(rel, pattern[3:]) or any(fnmatch.fnmatch("/".join(rel.split("/")[i:]), pattern[3:])
+                                                         for i in range(len(rel.split("/"))))))
+
+        for folder, _, files in os.walk(product):
+            if ".gitignore" not in files or not os.path.normcase(listed).startswith(os.path.normcase(folder) + os.sep):
+                continue
+            rel = os.path.relpath(listed, folder).replace(os.sep, "/")
+            with open(os.path.join(folder, ".gitignore"), encoding="utf-8") as f:
+                patterns = [l.strip() for l in f if l.strip() and not l.lstrip().startswith(("#", "!"))]
+            with self.subTest(gitignore=os.path.relpath(os.path.join(folder, ".gitignore"), product)):
+                self.assertFalse([p for p in patterns if ignores(p, rel)])
         self.assertTrue(os.path.exists(os.path.join(_util.ROOT, "tools", "guards", "blocked-words.example.txt")))
+
+    def test_a_pattern_scoped_to_another_folder_is_not_a_bare_star(self):
+        # the TT port failed on backend/.gitignore's .vscode/* and **/[Pp]packages/*, read as * by the first version
+        product = tempfile.mkdtemp(prefix="factory-ignore-")
+        self.addCleanup(shutil.rmtree, product, True)
+        guards = os.path.join(product, ".factory", "tools", "guards")
+        os.makedirs(guards)
+        open(os.path.join(guards, "blocked-words.example.txt"), "w").close()
+        for name, lines, bad in (("scoped", ".vscode/*\n**/[Pp]ackages/*\n.axoCover/*\n", False),
+                                 ("by name", "blocked-words.txt\n", True), ("by glob", "*.txt\n", True),
+                                 ("by folder", "tools/guards/\n", True)):
+            with open(os.path.join(product, ".factory", ".gitignore"), "w", encoding="utf-8") as f:
+                f.write(lines)
+            with self.subTest(name), mock.patch.object(_util, "ROOT", os.path.join(product, ".factory")):
+                result = unittest.TestResult()
+                TheProjectsBlockedWords("test_git_never_ignores_the_list_and_the_example_stays_for_a_new_project").run(result)
+                self.assertEqual(bool(result.failures), bad, lines)
 
 
 class SetupScript(unittest.TestCase):
