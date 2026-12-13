@@ -1,17 +1,16 @@
-"""The trusted launcher: binds a session to a claimed item, and the person's push with its frozen publication record.
+"""The trusted launcher: binds a claimed item to its worktree, and the person's push with its frozen publication record.
 
 launch: reads the claim record and the item fresh from Boards, refuses unless this PC holds the claim at that generation,
-makes the item's worktree on its own branch, renders the hook settings (refusing settings that miss a hook or do not fail
-closed), writes the binding outside the worktree and starts the session with it. stop: ends every process of the session and
-marks it revoked. push: the person's command; it confirms the claim, refuses evidence made on another tree, freezes the
-publication record and pushes the branch.
+makes the item's worktree on its own branch and writes the binding outside the worktree. It starts no process: the task runs in
+the developer's own session (item 31), and the guard judges every write in the worktree by this binding. stop: marks the binding
+revoked, so nothing more is written in its worktree. push: the person's command; it confirms the claim, refuses evidence made on
+another tree, freezes the publication record and pushes the branch.
 """
 import hashlib
 import json
 import os
 import shutil
 import re
-import signal
 import subprocess
 import sys
 
@@ -76,12 +75,6 @@ def slug(title):
 
 
 RESERVED = {"con", "prn", "aux", "nul"} | {"com%d" % i for i in range(1, 10)} | {"lpt%d" % i for i in range(1, 10)}
-# The tools a writer session never needs: each one left out shrinks what the session loads (a lean list cut a worker's start
-# context by 47 %), and the publishing ones keep every deliverable a local file.
-DISALLOWED_TOOLS = ["PowerShell", "Artifact", "ArtifactComments", "ArtifactData", "Workflow", "ScheduleWakeup", "SearchPlugins",
-                    "SuggestPluginInstall", "SuggestSkills", "SendUserFile", "WebFetch", "WebSearch", "ListAgents", "SendMessage",
-                    "NotebookEdit", "EnterWorktree", "ExitWorktree", "CronCreate", "CronDelete", "CronList", "RemoteTrigger",
-                    "PushNotification"]
 
 
 def check_folder_name(name, what="name"):
@@ -232,13 +225,12 @@ def repo_name(repo):
 
 
 def launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=None, feature="F", identifiers=(), base_commit=None,
-           stage_models=None, dry_run=False, claude="claude", hooks_file=None, auto_allow=False, cls=None, reserve=True):
+           stage_models=None, cls=None, reserve=True):
+    """Prepares the claimed item's worktree and binding; starts nothing (item 31: the developer's own session does the work)."""
     from .policy import PROFILES
     if profile not in PROFILES or profile == "unbound":
         raise LaunchRefused("unknown profile %s" % profile)
     check_folder_name(pc, "PC name")
-    # A real launch checks the binary before it prepares anything, a named one too; a dry run only prepares.
-    binary = None if dry_run else find_claude(explicit=None if claude == "claude" else claude)[0]
     rec_path = os.path.join(pc_dir(pcs_root, pc), "claims", "%d.json" % int(item_id))
     if not os.path.exists(rec_path):
         raise LaunchRefused("this PC holds no claim record for item %s: run factory claim first" % item_id)
@@ -277,54 +269,29 @@ def launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=None, feature
         base_sha = gitutil.git(["merge-base", "HEAD", base_commit or base], wt)
     state = os.path.join(pc_dir(pcs_root, pc), "sessions", "%d-g%d" % (int(item_id), rec["generation"]))
     os.makedirs(state, exist_ok=True)
-    settings_path = os.path.join(state, "settings.json")
-    render_settings(settings_path, hooks_file)
     b = {"item": int(item_id), "generation": rec["generation"], "pc": pc, "claim": held, "profile": profile,
          "class": cls or PROFILES[profile]["cls"], "worktree": os.path.abspath(wt), "paths": item_paths, "state_dir": state,
          "boards": boards_spec, "feature": feature, "branch": branch, "base_sha": base_sha,
          "factory_release": RELEASE, "identifiers": list(identifiers), "stage_models": stage_models or {},
-         "auto_allow": bool(auto_allow), "run_id": "g%d" % rec["generation"],
+         "run_id": "g%d" % rec["generation"],
          "target": "refs/heads/" + base[len("origin/"):], "repo_name": repo_name(repo), "repo": os.path.abspath(repo),
          "spec": "specs/%s/tasks/%d/SPEC.md" % (feature, int(item_id)), "code_gate": profile == "coder",
          # the tag `small` (a label, a wording, a mechanical move): the argue, the hunt and the refute are skipped
          "small": "small" in [x.strip().lower() for x in str(item["fields"].get("System.Tags") or "").split(";")]}
     bpath = os.path.join(pc_dir(pcs_root, pc), "bindings", "%d.json" % int(item_id))
     BND.save(b, bpath)
-    cmd = [shutil.which(claude) or claude, "--settings", settings_path, "--disallowedTools", ",".join(DISALLOWED_TOOLS)]
-    env = {BND.ENV_VAR: bpath}
-    if dry_run:
-        return {"binding": bpath, "worktree": wt, "branch": branch, "command": cmd, "env": sorted(env)}
-    cmd[0] = binary
-    proc = subprocess.Popen(cmd, cwd=wt, env=dict(os.environ, **env))
-    with open(os.path.join(state, "pid"), "w") as f:
-        f.write(str(proc.pid))
-    return {"binding": bpath, "worktree": wt, "branch": branch, "pid": proc.pid}
+    return {"binding": bpath, "worktree": os.path.abspath(wt), "branch": branch, "base": base_sha}
 
 
 def stop(binding_path, reason="stopped by the launcher"):
-    """Ends every process of the session (the whole tree, so no detached child survives) and marks it revoked."""
+    """Marks the task's binding revoked: from then on the guard refuses every write in its worktree. Returns the reason recorded."""
     b = BND.load(binding_path)
     BND.revoke(b, reason)
-    pid_file = os.path.join(b["state_dir"], "pid")
-    killed = False
-    if os.path.exists(pid_file):
-        with open(pid_file) as f:
-            pid = int(f.read().strip() or 0)
-        if pid:
-            if os.name == "nt":
-                r = subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True)
-                killed = r.returncode == 0
-            else:
-                try:
-                    os.killpg(os.getpgid(pid), signal.SIGKILL)
-                    killed = True
-                except ProcessLookupError:
-                    pass
-    return killed
+    return BND.revoked(b)
 
 
 def watch_once(binding_path):
-    """One look: when the claim no longer holds, stop the session. Returns the reason, or None."""
+    """One look: when the claim no longer holds, revoke the binding. Returns the reason, or None."""
     b = BND.load(binding_path)
     if BND.revoked(b):
         return BND.revoked(b)

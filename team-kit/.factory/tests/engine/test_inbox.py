@@ -177,7 +177,7 @@ class DeveloperTests(Base):
         self.assertEqual([(e["kind"], e["id"]) for e in out["items"]], [("returned", back)])
         self.assertIn("The Lead", out["items"][0]["why"])
         self.assertIn("the total is wrong", out["items"][0]["why"])
-        self.assertEqual(out["items"][0]["next"], "factory open %d" % back)
+        self.assertEqual(out["items"][0]["next"], "factory resume %d" % back)
 
     def test_my_pr_into_the_sprint_with_review_comments_or_a_vote_is_listed(self):
         prs = [pr(262, votes=[(LEAD, -5)]), pr(263, source="refs/heads/task/3302-y"), pr(264, target="refs/heads/main"),
@@ -190,7 +190,7 @@ class DeveloperTests(Base):
         why = out["items"][0]["why"]
         self.assertIn("1 open review comment", why)
         self.assertIn("The Lead: waiting for the author", why)
-        self.assertEqual(out["items"][0]["next"], "factory open 3301")
+        self.assertEqual(out["items"][0]["next"], "factory resume 3301")
 
     def test_an_approved_pr_tells_the_developer_the_lead_merges_it(self):
         azure = FakeAzure(self.bpath, prs=[pr(270, votes=[(LEAD, 10)])], pr_items={270: [3301]})

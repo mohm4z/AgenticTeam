@@ -68,7 +68,7 @@ class PolicyTests(unittest.TestCase):
                           ("factory publish split.json", "person"), ("factory claim 7", "person"), ("pwsh -c x", "pwsh"),
                           ("factory open-pr 7 --pc dev1", "person"),
                           ("factory merge 41", "person"), ("factory finish 7 --pc dev1", "person"),
-                          ("factory start 7 --pc dev1 --repo .", "person"), ("factory open 7 --pc dev1", "person"), ("factory doctor", "person"), ("factory request mail.txt", "person")]:
+                          ("factory start 7 --pc dev1 --repo .", "person"), ("factory resume 7 --pc dev1", "person"), ("factory doctor", "person"), ("factory request mail.txt", "person")]:
             with self.subTest(cmd=cmd):
                 self.assertDenied(self.decide("Bash", {"command": cmd}), word)
 

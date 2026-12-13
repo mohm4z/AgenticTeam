@@ -198,6 +198,51 @@ class HookTests(unittest.TestCase):
         self.assertIn("evidence was made on tree t1", out["reason"])
         self.assertEqual(_util.run_hook("Stop", {"last_assistant_message": "UNVERIFIED: the e2e run"}, self.sb.env(FACTORY_SKIP_TREE="t2"))[1], None)
 
+    # 31b: the evidence is asked for only when the session ends a turn with code written and no question left open.
+    def git_worktree(self):
+        """The sandbox's worktree as a git checkout whose first commit is the task's base."""
+        import subprocess
+        git = lambda *a: subprocess.run(["git", "-C", self.sb.worktree, *a], check=True, capture_output=True, text=True).stdout.strip()
+        git("init", "-q"); git("config", "user.email", "t@t"); git("config", "user.name", "t")
+        os.makedirs(self.sb.path("src/Orders.Api/Cancel"))
+        with open(self.sb.path("src/Orders.Api/Cancel/Old.cs"), "w") as f:
+            f.write("class Old {}\n")
+        git("add", "src"); git("commit", "-qm", "base")
+        self.sb.binding["base_sha"] = git("rev-parse", "HEAD")
+        self.sb.write_binding()
+        _util.run_hook("PostToolUse", {"tool_name": "Bash", "tool_input": {"command": "ls"}}, self.sb.env())
+        return git
+
+    def test_31b_a_stop_that_asks_the_developer_a_question_asks_for_no_evidence(self):
+        git = self.git_worktree()
+        with open(self.sb.path("src/Orders.Api/Cancel/New.cs"), "w") as f:
+            f.write("class New {}\n")
+        for question in ("Which status code should a cancelled order return: 409 or 422?",
+                         "هل يرجع الإلغاء 409 أم 422؟", "Two options:\n1. 409\n2. 422\nWhich one?\n"):
+            with self.subTest(question=question[:20]):
+                self.assertIsNone(_util.run_hook("Stop", {"last_assistant_message": question}, self.sb.env(FACTORY_SKIP_TREE="t1"))[1])
+        _, out, _ = _util.run_hook("Stop", {"last_assistant_message": "The endpoint is done."}, self.sb.env(FACTORY_SKIP_TREE="t1"))
+        self.assertEqual(out["decision"], "block")
+
+    def test_31b_a_stop_before_the_coder_wrote_anything_asks_for_no_evidence(self):
+        git = self.git_worktree()
+        os.makedirs(self.sb.path("specs/F1/tasks/101"))
+        with open(self.sb.path("specs/F1/tasks/101/SPEC.md"), "w") as f:
+            f.write("# spec\n")
+        os.makedirs(self.sb.path(".verify"))
+        with open(self.sb.path(".verify/argue.log"), "w") as f:
+            f.write("x\n")
+        self.assertIsNone(_util.run_hook("Stop", {"last_assistant_message": "The spec is written and argued."}, self.sb.env(FACTORY_SKIP_TREE="t1"))[1])
+        git("add", "specs"); git("commit", "-qm", "spec")
+        self.assertIsNone(_util.run_hook("Stop", {"last_assistant_message": "Spec committed."}, self.sb.env(FACTORY_SKIP_TREE="t1"))[1])
+        with open(self.sb.path("src/Orders.Api/Cancel/Old.cs"), "a") as f:          # the coder's first write
+            f.write("// changed\n")
+        _, out, _ = _util.run_hook("Stop", {"last_assistant_message": "Done."}, self.sb.env(FACTORY_SKIP_TREE="t1"))
+        self.assertIn("no evidence was made", out["reason"])
+        git("commit", "-qam", "code")                                                  # committed code counts the same
+        _, out, _ = _util.run_hook("Stop", {"last_assistant_message": "Done."}, self.sb.env(FACTORY_SKIP_TREE="t1"))
+        self.assertEqual(out["decision"], "block")
+
     def test_stop_without_writes_ends_freely(self):
         self.assertEqual(_util.run_hook("Stop", {"last_assistant_message": "a question"}, self.sb.env())[1], None)
 

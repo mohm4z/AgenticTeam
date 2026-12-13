@@ -131,14 +131,57 @@ def post_tool_use(event):
     return 0
 
 
-def stop(event):
+QUESTION_ENDS = ("?", "؟")
+
+
+def _asks(message):
+    """The turn ends on a question to the developer: the last non-empty line of the session's message ends with ? or ؟ (closing
+    marks after it, such as ** or », aside)."""
+    lines = [line.strip() for line in str(message or "").splitlines() if line.strip()]
+    return bool(lines) and lines[-1].rstrip("*_)»\"'` ").endswith(QUESTION_ENDS)
+
+
+def _code_written(b):
+    """Whether the coder has written: the worktree differs from the task's base (committed since it, staged, unstaged or untracked)
+    in a file outside the task's spec folder and .verify/. When git cannot answer, a change is assumed and the evidence is asked
+    for, as before item 31b."""
+    import subprocess
+    wt, base = b["worktree"], b.get("base_sha") or "HEAD"
     try:
-        b = BND.load()
+        runs = [subprocess.run(["git", "-C", wt] + args, capture_output=True, text=True, timeout=30)
+                for args in (["diff", "--name-only", base], ["ls-files", "--others", "--exclude-standard"])]
+    except (OSError, subprocess.SubprocessError):
+        return True
+    if any(r.returncode != 0 for r in runs):
+        return True
+    own = ("specs/%s/tasks/%s/" % (b.get("feature", "F"), b["item"]), ".verify/")
+    return any(name and not name.startswith(own) for r in runs for name in r.stdout.splitlines())
+
+
+def _session_binding(event):
+    """The binding of the task this session works on (item 31): the launcher's environment when a session was started with one,
+    else the session's own record under the work folder."""
+    b = BND.load()
+    if b is None and event.get("session_id"):
+        from . import identity
+        b = BND.active(identity.work_root(), str(event.get("session_id")))
+    return b
+
+
+def stop(event):
+    """Item 31b: the evidence is asked for only when the session ends a turn on work that needs it, never on a question or before
+    code. All must hold: the session works on a writer's task (class W) and something was run or written (TOUCHED); the message
+    lists no UNVERIFIED; it does not end on a question to the developer (_asks); the coder has written (_code_written); and the
+    evidence for the files as they are now is missing or not green. Asked once (stop_hook_active). `factory finish` verifies again
+    whatever this hook said."""
+    try:
+        b = _session_binding(event)
     except Exception:
         return 0
     if not b or b["class"] != "W" or not os.path.exists(os.path.join(b["state_dir"], "TOUCHED")):
         return 0
-    if "UNVERIFIED" in (event.get("last_assistant_message") or ""):
+    message = event.get("last_assistant_message") or ""
+    if "UNVERIFIED" in message or _asks(message) or not _code_written(b):
         return 0
     ev_path = os.path.join(b["worktree"], ".verify", "evidence.json")
     current = os.environ.get(TREE_HASH_ENV)
