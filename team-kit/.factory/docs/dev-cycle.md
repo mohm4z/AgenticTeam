@@ -1,15 +1,15 @@
 # The development cycle — install and how-to
 
 From a request someone wrote by hand to merged pull requests: the team lead turns it into a spec and tasks on Azure Boards, each
-developer codes one task in a Claude session bound to it, and the lead merges through the factory's gates and opens the
-release's pull requests. The analysts' steps and deployments are not part of this cycle yet.
+developer codes one task in a Claude session bound to it, the lead's AI merges each task through the factory's gates, and the
+lead opens and approves the release's pull requests. The analysts' steps and deployments are not part of this cycle yet.
 
 | Who | Does | Skill | Commands |
 |---|---|---|---|
 | Team lead | files the request, clarifies it, writes the spec | `lead-intake` | `factory request`, `factory spec-check` |
 | Team lead | splits it into tasks with paths and dependencies | `lead-split` | `factory publish` |
 | Developer | takes one task to an open pull request | `dev-task` | `factory start`, `factory open`, `factory spec-check --kind lane`, `factory code-gate`, `factory verify`, `factory finish` |
-| Team lead | reviews each pull request with his own agent: merge it, or send it back | `lead-merge` | `factory merge`, `factory activate`, `factory note`, `factory add` |
+| Team lead's AI | reviews each task pull request on the lead's PC: merges it, returns it, or escalates it to the lead | `lead-merge` | `factory review-pr`, `factory merge`, `factory activate`, `factory note`, `factory add` |
 | Team lead | releases at the sprint's end | `lead-merge` | `factory verify --full`, `factory release-prs` |
 | Anyone | reads, adds and moves register rows | `register-commands` | `factory show`, `factory add`, `factory note`, `factory activate`, `factory close`; the lead's `factory init` once (it runs `factory setup`), `factory sprint-start` each sprint |
 
@@ -193,18 +193,25 @@ is refreshed).
 
 ## 4. The lead: review and merge
 
-Say **"review PR 262"**. The `lead-merge` skill reads the PR, its task's acceptance and the story's spec, reviews the diff line
-by line, and names every addition beyond the task. A problem: you pick one of three — send the task back (a PR comment per
-problem, the task Active again with a note saying what to fix), or open a Bug, or a new Task, assigned to the developer and
-naming the PR. When it is good:
+No click from the lead: the lead's AI, on the lead's PC, runs the `lead-merge` skill on each task PR the inbox lists, or when
+told **"review PR 262"**:
 
 ```powershell
-factory merge 262
+factory review-pr 262 --pc <lead pc>
 ```
 
-`merge` runs CHECK again on the PR's head in a fresh worktree on your PC (as long as a developer's CHECK), then records
-your approval and squash-merges exactly that head; every task the PR links is
-marked landed (`Custom.FactoryLanded`), so the tasks waiting for it can start. Tell those developers.
+It reads the PR, its task's acceptance and the story's, runs the Codex hunt over the diff and the escalation checks. The agent
+reviews the diff line by line, names every addition beyond the task, refutes every finding and writes `findings.json`; then
+`factory review-pr 262 --pc <lead pc> --apply` acts on it. A confirmed finding is never merged: the task goes back to the
+developer (a PR comment per finding, the task Active again with a note), or a Bug or a new Task is opened, assigned to the
+developer and naming the PR. A change beyond the task touching schema, contract, permissions or exposure, a protected path, a
+conflict with another task, or a disagreement left after the argue rounds is left open for the lead, with a comment saying
+why. When all is green it comments «approved by the lead's AI: review + Codex + CHECK on tree <id>» and takes the path of
+`factory merge 262`: CHECK again on the PR's head in a fresh worktree, the lead's approval, a squash of exactly that head;
+every task the PR links is marked landed (`Custom.FactoryLanded`), so the tasks waiting for it can start. Tell those developers.
+
+`factory review-pr --summary --pc <lead pc>` prints the day's merged, returned, held and escalated PRs, one line of why each.
+An escalated PR is the lead's to rule on, then `factory merge 262` by hand.
 
 **The release.** At the sprint's end, in the integration branch's worktree, pushed: `factory verify --full` (CHECK whole), then
 `factory release-prs --worktree <wt> --repo-name <repo>`. It opens one pull request per main branch, in the order of

@@ -190,7 +190,7 @@
     "push_elsewhere": "(?:^|[;&|(\\n])\\s*(?:[\\w.]+\\\\)?(?i:cd|pushd|popd|chdir|Set-Location|Push-Location|Pop-Location|sl)(?:\\s|$|[;&|)])|\\bgit\\b[^;&|\\n]*?\\s(?:-C|--git-dir|--work-tree)(?:\\s|=)",
     "push_reason": "a developer pushes only their own task branch (CLAUDE.md «Workers»)",
     "lead_commands": [
-      "\\bfactory\\s+(merge|release-prs|sync|sync-pr|sprint-start|init|setup|request|gate|gate-merge)\\b"
+      "\\bfactory\\s+(merge|review-pr|release-prs|sync|sync-pr|sprint-start|init|setup|request|gate|gate-merge)\\b"
     ],
     "lead_reason": "the lead's step"
   }

@@ -6,7 +6,8 @@ and records the same in the task's journal. The argue runs the lane spec check f
 Codex is called as `.claude/skills/argue-plan/codex.md` says: the prompt on stdin, model and effort pinned, read-only, the
 findings from its final message (`-o`), a time limit. A refusal (balance, quota, rate) is read from the log's last 20 lines;
 the reviewer is then not asked again in this run. The hunt sends the diff against the task's launch commit, with every
-secret file left out. Codex writes no code and no file of the repository.
+secret file left out. Codex writes no code and no file of the repository. hunt_pr is the same hunt over a pull request on the
+lead's PC (factory review-pr), with the task's and the story's acceptance in place of the spec and no journal.
 """
 import glob
 import os
@@ -80,29 +81,77 @@ def run(stage, binding, journal_path, folder, config, lane_check=None, codex=Non
     if any(s["stage"] == stage and s["reviewer"] == reviewer and s["status"] == "refused"
            for s in journal.state(journal_path)["seats"]):
         return close("not-asked", 0, 1, "the reviewer refused earlier in this run (balance or quota): not asked again")
-    if not (config or {}).get("model") or not config.get("effort"):
-        return close("not-asked", 0, 1, "factory.json names no reviewer model and effort (\"reviewer\": {\"model\", \"effort\"})")
-    binary = codex_binary(codex)
+    binary, why = _ready(config, codex)
     if not binary:
-        return close("not-asked", 0, 1, "codex.exe not found under %LOCALAPPDATA%/OpenAI/Codex/bin/")
-    with open(PROMPTS[stage], encoding="utf-8") as f:
-        prompt = f.read()
+        return close("not-asked", 0, 1, why)
     if not os.path.isfile(spec):
         return close("not-asked", 0, 1, "no spec at %s" % spec)
     with open(spec, encoding="utf-8") as f:
         spec_text = f.read()
     if stage == "argue":
+        with open(PROMPTS[stage], encoding="utf-8") as f:
+            prompt = f.read()
         message = ("Below are two documents. First the SPEC, then the REVIEW PROMPT. Do exactly what the review prompt says about "
                    "the spec. Do not write any file: your findings go in your final message.\n\n=== SPEC ===\n%s\n\n"
                    "=== REVIEW PROMPT ===\n%s\n\nRespond in English.\n" % (spec_text, prompt))
     else:
-        diff, left_out = _diff(wt, binding["base_sha"])
-        if not diff.strip():
+        message = _hunt_message(wt, binding["base_sha"], spec_text)
+        if message is None:
             return close("not-asked", 0, 1, "no change to hunt against %s" % binding["base_sha"][:12])
-        message = ("Below are three documents: the HUNT PROMPT, the SPEC the code was written from, and the DIFF of the change "
-                   "(%d secret file(s) left out). Do exactly what the hunt prompt says. Do not write any file: your findings go "
-                   "in your final message.\n\n=== HUNT PROMPT ===\n%s\n\n=== SPEC ===\n%s\n\n=== DIFF ===\n%s\n\n"
-                   "Respond in English.\n" % (left_out, prompt, spec_text, diff))
+    return close(*_ask(stage, binary, message, wt, folder, config, runner))
+
+
+def _ready(config, codex):
+    """(the codex binary, None), or (None, why the reviewer cannot be asked)."""
+    if not (config or {}).get("model") or not config.get("effort"):
+        return None, "factory.json names no reviewer model and effort (\"reviewer\": {\"model\", \"effort\"})"
+    binary = codex_binary(codex)
+    if not binary:
+        return None, "codex.exe not found under %LOCALAPPDATA%/OpenAI/Codex/bin/"
+    return binary, None
+
+
+def _hunt_message(worktree, base, spec_text):
+    """The hunt's one message: the prompt, the spec, the diff against base with every secret file left out; None when no
+    change is left to hunt."""
+    with open(PROMPTS["hunt"], encoding="utf-8") as f:
+        prompt = f.read()
+    diff, left_out = _diff(worktree, base)
+    if not diff.strip():
+        return None
+    return ("Below are three documents: the HUNT PROMPT, the SPEC the code was written from, and the DIFF of the change "
+            "(%d secret file(s) left out). Do exactly what the hunt prompt says. Do not write any file: your findings go "
+            "in your final message.\n\n=== HUNT PROMPT ===\n%s\n\n=== SPEC ===\n%s\n\n=== DIFF ===\n%s\n\n"
+            "Respond in English.\n" % (left_out, prompt, spec_text, diff))
+
+
+def hunt_pr(worktree, base, spec_text, folder, config, codex=None, runner=subprocess.run):
+    """The hunt of a pull request on the lead's PC (factory review-pr): the same message and the same call as a task's hunt,
+    with the task's and the story's acceptance standing in for the spec. Nothing goes to a journal: the review's packet
+    records the SEAT line. Returns (status, the SEAT line)."""
+    os.makedirs(folder, exist_ok=True)
+    log = os.path.join(folder, "hunt-codex.log")
+    with open(log, "w", encoding="utf-8") as f:
+        f.write("hunt of a pull request against %s\n" % base[:12])
+    binary, why = _ready(config, codex)
+    if binary:
+        message = _hunt_message(worktree, base, spec_text)
+        if message is None:
+            status, asked, why = "not-asked", 0, "no change to hunt against %s" % base[:12]
+        else:
+            status, asked, _, why = _ask("hunt", binary, message, worktree, folder, config, runner)
+    else:
+        status, asked = "not-asked", 0
+    line = seat_line("hunt", "codex", status, asked)
+    with open(log, "a", encoding="utf-8") as f:
+        f.write((why + "\n" if why else "") + line + "\n")
+    return status, line
+
+
+def _ask(stage, binary, message, wt, folder, config, runner):
+    """One Codex call: (status, asked, exit code, why). The answer is ANSWERS[stage] in folder; the log is <stage>-codex.log."""
+    log = os.path.join(folder, "%s-codex.log" % stage)
+    answer = os.path.join(folder, ANSWERS[stage])
     prompt_file = os.path.join(folder, "%s-codex-prompt.txt" % stage)
     with open(prompt_file, "w", encoding="utf-8") as f:
         f.write(message)
@@ -116,15 +165,15 @@ def run(stage, binding, journal_path, folder, config, lane_check=None, codex=Non
             r = runner(cmd, stdin=stdin, stdout=out, stderr=subprocess.STDOUT, timeout=timeout)
         code = r.returncode
     except subprocess.TimeoutExpired:
-        return close("silent", 1, 1, "no answer in %d s" % timeout)
+        return "silent", 1, 1, "no answer in %d s" % timeout
     with open(log, encoding="utf-8", errors="replace") as f:
         text = f.read()
     got = os.path.isfile(answer) and os.path.getsize(answer) > 0
     if not got and refused_in(text):
-        return close("refused", 1, 1, "the reviewer refused (balance, quota or rate): not asked again in this run")
+        return "refused", 1, 1, "the reviewer refused (balance, quota or rate): not asked again in this run"
     if not got:
-        return close("silent", 1, 1, "codex exit=%s and no answer file" % code)
+        return "silent", 1, 1, "codex exit=%s and no answer file" % code
     with open(answer, encoding="utf-8", errors="replace") as f:
         if "read-only sandbox" in f.read() and os.path.getsize(answer) < 400:
-            return close("silent", 1, 1, "the answer is only the read-only sandbox's refusal: findings were asked in a file")
-    return close("answered", 1, 0)
+            return "silent", 1, 1, "the answer is only the read-only sandbox's refusal: findings were asked in a file"
+    return "answered", 1, 0, ""

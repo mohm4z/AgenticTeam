@@ -120,6 +120,10 @@ def main(argv=None):
     s = sub.add_parser("merge", help="the lead's PC runs CHECK again on the PR's head, votes and squash-merges it; the PR's "
                                      "items are marked landed")
     s.add_argument("pr", type=int)
+    s = sub.add_parser("review-pr", help="the lead's AI on one task PR: the hunt and the escalation checks; --apply merges it, "
+                                         "returns it or escalates it from the agent's findings.json; --summary prints the log")
+    s.add_argument("pr", type=int, nargs="?"); s.add_argument("--pc", required=True); s.add_argument("--apply", action="store_true")
+    s.add_argument("--summary", action="store_true"); s.add_argument("--since", help="YYYY-MM-DD; today by default")
     s = sub.add_parser("launch"); s.add_argument("item", type=int); s.add_argument("--pc", required=True)
     s.add_argument("--profile", default="coder"); s.add_argument("--repo", required=True); s.add_argument("--base")
     s.add_argument("--feature", default="F"); s.add_argument("--dry-run", action="store_true"); s.add_argument("--auto-allow", action="store_true")
@@ -305,6 +309,9 @@ def main(argv=None):
         elif a.cmd == "merge":
             _print(cycle.merge(gatekeeper.AzureApi(), B.open_boards(a.boards), a.pr,
                                recheck=lambda pr, head: gatekeeper.recheck_locally(launcher.PROJECT_ROOT, pr, head)))
+        elif a.cmd == "review-pr":
+            from . import prreview
+            return prreview.cli(a, _pcs(a))
         elif a.cmd == "launch":
             _print(launcher.launch(a.item, a.pc, a.profile, _pcs(a), a.repo, a.boards, base=a.base, feature=a.feature,
                                    dry_run=a.dry_run, auto_allow=a.auto_allow))
