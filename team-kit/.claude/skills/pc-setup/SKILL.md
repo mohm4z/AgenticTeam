@@ -7,16 +7,20 @@ description: Set up this PC for the developer — Claude runs .factory/tools/dev
 
 You run the setup; the developer never runs a script or answers y/N in a terminal. You run the script, read its checklist,
 explain each line, and ask the developer only for what only a person can do: press Yes on a Windows permission window (UAC),
-type the token in Notepad, type the blocked words in Notepad, sign in (Claude, Azure, codex). Answer in the project's answer
+type the token in Notepad, sign in (Claude, Azure, codex). Answer in the project's answer
 language («Project values: Answer language»), short and plain, one step at a time. Paths and commands stay as
 written.
 
 **You never read**, open, print or repeat the token file (`factory.env`, `pilot.env`) or `blocked-words.txt`, and never ask the
-developer to paste a token or a blocked word into the chat. Notepad is where they type them; the script only counts them.
+developer to paste a token into the chat. Notepad is where they type the token; the script never reads it.
 
-**Setup mode.** Until the PC is set up (setup mode) (Python missing, or no blocked word listed) every message reaches you with a notice
-«⚠ this PC isn't set up yet: messages are not checked for blocked words» (FACTORY.md «Accepted risk: unchecked prompts while
-a PC is not set up»). Without Python the only tool call allowed is the setup script itself, exactly as the notice's context
+**The blocked words are the project's**, never a developer's step: the lead adds them in the project setup (the
+`project-setup` skill) and commits the list, so this PC gets it with the clone and every pull. Neither you nor the script
+opens, creates or asks for it, and a word of it is never printed.
+
+**Setup mode.** Until Python answers, or while the project has no blocked-words list yet (setup mode), every message reaches
+you with a notice that messages are not checked for blocked words (FACTORY.md «Accepted risk: unchecked prompts while a PC is not set
+up»). Without Python the only tool call allowed is the setup script itself, exactly as the notice's context
 gives it (the clone's full path, quoted, optionally `-Check`): run nothing else until Python answers.
 
 The command, from the clone's root (use the full path the notice gives when Python is missing):
@@ -41,9 +45,12 @@ Run it with a long timeout (600000 ms): an install can take minutes, and the scr
    - **The token.** The script opens the token file in Notepad. In Azure DevOps: the user icon (top right) → Personal access
      tokens → New Token → this organisation, scopes **Work Items: Read & write** and **Code: Read & write** (the lead also
      needs those `.factory/docs/dev-cycle.md` §1 names) → Create → copy. In Notepad: paste it after `AZDO_PAT=`, save, close.
-   - **The blocked words.** The script opens `blocked-words.txt` in Notepad: the developer asks the lead for the project's
-     words, types one per line, saves, closes. When the list holds its first word, say «messages are now checked» (the
-     prompt guard checks every message from then on).
+   - **The blocked words** are information only, never a step: `✓ blocked words: from the project (N)`, or
+     `- waiting for the lead's project setup` while the project has none yet (say so once; nothing to do on this PC).
+     A `✗` line here is an old local copy from before the list was the project's, holding words the project's list lacks:
+     `git pull` is refused while it is there. Ask the developer to send the lead the words on the lines it names (never
+     printed, never in this chat), then to delete that copy; you run `git pull` and `-Check` again. When the project's list
+     holds every word of the copy, the script removes it itself and the line says so: you run `git pull`.
    - **Claude's sign-in.** In a new terminal: `claude`, then sign in in the browser it opens. You check with
      `claude auth status`. A line that says the npm install is broken: ask, then `-Install claude-native`.
    - **Azure Repos.** You run `git -C <clone> fetch origin`: the browser opens once; the developer signs in with the Azure

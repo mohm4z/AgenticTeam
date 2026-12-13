@@ -1,11 +1,12 @@
 """factory doctor: each check's verdict, and that no token value is ever printed."""
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
 
-import _util  # noqa: F401  (puts the factory's lib on the path)
+import _util  # puts the factory's lib on the path; words_clone
 from factory import doctor, launcher
 
 
@@ -129,34 +130,77 @@ class DoctorTests(unittest.TestCase):
 
 
 class BlockedWords(unittest.TestCase):
-    """Until the list holds one word the PC is in setup mode (messages not checked): doctor says so first, and never prints a word."""
+    """Item 29: the list is the project's, filled by the lead in the project setup and committed; on a PC it is information
+    only, never a FAIL of the developer's, and never a word printed. A broken list still fails, as it fails in the guard."""
 
-    def check(self, content):
-        d = tempfile.mkdtemp(prefix="factory-words-")
-        path = os.path.join(d, "blocked-words.txt")
-        if content is not None:
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(content)
-        return doctor.check_blocked_words(path)
+    def check(self, content=None, **kw):
+        _, path = _util.words_clone(self, words=content, **kw)
+        return doctor.check_blocked_words(path) + (path,)
 
-    def test_a_missing_or_empty_list_fails_with_the_fix(self):
+    def test_no_list_yet_is_waiting_for_the_leads_project_setup(self):
         for content in (None, "", "# only a comment\n\n"):
             with self.subTest(content=content):
-                status, _, fix = self.check(content)
-                self.assertEqual(status, doctor.FAIL)
-                self.assertIn("blocked-words.example.txt", fix)
+                status, found, fix, _ = self.check(content)
+                self.assertEqual(status, doctor.OK)
+                self.assertIn("waiting for the lead's project setup", found)
+                self.assertIsNone(fix)
 
-    def test_a_list_with_words_is_ok_and_no_word_is_printed(self):
-        status, found, _ = self.check("# words\nzebrafish\nquokka\n")
+    def test_the_projects_list_is_counted_and_no_word_is_printed(self):
+        status, found, fix, _ = self.check("# words\nzebrafish\nquokka\n!quokka tail\n")
+        self.assertEqual((status, found, fix), (doctor.OK, "from the project (2)", None))
+        self.assertEqual(doctor.blocked_words_line(self.check("zebrafish\n")[3])[0], "✓")
+
+    def test_a_broken_list_fails_and_its_fix_is_the_leads(self):
+        status, found, fix, _ = self.check("zebrafish\n!   \n")
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("stops every message", found)
+        self.assertIn("lead", fix)
+        self.assertNotIn("zebrafish", found + fix)
+
+    def test_an_old_local_copy_every_word_of_which_the_project_lists_is_removed(self):
+        # the rule: each blocked word of the copy, as the guard reads it, is a blocked word of the project's list
+        status, found, fix, path = self.check("ZEBRAFISH\n# a note\nقُنفذ\n!zebrafish tank\n", commit=False,
+                                              project_words="zebrafish\nقنفذ\naxolotl\n")
+        self.assertFalse(os.path.exists(path))
+        self.assertEqual(status, doctor.WARN)
+        self.assertIn("removed", found)
+        self.assertIn("git pull", fix)
+        clone = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(path))))
+        pulled = subprocess.run(["git", "pull", "-q"], cwd=clone, capture_output=True, text=True)
+        self.assertEqual(pulled.returncode, 0, pulled.stderr)        # the pull git refused now brings the project's list
+        self.assertEqual(doctor.check_blocked_words(path)[:2], (doctor.OK, "from the project (3)"))
+
+    def test_an_old_local_copy_with_a_word_the_project_lacks_is_named_never_printed(self):
+        status, found, fix, path = self.check("zebrafish\nnarwhal\nquokka\n", commit=False,
+                                              project_words="zebrafish\n")
+        self.assertTrue(os.path.exists(path))
+        self.assertEqual(status, doctor.FAIL)
+        self.assertIn("2 word(s)", found)
+        self.assertIn("lines 2, 3", found)
+        self.assertIn("send", fix)
+        self.assertIn("lead", fix)
+        for word in ("zebrafish", "narwhal", "quokka"):
+            self.assertNotIn(word, found + fix)
+
+    def test_a_local_list_while_the_project_has_none_is_left_alone(self):
+        status, found, fix, path = self.check("zebrafish\n", commit=False)
+        self.assertTrue(os.path.exists(path))
         self.assertEqual(status, doctor.OK)
-        self.assertIn("2", found)
+        self.assertIn("waiting for the lead's project setup", found)
         self.assertNotIn("zebrafish", found)
-        self.assertNotIn("quokka", found)
 
     def test_run_all_has_the_check(self):
         with mock.patch.object(doctor, "check_blocked_words", lambda *a: (doctor.OK, "x", None)):
             names = [r["check"] for r in doctor.run_all(offline=True)]
         self.assertIn("blocked words", names)
+
+    def test_the_cli_answers_the_setup_script_in_json(self):
+        _, path = _util.words_clone(self, words="zebrafish\n")
+        with mock.patch.object(doctor, "BLOCKED_WORDS", path), mock.patch("builtins.print") as said:
+            self.assertEqual(doctor.main(blocked_words=True), 0)
+        row = json.loads(said.call_args[0][0])
+        self.assertEqual(row, {"mark": "\u2713", "text": "from the project (1)", "fix": None})
+        self.assertTrue(said.call_args[0][0].isascii())             # Windows PowerShell reads it whatever its code page
 
 
 class PcSetup(unittest.TestCase):

@@ -1,6 +1,7 @@
 ﻿# The factory's PC setup: one pass, run once per PC from the clone, safe to run again. It needs no Python.
 #   powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1          set up what is missing
-#   powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1 -Check   report only: changes nothing, asks nothing
+#   powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1 -Check   report only: changes nothing (but an
+#                                                     old local blocked-words copy, item 8), asks nothing
 # Claude runs it for the developer (the pc-setup skill), with no keyboard: each question is then printed as an «asked:» line
 # and answered on the next run, -Install <key>[,<key>…] for a yes (the key the line names). Nothing else is asked: the person
 # is the token's Azure identity, the PC is this computer's own name (FACTORY_PC overrides it), and the clone stays where it is.
@@ -344,21 +345,29 @@ if ((Test-Path $envFile) -and (Test-Tool 'python') -and (Test-Path (Join-Path $K
 }
 Show-Item $Ok 'pc name' (Get-PcLine (Get-ThisPc) $you)
 
-# ---- 8. The prompt guard's blocked words: until the list holds one word, the PC is in setup mode and messages are not
-# checked (the lead's accepted risk, FACTORY.md). Words are never printed.
+# ---- 8. The prompt guard's blocked words: the project's list, filled by the lead in the project setup and committed, so this
+# PC gets it with the clone and every pull. Information only, never a step of this PC's: the script never opens, asks for or
+# creates it. Read by factory doctor's own rule (tools/factory/doctor.py, blocked_words_line), which also removes an old
+# local copy git does not track when the project's list holds each of its words, even with -Check: the pull that brings the
+# project's list is refused while it is there. Words are never printed.
 # doctor: blocked words
-$words = Join-Path $Kit 'tools\guards\blocked-words.txt'
-if (-not (Test-Path $words) -and -not $Check) {
-    Copy-Item (Join-Path $Kit 'tools\guards\blocked-words.example.txt') $words
-    Write-Output "     Notepad opens $words : add the project's words, one per line (ask the lead), save and close it. Until it lists one word, messages are not checked."
-    Start-Process notepad -ArgumentList "`"$words`"" -Wait
+function Get-BlockedWords([string]$Kit) {
+    $words = Join-Path $Kit 'tools\guards\blocked-words.txt'
+    if (-not (Test-Path $words)) { return @('-', "waiting for the lead's project setup: until the project's list arrives with git pull, messages are not checked") }
+    if (-not ((Test-Tool 'python') -and (Test-Path (Join-Path $Kit 'tools\factory\__main__.py')))) {
+        return @('-', 'from the project: counted once Python answers (item above)')
+    }
+    $keep = $env:PYTHONPATH
+    try {
+        $env:PYTHONPATH = Join-Path $Kit 'tools'
+        $row = ((& python -B -m factory doctor --blocked-words 2>$null) -join "`n") | ConvertFrom-Json
+        $text = $row.text
+        if ($row.fix) { $text = "$text; $($row.fix)" }
+        return @($row.mark, $text)
+    } catch { return @('-', 'not read here: run factory doctor') } finally { $env:PYTHONPATH = $keep }
 }
-$count = 0
-if (Test-Path $words) {
-    $count = @(Get-Content -Encoding UTF8 $words | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') -and -not $_.StartsWith('!') }).Count
-}
-if ($count -gt 0) { Show-Item $Ok 'blocked words' "$count word(s) listed" }
-else { Show-Item $No 'blocked words' "no word yet: copy blocked-words.example.txt to blocked-words.txt in .factory\tools\guards and add the project's words" }
+$blocked = Get-BlockedWords $Kit
+Show-Item $blocked[0] 'blocked words' $blocked[1]
 
 # ---- 9. Sign-ins: Azure Repos (Git Credential Manager opens the browser once) and the second-family reviewer.
 # doctor: azure — doctor also checks the token against the project

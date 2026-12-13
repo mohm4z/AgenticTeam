@@ -88,27 +88,107 @@ def check_env_file():
 
 
 BLOCKED_WORDS = os.path.join(launcher.PLUGIN_ROOT, "tools", "guards", "blocked-words.txt")
+WAITING = "waiting for the lead's project setup"
+# The branches that hold the project's list for this clone: the one it pulls from, then origin's default.
+PROJECT_REFS = ("@{upstream}", "origin/HEAD")
 
 
-def check_blocked_words(path=None):
-    """Until the list holds one word the PC is in setup mode and the prompt guard checks no message (the lead's accepted risk):
-    read with the guard's own reader, counted, never printed. A broken list fails here as it fails in the guard."""
+def prompt_guard():
+    """The prompt guard's own module, so a list is read here exactly as the guard reads it."""
     import importlib.util
-    path = path or BLOCKED_WORDS
-    fix = "copy .factory/tools/guards/blocked-words.example.txt to blocked-words.txt and add the project's words (setup.ps1 does it)"
-    if not os.path.exists(path):
-        return FAIL, "no blocked-words.txt: setup mode, messages are not checked for blocked words", fix
     spec = importlib.util.spec_from_file_location("factory_prompt_guard",
                                                   os.path.join(launcher.PLUGIN_ROOT, "tools", "hooks", "prompt_guard.py"))
     guard = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(guard)
+    return guard
+
+
+def _git_in(folder, *args):
     try:
-        words = guard.load_word_list(guard.Path(path))
+        return subprocess.run(["git", "-c", "core.quotepath=off", *args], cwd=folder, capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _is_tracked(path):
+    """True when git tracks the list (the project's), False for a copy it does not track, None when git cannot tell."""
+    folder = os.path.dirname(path)
+    inside = _git_in(folder, "rev-parse", "--is-inside-work-tree")
+    if inside is None or inside.returncode:
+        return None
+    r = _git_in(folder, "ls-files", "--error-unmatch", "--", os.path.basename(path))
+    return None if r is None else r.returncode == 0
+
+
+def _project_copy(path):
+    """The project's list as the branch this clone pulls holds it (fetched, not yet pulled), or None when it has none."""
+    for ref in PROJECT_REFS:
+        r = _git_in(os.path.dirname(path), "show", "%s:./%s" % (ref, os.path.basename(path)))
+        if r is not None and r.returncode == 0:
+            return r.stdout.decode("utf-8-sig")
+    return None
+
+
+def _lines(numbers):
+    return ("line " if len(numbers) == 1 else "lines ") + ", ".join(str(n) for n in numbers)
+
+
+def blocked_words_line(path=None):
+    """The blocked words on this PC, as (mark, text, fix): ✓ done, - information, ✗ a step. Words are counted, never printed.
+
+    The list is the project's: the lead fills it in the project setup and commits it, so this PC gets it with the clone and
+    each pull; it is never this PC's step, and its absence is only «waiting for the lead's project setup».
+
+    An old local copy (one git does not track, from before the list was the project's) stands in the way of the pull that
+    brings the project's list: git refuses to overwrite it. The rule, once that pull has fetched the project's list: each
+    blocked word of the copy is read as the guard reads it (the guard's normal form: case, marks, letter forms, spaces); when
+    every one is a blocked word of the project's list too, the copy is removed (nothing it blocks is lost), and git pull then
+    brings the project's list. Otherwise the copy stays, and the developer sends the lead the words on the lines named, so the
+    lead adds them in the project setup. Exceptions («!» lines) are the lead's, so they are not compared."""
+    path = path or BLOCKED_WORDS
+    if not os.path.exists(path):
+        return "-", WAITING + ": until the project's list arrives with git pull, messages are not checked", None
+    guard = prompt_guard()
+    tracked = _is_tracked(path)
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            mine = guard.parse_word_list(f.read())
     except (ValueError, OSError) as e:
-        if guard.in_setup_mode(guard.Path(path)):
-            return FAIL, "blocked-words.txt lists no word: setup mode, messages are not checked for blocked words", fix
-        return FAIL, "blocked-words.txt cannot be used (%s): the prompt guard stops every message" % type(e).__name__, fix
-    return OK, "blocked-words.txt lists %d word(s)" % len(words.words), None
+        if tracked is False:
+            return "✗", ("this PC's own copy of the list, which git does not track, cannot be read as the guard reads it "
+                         "(%s): the prompt guard stops every message" % type(e).__name__), \
+                "send the file to the lead, then delete .factory/tools/guards/blocked-words.txt and run git pull"
+        return "✗", "the project's list cannot be used (%s): the prompt guard stops every message" % type(e).__name__, \
+            "tell the lead: the list is fixed in the project setup, then git pull"
+    if tracked is not False:
+        if not mine.words:
+            return "-", WAITING + ": the project's list holds no word yet, so messages are not checked", None
+        return "✓", "from the project (%d)" % len(mine.words), None
+    project = _project_copy(path)
+    if project is None:
+        return "-", ("%s; until then this PC's own copy, which git does not track, checks messages (%d word(s))" % (
+            WAITING, len(mine.words))), None
+    try:
+        theirs = {w.key for w in guard.parse_word_list(project).words}
+    except ValueError as e:
+        return "✗", "the project's list cannot be used (%s): the prompt guard stops every message" % type(e).__name__, \
+            "tell the lead: the list is fixed in the project setup, then git pull"
+    extra = [w.line for w in mine.words if w.key not in theirs]
+    if extra:
+        return "✗", ("an old local copy of the list holds %d word(s) the project's list lacks (%s of "
+                     ".factory/tools/guards/blocked-words.txt): git pull is refused while it is there" % (len(extra),
+                                                                                                         _lines(extra))), \
+            ("send those word(s) to the lead, never in a chat with Claude, so the lead adds them in the project setup; then "
+             "delete the local copy and run git pull")
+    os.remove(path)
+    return "✓", ("an old local copy of the list was removed: each of its %d word(s) is in the project's list (%d); git pull "
+                 "brings the project's" % (len(mine.words), len(theirs))), "run git pull"
+
+
+def check_blocked_words(path=None):
+    """blocked_words_line as doctor's verdict: a step (✗) FAILs, anything else is ok, or a warning while git pull is left."""
+    mark, text, fix = blocked_words_line(path)
+    return (FAIL if mark == "✗" else WARN if fix else OK), text, fix
 
 
 def check_pcs():
@@ -477,7 +557,11 @@ def run_all(run=subprocess.run, offline=False):
     return rows
 
 
-def main(offline=False):
+def main(offline=False, blocked_words=False):
+    if blocked_words:                    # setup.ps1's blocked-words line: one JSON row, ASCII whatever the console's code page
+        mark, text, fix = blocked_words_line()
+        print(json.dumps({"mark": mark, "text": text, "fix": fix}))
+        return 0
     rows = run_all(offline=offline)
     for r in rows:
         print("%-5s %-12s %s%s" % (r["status"], r["check"], r["found"], ("  →  " + r["fix"]) if r["fix"] else ""))

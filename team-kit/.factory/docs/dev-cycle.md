@@ -19,10 +19,10 @@ lead opens and approves the release's pull requests. The analysts' steps and dep
 Claude in the clone and say «ابدأ التجهيز» (start the setup). Nothing is asked about the PC or a folder: you are the person
 your Azure token names, this PC is the computer's own name (`COMPUTERNAME`), and the clone stays where you put it.
 Claude runs the script below itself, reads its checklist and walks you through it one step at a time; you
-do only what only you can: press Yes on a Windows permission window, type the token and the blocked words in Notepad, sign
-in. Until the PC is set up (Python missing, or no blocked word listed) it is in setup mode: every message goes through with
-a notice «⚠ this PC isn't set up yet: messages are not checked for blocked words», and without Python the only command
-Claude may run is the setup script. The lead's project setup works the same way: say «جهّز المشروع» (set up the project)
+do only what only you can: press Yes on a Windows permission window, type the token in Notepad, sign in. The blocked words
+are the project's, never yours to add: they come with the clone and each pull (§2). Until Python answers, or while the
+project has no blocked-words list yet, it is in setup mode: every message goes through with a notice that messages are not
+checked for blocked words, and without Python the only command Claude may run is the setup script. The lead's project setup works the same way: say «جهّز المشروع» (set up the project)
 and the `project-setup` skill runs `factory init` with you.
 
 **One script.** Install Git (`winget install --exact --id Git.Git`), clone the product anywhere, then from the clone,
@@ -35,8 +35,8 @@ powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1
 It needs no Python. It prints one numbered checklist, ✓ done or ✗ with the step left for you: the tools of
 `dev-pc.manifest.json` (installed with winget; an optional one is asked), Claude Code with its native installer and your
 sign-in, the .NET tools and npm globals, git's long paths and credential manager, the work folder and the `PATH` entry, the
-token file (Notepad opens it; you type the token, the script never reads it), `blocked-words.txt` (Notepad), the Azure Repos
-sign-in, «this PC: <COMPUTERNAME>; you: <your Azure name>», the token-saving Claude settings, and the project's restore
+token file (Notepad opens it; you type the token, the script never reads it), the project's blocked words (information only:
+«from the project (N)», or «waiting for the lead's project setup»), the Azure Repos sign-in, «this PC: <COMPUTERNAME>; you: <your Azure name>», the token-saving Claude settings, and the project's restore
 (`dotnet restore`, `npm ci`). Run it again until no ✗
 is left; it changes nothing already right, and `-Check` only reports. Then open a new terminal and run `factory doctor`:
 it reads the same manifest, so the two agree. Until Python answers, the clone's hooks are in setup mode (above).
@@ -146,14 +146,23 @@ user scope (`claude mcp add --scope user …`), never in the clone.
 - A wrong or expired Azure token is replaced in Control Panel → Credential Manager → Windows Credentials → the
   `git:https://dev.azure.com` entry → Remove; the next `git fetch` asks again.
 
-**The blocked words.** The prompt guard stops a message that names a word of `.factory/tools/guards/blocked-words.txt`. Git ignores
-that file, so each PC makes it once: copy `.factory/tools/guards/blocked-words.example.txt` to `.factory/tools/guards/blocked-words.txt` and add
-the project's words, one per line. Until it lists one word, messages are not checked (setup mode).
+**The blocked words.** The prompt guard stops a message that names a word of `.factory/tools/guards/blocked-words.txt`. That
+list is the project's: the lead fills it in the project setup and commits it (§2), and your PC gets it with the clone and
+each `git pull`. There is nothing to add on your PC. An old copy of your own from before (one git does not track) makes git
+refuse the pull that brings the project's list: `setup.ps1 -Check` and `factory doctor` remove it when the project's list
+holds each of its words, and otherwise name its lines for you to send to the lead (never in a chat with Claude), then you
+delete it and pull.
 
 **Skills and agents.** Nothing to install: every Claude session opened in the clone (the lead's and a task's) loads the rules,
 agents, skills and the two guards from the clone's own `CLAUDE.md` and `.claude/`. A `git pull` updates them.
 
 ## 2. The lead: from a request to tasks
+
+**The project's blocked words.** Before the first request, in the project setup (`factory init`, or say «جهّز المشروع»): the
+prompt guard's list is yours to fill, once, for the whole team. Copy `.factory/tools/guards/blocked-words.example.txt` to
+`blocked-words.txt` beside it, replace its placeholders with the project's words in Notepad (one per line; `!` for an
+exception), save, and commit it: `factory init` shows «✓ blocked words: N listed». Every PC gets it with the clone and the
+next `git pull`, and so does each later edit of yours. Until then, every PC's messages go unchecked, with a notice.
 
 1. Save the request as it came (an e-mail, a message) in `lead\requests\<date>-<short-name>.txt`. Do not edit it.
 2. Open Claude in your clone, so it can read the code: `cd D:\factory-work\lead\orders`, `claude`.

@@ -16,7 +16,7 @@ from . import doctor, gatekeeper, register, selection
 from . import team as T
 
 OK_MARK, LEFT_MARK, NOTE_MARK, SKIP_MARK = "✓", "✗", "!", "-"
-STEP_NAMES = ("copy", "project values", "command guard", "path rules", "factory.json", "token", "repository",
+STEP_NAMES = ("copy", "project values", "command guard", "blocked words", "path rules", "factory.json", "token", "repository",
               "branch policies", "branch security", "process", "team", "sprint", "doctor")
 
 # The four policies doctor's branch_policy_verdict asks for (doctor.BRANCH_POLICIES), by Azure's type id.
@@ -191,6 +191,45 @@ def check_command_guard(root):
     if problems:
         return LEFT_MARK, "; ".join(problems) + " (FACTORY.md step 4)"
     return OK_MARK, "top level, secret files and worker writes set"
+
+
+WORDS = ".factory/tools/guards/blocked-words.txt"
+WORDS_HOW = ("copy .factory/tools/guards/blocked-words.example.txt to blocked-words.txt beside it, replace the example's "
+             "placeholders with the project's words in Notepad (one per line), save, and commit it (FACTORY.md step 4)")
+
+
+def check_blocked_words(root):
+    """The project's blocked words: the lead fills the list once, here, and commits it, so every PC gets it with the clone and
+    each pull, and a later edit of the lead's reaches everyone on the next pull. Read with the prompt guard's own reader,
+    counted, never printed."""
+    path = os.path.join(root, *WORDS.split("/"))
+    if not os.path.exists(path):
+        return LEFT_MARK, "no project list yet: " + WORDS_HOW
+    guard = doctor.prompt_guard()
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            words = guard.parse_word_list(f.read()).words
+    except (ValueError, OSError) as e:
+        return LEFT_MARK, ("the list cannot be used (%s): the prompt guard stops every message; fix the entry it names (an "
+                           "exception «!» left empty, or a file not saved as UTF-8)" % type(e).__name__)
+    if not words:
+        return LEFT_MARK, "the list holds no word yet: " + WORDS_HOW
+    example = os.path.join(doctor.launcher.PLUGIN_ROOT, "tools", "guards", "blocked-words.example.txt")
+    if os.path.exists(example):
+        with open(example, encoding="utf-8-sig") as f:
+            placeholders = {w.key for w in guard.parse_word_list(f.read()).words}
+        kept = sum(w.key in placeholders for w in words)
+        if kept:
+            return LEFT_MARK, ("%d of its %d entries are still the example's placeholders: replace them with the project's "
+                               "words in Notepad, save, and commit it" % (kept, len(words)))
+    listed = "%d listed" % len(words)
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "--", WORDS], cwd=root, capture_output=True).returncode == 0
+    changed = tracked and subprocess.run(["git", "diff", "--quiet", "HEAD", "--", WORDS], cwd=root,
+                                         capture_output=True).returncode != 0
+    if not tracked or changed:
+        return LEFT_MARK, ("%s, %s: commit %s so every PC gets it with the next pull" % (
+            listed, "not committed yet" if not tracked else "the change not committed yet", WORDS))
+    return OK_MARK, listed
 
 
 def check_path_rules(root):
@@ -479,7 +518,7 @@ def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=pr
 
     out("factory init for %s — %s" % (root, "apply: what is not right is set" if apply else "dry run: nothing is changed"))
     for name, fn in (("copy", check_copy), ("project values", check_project_values), ("command guard", check_command_guard),
-                     ("path rules", check_path_rules), ("factory.json", check_config)):
+                     ("blocked words", check_blocked_words), ("path rules", check_path_rules), ("factory.json", check_config)):
         try:
             mark, text = fn(root)
             show(mark, name, text)
@@ -496,7 +535,7 @@ def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=pr
     azure = s == 200 and not any(r.startswith("Code") for r in refused)
     rid = None
     if not azure:
-        for name in STEP_NAMES[6:9]:
+        for name in STEP_NAMES[STEP_NAMES.index("repository"):STEP_NAMES.index("branch security") + 1]:
             show(SKIP_MARK, name, "not read: the token step above")
     else:
         repo = _origin_repo(root)
