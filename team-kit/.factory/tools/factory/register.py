@@ -252,7 +252,7 @@ def _backlog(call, pid, name, ref, level, apply, steps):
         _ok(s, b, "type %s could not be put on backlog %s" % (name, level), WRITE)
 
 
-def setup(call=None, apply=False):
+def setup(call=None, apply=False, project=None):
     """The kit's fields on the project's process, and the kit types it lacks that NEW_TYPES names, each created on its backlog
     level. The process must be an inherited one (a system process cannot take a field:
     the lead makes an inherited child of it and moves the project, the one step the REST API has no call for). Without apply,
@@ -262,7 +262,7 @@ def setup(call=None, apply=False):
         call = azdo.call
         project = azdo.PROJECT
     else:
-        project = "p"
+        project = project or "p"
     steps = []
     # The properties endpoint takes the project's id alone (a name answers 400), so the id is read first.
     s, info = call("GET", "projects/%s" % urllib.parse.quote(project, safe=""), org_level=True)

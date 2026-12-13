@@ -104,7 +104,7 @@ class Clone:
         self.root = tempfile.mkdtemp(prefix="factory-init-")
         test.addCleanup(shutil.rmtree, self.root, True)
         cfg = {"branches": {"integration": "sprint/{sprint}"},
-               "release": {"targets": ["main"], "merge": ["noFastForward"]},
+               "release": {"targets": ["main"]},
                "verify": {"build": ["dotnet", "build", "Shop.slnx"]}}
         cfg.update(config or {})
         self.write("factory.json", json.dumps(cfg))
@@ -131,7 +131,8 @@ class Clone:
             f.write(text)
 
 
-def ok_setup(call, apply=False):
+def ok_setup(call, apply=False, project=None):
+    assert project == "p", "init passes the pinned project, never a stand-in"
     return {"process": "Team", "applied": apply, "steps": ["field Custom.FactoryPlan: kept"]}
 
 
@@ -140,11 +141,15 @@ def no_doctor():
 
 
 class Init(unittest.TestCase):
+    def setUp(self):
+        self.memory = os.path.join(tempfile.mkdtemp(prefix="factory-mem-"), "init.json")
+        self.addCleanup(shutil.rmtree, os.path.dirname(self.memory), True)
+
     def run_init(self, az, clone=None, apply=False, **kw):
         clone = clone or Clone(self)
         lines = []
         code = PI.init(az, clone.root, apply=apply, setup=kw.get("setup", ok_setup), doctor_rows=kw.get("doctor_rows", no_doctor),
-                       out=lines.append)
+                       out=lines.append, project="p", team_ok=kw.get("team_ok", True), memory=self.memory)
         return code, lines
 
     def item(self, lines, name):
@@ -200,14 +205,20 @@ class Init(unittest.TestCase):
         self.assertTrue(merges[0]["settings"]["allowNoFastForward"])
         self.assertIn(("PUT", "policy/configurations/7"), [(w[0], w[1]) for w in az.writes])
 
-    def test_the_main_merge_types_are_the_leads_word_never_guessed(self):
-        clone = Clone(self, config={"release": {"targets": ["main"]}})
+    def test_the_merge_types_are_the_kits_rule_never_a_choice(self):
+        clone = Clone(self, config={"release": {"targets": ["main"], "merge": ["squash"]}})
         az = FakeAzure()
         code, lines = self.run_init(az, clone=clone, apply=True)
-        made = [c for c in az.policies if c["type"]["displayName"] == "Require a merge strategy"]
-        self.assertEqual([c["settings"]["scope"][0]["refName"] for c in made], ["refs/heads/sprint/"])
-        self.assertIn("release.merge", self.item(lines, "branch policies"))
-        self.assertEqual(code, 1)
+        made = {c["settings"]["scope"][0]["refName"]: c["settings"] for c in az.policies
+                if c["type"]["displayName"] == "Require a merge strategy"}
+        self.assertEqual(sorted(made), ["refs/heads/main", "refs/heads/sprint/"])
+        main = made["refs/heads/main"]
+        self.assertEqual([k for k in sorted(PI.MERGE_TYPES.values()) if main.get(k)], ["allowNoFastForward"])
+        sprint = made["refs/heads/sprint/"]
+        self.assertEqual([k for k in sorted(PI.MERGE_TYPES.values()) if sprint.get(k)], ["allowNoFastForward", "allowSquash"])
+        line = self.item(lines, "factory.json")                     # an old release.merge is not read, and said so
+        self.assertIn("release.merge", line)
+        self.assertIn("!", line.split("[")[0])
 
     def test_a_missing_repository_or_main_branch_is_the_leads_step(self):
         code, lines = self.run_init(FakeAzure(repo=False), apply=True)
@@ -247,11 +258,37 @@ class Init(unittest.TestCase):
         self.assertIn("Work tracker", line)
         self.assertIn("✗", line)
 
-    def test_path_rules_that_match_no_file_are_named(self):
+    def test_path_rules_that_match_no_file_are_a_note_never_a_step_left(self):
         code, lines = self.run_init(FakeAzure(), clone=Clone(self, rule_paths=("src/**", "frontend/src/pages/**")))
         line = self.item(lines, "path rules")
         self.assertIn("frontend/src/pages/**", line)
+        self.assertIn("!", line.split("[")[0])
+        self.assertIn("no file yet", line)
+
+    def test_the_team_is_the_leads_to_confirm(self):
+        code, lines = self.run_init(FakeAzure(members=("The Lead",)), team_ok=None)
+        line = self.item(lines, "team")
         self.assertIn("✗", line)
+        self.assertIn("Project settings → Teams", line)
+        asked = []
+        az = FakeAzure(members=("The Lead", "Dev One"))
+        PI.init(az, Clone(self).root, apply=True, setup=ok_setup, doctor_rows=no_doctor, out=lambda l: None, project="p",
+                team_ok=lambda q: asked.append(q) or True, memory=self.memory)
+        self.assertTrue(asked and "Dev One" in asked[0])
+        code, lines = self.run_init(az, team_ok=None)            # confirmed once: kept until the roster changes
+        self.assertIn("✓", self.item(lines, "team"))
+        code, lines = self.run_init(FakeAzure(members=("The Lead", "Dev One", "Dev Two")), team_ok=None)
+        self.assertIn("✗", self.item(lines, "team"))
+
+    def test_an_unresolved_identity_is_named_by_its_tail_not_its_type(self):
+        enc = PI.branch_token(PROJECT_ID, REPO_ID, "main")
+        d = "Microsoft.IdentityModel.Claims.ClaimsIdentity;tenant\\lead@example.org"
+        acl = [{"token": enc, "acesDictionary": {d: {"descriptor": d, "allow": PI.FORCE_PUSH, "deny": 0}}}]
+        az = FakeAzure(acl=acl, refuse=("identities",))
+        code, lines = self.run_init(az)
+        line = self.item(lines, "branch security")
+        self.assertIn("lead@example.org", line)
+        self.assertNotIn("Microsoft.IdentityModel", line)
 
     def test_a_top_level_entry_the_guard_does_not_allow_is_named(self):
         clone = Clone(self)

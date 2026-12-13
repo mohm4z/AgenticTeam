@@ -84,7 +84,12 @@ function Get-PinnedSdk {
 # The SDK dotnet itself picks in the solution's folder (global.json, its rollForward, later patches), or $null.
 function Get-ResolvedSdk {
     Push-Location $SdkFolder
-    try { $v = (& dotnet --version 2>$null | Select-Object -First 1); $code = $LASTEXITCODE } finally { Pop-Location }
+    try {
+        for ($try = 0; $try -lt 2; $try++) {          # a first run, or another dotnet busy, can fail once
+            $v = (& dotnet --version 2>$null | Select-Object -First 1); $code = $LASTEXITCODE
+            if ($code -eq 0 -and $v) { break }
+        }
+    } finally { Pop-Location }
     if ($code -eq 0 -and $v) { return "$v".Trim() }
     return $null
 }

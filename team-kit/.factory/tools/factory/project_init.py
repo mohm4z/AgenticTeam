@@ -27,7 +27,11 @@ POLICY_TYPES = collections.OrderedDict([
 ])
 MERGE_TYPES = {"squash": "allowSquash", "noFastForward": "allowNoFastForward", "rebase": "allowRebase",
                "rebaseMerge": "allowRebaseMerge"}
-INTEGRATION_MERGE = ("squash", "noFastForward")      # factory merge squashes a task; the sync from main is a basic merge
+# The kit's merge rule, never a project's choice: into sprint/*, a task is squashed (factory merge) and main comes in with a
+# basic merge (factory sync-pr); into main, only a basic merge, so the sprint's commits stay main's ancestors and the next
+# release meets no conflict of its own.
+INTEGRATION_MERGE = ("squash", "noFastForward")
+MAIN_MERGE = ("noFastForward",)
 
 GIT_NAMESPACE = "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87"   # Azure's «Git Repositories» security namespace
 FORCE_PUSH, BYPASS_PUSH, BYPASS_PR = 8, 128, 32768
@@ -35,6 +39,7 @@ GUARDED = ((FORCE_PUSH, "Force push"), (BYPASS_PUSH, "Bypass policies when pushi
            (BYPASS_PR, "Bypass policies when completing pull requests"))
 ZERO = "0" * 40
 MEMORY = os.path.join(os.path.expanduser("~"), ".factory", "sprint.json")
+INIT_MEMORY = os.path.join(os.path.expanduser("~"), ".factory", "init.json")     # the roster the lead confirmed
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "project-values.json")
 
 
@@ -170,7 +175,8 @@ def check_path_rules(root):
             if not any(rx.match(f) for f in files):
                 dead.append("%s: %s" % (name, pattern))
     if dead:
-        return LEFT_MARK, "paths that match no file: %s (FACTORY.md step 5)" % "; ".join(dead)
+        return NOTE_MARK, ("no file yet for %s: fine if the product has none of these; edit the glob when the first one lands "
+                           "(FACTORY.md step 5)" % "; ".join(dead))
     return OK_MARK, "every rule's paths match the product's files"
 
 
@@ -193,12 +199,12 @@ def check_config(root):
         problems.append("branches.integration is not set")
     if not (config.get("verify") or {}).get("build"):
         problems.append("verify.build is not set")
-    bad = [m for m in (config.get("release") or {}).get("merge") or [] if m not in MERGE_TYPES]
-    if bad:
-        problems.append("release.merge names unknown merge types %s (known: %s)" % (", ".join(bad), ", ".join(MERGE_TYPES)))
     if problems:
         return LEFT_MARK, "; ".join(problems) + " (FACTORY.md step 6)"
-    return OK_MARK, "main branches %s, integration %s" % (", ".join(targets), pattern)
+    said = "main branches %s, integration %s" % (", ".join(targets), pattern)
+    if "merge" in (config.get("release") or {}):
+        return NOTE_MARK, said + "; release.merge is not read: the kit's rule is a basic merge into main (delete the key)"
+    return OK_MARK, said
 
 
 # ---- Azure ----
@@ -222,9 +228,9 @@ def _ref_sha(call, rid, branch):
     return next((r["objectId"] for r in (b or {}).get("value") or [] if r.get("name") == "refs/heads/" + branch), None)
 
 
-def wanted_policies(targets, pattern, lead, main_merge):
+def wanted_policies(targets, pattern, lead):
     """(ref, matchKind, policy name, settings) the kit needs; settings hold only the values judged."""
-    scopes = [("refs/heads/" + t, "Exact", main_merge) for t in targets]
+    scopes = [("refs/heads/" + t, "Exact", list(MAIN_MERGE)) for t in targets]
     if pattern:
         ref, match = integration_scope(pattern)
         scopes.append((ref, match, list(INTEGRATION_MERGE)))
@@ -235,8 +241,7 @@ def wanted_policies(targets, pattern, lead, main_merge):
                                                        "message": "The lead reviews every pull request into this branch."}))
         out.append((ref, match, "Work item linking", {}))
         out.append((ref, match, "Comment requirements", {}))
-        if merge is not None:
-            out.append((ref, match, "Require a merge strategy", {v: k in merge for k, v in MERGE_TYPES.items()}))
+        out.append((ref, match, "Require a merge strategy", {v: k in merge for k, v in MERGE_TYPES.items()}))
     return out
 
 
@@ -282,7 +287,7 @@ def _short(ref, match):
     return name + "*" if match == "Prefix" else name
 
 
-def step_policies(call, rid, targets, pattern, main_merge, apply):
+def step_policies(call, rid, targets, pattern, apply):
     s, me = call("GET", "connectionData", org_level=True, version="7.1-preview")
     if s != 200:
         return LEFT_MARK, register._refusal("who is signed in could not be read", s, me, "the token is refused")
@@ -290,7 +295,7 @@ def step_policies(call, rid, targets, pattern, main_merge, apply):
     s, configs = call("GET", "policy/configurations")
     if s != 200:
         return LEFT_MARK, register._refusal("the policies could not be read", s, configs, "Code: Read")
-    plan = plan_policies((configs or {}).get("value") or [], rid, wanted_policies(targets, pattern, lead, main_merge))
+    plan = plan_policies((configs or {}).get("value") or [], rid, wanted_policies(targets, pattern, lead))
     counts = collections.Counter(p[0] for p in plan)
     notes = []
     if apply:
@@ -316,9 +321,6 @@ def step_policies(call, rid, targets, pattern, main_merge, apply):
     wide = [p for p in plan if p[0] == "project-wide"]
     if wide:
         notes.append("a project-wide policy differs, left for the lead: %s" % ", ".join("%s on %s" % (p[3], _short(p[1], p[2])) for p in wide))
-    if main_merge is None:
-        notes.append("factory.json names no release.merge: the lead decides the main branches' merge types, for example "
-                     "[\"noFastForward\"] (FACTORY.md step 1)")
     done = "%s %d" % ("created" if apply else "to create", counts["create"]) if counts["create"] else ""
     head = ", ".join(x for x in ("kept %d" % counts["kept"] if counts["kept"] else "", done,
                                  "updated %d" % counts["update"] if apply and counts["update"] else "") if x)
@@ -356,7 +358,7 @@ def step_security(call, project_id, rid, branches):
     s, b = call("GET", "identities?descriptors=%s" % urllib.parse.quote(",".join(seen), safe=","), org_level=True, host="vssps")
     if s == 200:
         names = {i.get("descriptor"): i.get("providerDisplayName") for i in (b or {}).get("value") or []}
-    text = "; ".join("%s may %s" % (names.get(d) or d[:40], ", ".join("%s on %s" % (w, l) for l, w in sorted(v)))
+    text = "; ".join("%s may %s" % (names.get(d) or _who(d), ", ".join("%s on %s" % (w, l) for l, w in sorted(v)))
                      for d, v in sorted(seen.items()))
     return NOTE_MARK, text + " — reported only: changing it is the lead's choice (Repos → Branches → «…» → Branch security)"
 
@@ -379,7 +381,56 @@ def step_token(call, project):
     return OK_MARK, "reads answered; the writes need %s" % SCOPES_NEEDED, []
 
 
-def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=print, project=None):
+def _who(descriptor):
+    """A descriptor the identity service did not name: the user it ends with, never its type."""
+    tail = descriptor.split(";", 1)[-1].rsplit("\\", 1)[-1]
+    return "the user %s (an explicit entry: often the repository's creator)" % tail
+
+
+def _confirmed_roster(memory, project, team, names):
+    try:
+        with open(memory, encoding="utf-8") as f:
+            return json.load(f).get("%s/%s" % (project, team)) == sorted(names)
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def _confirm_roster(memory, project, team, names):
+    try:
+        with open(memory, encoding="utf-8") as f:
+            seen = json.load(f)
+    except (OSError, ValueError):
+        seen = {}
+    seen["%s/%s" % (project, team)] = sorted(names)
+    os.makedirs(os.path.dirname(memory), exist_ok=True)
+    with open(memory, "w", encoding="utf-8") as f:
+        json.dump(seen, f, ensure_ascii=False)
+
+
+def step_team(call, info, project, apply, team_ok, memory):
+    """The team's members are who factory team and the PC registry know: the lead adds them and confirms the roster once
+    (again when it changes)."""
+    team = info.get("defaultTeam") or {}
+    name = team.get("name")
+    st, members = call("GET", "projects/%s/teams/%s/members" % (info["id"], team.get("id")), org_level=True)
+    names = sorted(m["identity"]["displayName"] for m in (members or {}).get("value") or []) if st == 200 else []
+    add = ("add your developers to %s (Project settings → Teams → %s → Members): they are who factory team and the PC "
+           "registry know" % (name, name))
+    if st != 200:
+        return LEFT_MARK, "%s's members not read (HTTP %s; the token needs «Project and Team: Read»): %s" % (name, st, add)
+    roster = "%s: %d member(s): %s" % (name, len(names), ", ".join(names) or "none")
+    if _confirmed_roster(memory, project, name, names):
+        return OK_MARK, roster + " (the roster the lead confirmed)"
+    yes = team_ok is True or (callable(team_ok) and apply and team_ok(
+        "%s. Is this the whole team, the lead and every developer? [y/N] " % roster))
+    if yes:
+        _confirm_roster(memory, project, name, names)
+        return OK_MARK, roster + " (confirmed)"
+    return LEFT_MARK, "%s — %s, then confirm it: factory init --apply asks (or --team-ok)" % (roster, add)
+
+
+def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=print, project=None, team_ok=None,
+         memory=INIT_MEMORY):
     """The lead's one pass. Returns 0 when nothing is left (no ✗), else 1."""
     if call is None:
         from . import azdo
@@ -404,9 +455,8 @@ def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=pr
             show(LEFT_MARK, name, "the check itself failed: %s" % str(e)[:120])
     try:
         config, targets, pattern = load_config(root)
-        main_merge = (config.get("release") or {}).get("merge")
     except Exception:
-        config, targets, pattern, main_merge = {}, [], None, None
+        config, targets, pattern = {}, [], None
 
     mark, text, refused = step_token(call, project)
     show(mark, "token", text)
@@ -434,7 +484,7 @@ def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=pr
                 show(OK_MARK, "repository", "%s, with %s; this clone's origin" % (repo, ", ".join(targets) or "no main branch named"))
         if rid:
             try:
-                show(*_swap(step_policies(call, rid, targets, pattern, main_merge, apply), "branch policies"))
+                show(*_swap(step_policies(call, rid, targets, pattern, apply), "branch policies"))
             except Refused as e:
                 show(LEFT_MARK, "branch policies", str(e))
             branches = [(t, t) for t in targets]
@@ -447,7 +497,7 @@ def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=pr
             show(SKIP_MARK, "branch security", "after the repository")
 
     try:
-        result = setup(call=call, apply=apply)
+        result = setup(call=call, apply=apply, project=project)
         pending = [x for x in result["steps"] if "would" in x]
         if pending:
             show(LEFT_MARK, "process", "%s: %d to do (%s): run with --apply" % (result["process"], len(pending), "; ".join(pending[:4])))
@@ -460,14 +510,7 @@ def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=pr
         show(SKIP_MARK, "team", "the project was not read")
         show(SKIP_MARK, "sprint", "the project was not read")
     else:
-        team = info.get("defaultTeam") or {}
-        st, members = call("GET", "projects/%s/teams/%s/members" % (info["id"], team.get("id")), org_level=True)
-        names = [m["identity"]["displayName"] for m in (members or {}).get("value") or []] if st == 200 else []
-        if names:
-            show(OK_MARK, "team", "%s: %d member(s): %s" % (team.get("name"), len(names), ", ".join(names)))
-        else:
-            show(LEFT_MARK, "team", "%s has no member read (HTTP %s): add the developers (Project settings → Teams → %s → Add)"
-                 % (team.get("name"), st, team.get("name")))
+        show(*_swap(step_team(call, info, project, apply, team_ok, memory), "team"))
         show(*_swap(step_sprint(call, rid, pattern), "sprint"))
 
     rows_d = doctor_rows()

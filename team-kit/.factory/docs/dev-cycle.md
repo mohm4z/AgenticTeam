@@ -16,6 +16,10 @@ release's pull requests. The analysts' steps and deployments are not part of thi
 
 ## 1. Set up a PC (once, lead and developers alike)
 
+**The shortest path.** Install Git, clone the product (below, «Folders»), open Claude in the clone and say «ابدأ التجهيز»
+(start the setup): the `pc-setup` skill runs the script below with you, one step at a time. If Claude answers that Python is
+missing, its message gives one command: copy it into PowerShell, run it, then open Claude again and say «ابدأ التجهيز».
+
 **One script.** Install Git (`winget install --exact --id Git.Git`), clone the product (below, «Folders»), then from the clone,
 in Windows PowerShell:
 

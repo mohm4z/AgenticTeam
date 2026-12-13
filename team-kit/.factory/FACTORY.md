@@ -43,8 +43,8 @@ left. It checks the steps below in order, with the lead's token: the copy, «Pro
 the command guard's values, the path rules, `factory.json`, the token's scopes, the repository and its main branches, the
 branch policies, branch security, the process, the team and its members, the current sprint and its branch, and last
 `factory doctor` on this PC. `factory init --apply` then sets, through Azure's API, what is not already right: the branch
-policies of step 1 (the lead as required reviewer, his own vote counting; linked work items; resolved comments; the merge
-types) and the process of step 7. Branch security is read and reported, never changed. What only the lead can do (create
+policies of step 1 (the lead as required reviewer, his own vote counting; linked work items; resolved comments; the kit's
+merge types) and the process of step 7. Branch security is read and reported, never changed. What only the lead can do (create
 the repository, fill a row, add a member) stays a ✗ line with the exact step, and the next run checks it again. A second
 run changes nothing that is right. The steps below are the same work by hand.
 
@@ -54,11 +54,11 @@ run changes nothing that is right. The steps below are the same work by hand.
    integration branch pattern, for example `sprint/` (Project values: Integration branch). Then, in Azure Repos (Project
    settings → Repos → Repositories → the repository → Policies, or Repos → Branches → the branch's «…» → Branch policies):
    - **Each main branch**: «Automatically included reviewers» with the lead, required; «Check for linked work items»,
-     required; «Check for comment resolution», required; «Limit merge types» as the lead decides for release pull requests,
-     recorded beside Project values: Main branches. The kit never completes a release pull request (`factory release-prs`
-     only opens them). «Basic merge (no fast-forward)» keeps each task's squash commit on the main branch; a squash there
-     leaves the main branch with commits the integration branch lacks, so a later release from that branch meets its own
-     changes as conflicts.
+     required; «Check for comment resolution», required; «Limit merge types» set to «Basic merge (no fast-forward)» only.
+     This is the kit's rule, not a project's choice: a basic merge keeps the sprint's commits as the main branch's
+     ancestors; a squash would leave the main branch with commits the sprint's branch lacks, so the next release from it
+     would meet its own changes as conflicts. `factory release-prs` only opens the release pull requests; the lead completes
+     them, with a basic merge.
    - **The integration prefix** («Protect current and future branches matching a specified pattern», for example
      `sprint/*`): the same, with «Limit merge types» set to «Squash merge» and «Basic merge (no fast-forward)», no rebase.
      `factory merge` completes a task's pull request with a squash of exactly the head it checked, and refuses while any
@@ -70,8 +70,8 @@ run changes nothing that is right. The steps below are the same work by hand.
      makes the branch take pull requests only.
    No build agent and no Azure pipeline: nothing here needs one (see «Accepted risk: no protected run» below).
    `factory doctor` reads these policies (read only) and names what is still missing on each branch; `factory init --apply`
-   sets them, the main branches' merge types from factory.json `release.merge` (for example `["noFastForward"]`), never
-   guessed.
+   sets them. The merge types are the kit's: into `sprint/*`, a squash for a task and a basic merge from main; into a main
+   branch, a basic merge only.
 2. **Copy.** Copy `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.azuredevops/` and `.factory/` into the product's root. Before
    copying, look for a file the product already has at the same path (usually `AGENTS.md`, `CLAUDE.md`,
    `.claude/settings.json`): merge it by hand instead of overwriting it.
@@ -87,8 +87,7 @@ run changes nothing that is right. The steps below are the same work by hand.
    (`{"command", "baseline"}` for the ESLint count ratchet), `client_build` and `vuln` (`[{"command", "fail_when",
    "environments"}]`); the client test command carries its worker bound and may write a JSON report to `{report}`;
    `generated` lists the generated files a merge never resolves by hand; `release.targets` lists the main branches
-   `factory release-prs` opens pull requests to, in order (a task never starts from one), and `release.merge` their merge
-   types (`squash`, `noFastForward`, `rebase`, `rebaseMerge`: the lead's choice, step 1); `branches.integration` names
+   `factory release-prs` opens pull requests to, in order (a task never starts from one); `branches.integration` names
    the branch tasks start from and merge into, `"sprint/{sprint}"` by default in the shape, where `{sprint}` is the
    number ending the current iteration's name («Sprint 07» → `sprint/07`); `branches.kinds` renames a task branch's
    kind per item type (default `task`, `bug`, `story`, `enhancement`: Project values: Task branch pattern). The reader refuses an unknown top-level key (a key starting with

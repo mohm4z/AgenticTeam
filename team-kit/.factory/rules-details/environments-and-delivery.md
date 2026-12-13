@@ -58,7 +58,8 @@ This is the one full text of delivery. The main branch is closed to any push tha
 
 ## Running locally
 - **A brand-new PC starts from the project's setup guide**: the tools to install and in which order, the source host access and the personal access token with its scopes, the clone, the database, the
-  mock server, the API, the client, then the pipeline. Each step has its check. The guide lives there alone.
+  mock server, the API, the client, then the pipeline. Each step has its check. The guide lives there alone. On a new PC, or
+  when the developer asks to set it up («start the setup», «ابدأ التجهيز»), the pc-setup skill runs it with them.
 - Start in this order: the internal mock server, the API, then the client.
 - To see a screen as a role, the agent signs in itself and never asks the lead to.
 - Stop only a process you started, by its port number or its command line, never by image name, which stops another session's server.

@@ -1,6 +1,6 @@
 {
  "branches": {"integration": "sprint/{sprint}"},
- "release": {"targets": ["main"], "merge": ["noFastForward"]},
+ "release": {"targets": ["main"]},
  "reviewer": {"model": "gpt-6.2-sol", "effort": "high", "argue_timeout": 600, "hunt_timeout": 900},
  "verify": {
   "build": ["dotnet", "build", "Orders.slnx", "-c", "Release"],

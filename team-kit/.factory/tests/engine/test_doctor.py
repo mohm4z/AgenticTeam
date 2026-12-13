@@ -219,7 +219,7 @@ class BranchPolicies(unittest.TestCase):
     nothing is asked of a build, a status or a build service."""
 
     def complete(self):
-        return _branch("refs/heads/main") + _branch(SPRINT, "Prefix")
+        return _branch("refs/heads/main", squash=False) + _branch(SPRINT, "Prefix")
 
     def test_a_project_with_every_policy_is_ok_and_names_the_branches(self):
         status, found, fix = doctor.branch_policy_verdict(self.complete(), "r1", ["main"])
@@ -234,7 +234,7 @@ class BranchPolicies(unittest.TestCase):
             self.assertNotIn(word, found)
 
     def test_an_integration_branch_whose_merge_strategy_refuses_squash_fails(self):
-        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix", squash=False)
+        configs = _branch("refs/heads/main", squash=False) + _branch(SPRINT, "Prefix", squash=False)
         status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
         self.assertEqual(status, doctor.FAIL)
         self.assertIn("squash", found)
@@ -242,19 +242,26 @@ class BranchPolicies(unittest.TestCase):
     def test_an_integration_branch_without_a_basic_merge_warns(self):
         # the lead's sync from main is a basic merge: squashed, it leaves main's commits outside sprint/NN and the next
         # sync conflicts
-        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix", squash_only=True)
+        configs = _branch("refs/heads/main", squash=False) + _branch(SPRINT, "Prefix", squash_only=True)
         status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
         self.assertEqual(status, doctor.WARN)
         self.assertIn("Basic merge", found)
 
+    def test_a_main_branch_that_allows_a_squash_warns(self):
+        # the kit's rule: into main only a basic merge, so the sprint's commits stay main's ancestors
+        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix")
+        status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
+        self.assertEqual(status, doctor.WARN)
+        self.assertIn("main: the merge strategy is not", found)
+
     def test_an_integration_branch_that_allows_a_rebase_warns(self):
-        configs = _branch("refs/heads/main") + _branch(SPRINT, "Prefix", rebase=True)
+        configs = _branch("refs/heads/main", squash=False) + _branch(SPRINT, "Prefix", rebase=True)
         status, found, _ = doctor.branch_policy_verdict(configs, "r1", ["main"])
         self.assertEqual(status, doctor.WARN)
         self.assertIn("rebase", found)
 
     def test_no_integration_prefix_with_policies_warns(self):
-        status, found, _ = doctor.branch_policy_verdict(_branch("refs/heads/main"), "r1", ["main"])
+        status, found, _ = doctor.branch_policy_verdict(_branch("refs/heads/main", squash=False), "r1", ["main"])
         self.assertEqual(status, doctor.WARN)
         self.assertIn("integration", found)
 

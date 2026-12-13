@@ -68,6 +68,7 @@ def main(argv=None):
     s.add_argument("--apply", action="store_true")
     s = sub.add_parser("init", help="the lead: the project's one-time setup as one numbered checklist (a dry run without --apply)")
     s.add_argument("--apply", action="store_true")
+    s.add_argument("--team-ok", action="store_true", help="the team's members, as listed, are the whole team")
     s = sub.add_parser("sprint-start", help="the lead: «Sprint NN» with dates the lead gives or is asked, selected for the team, "
                                            "and its branch cut from main (a dry run without --apply)")
     s.add_argument("number"); s.add_argument("--start", help="YYYY-MM-DD"); s.add_argument("--length", type=int, help="days")
@@ -175,7 +176,9 @@ def main(argv=None):
             except (AttributeError, ValueError):
                 pass
             if a.cmd == "init":
-                return PI.init(apply=a.apply)
+                tty = sys.stdin.isatty()
+                return PI.init(apply=a.apply, team_ok=True if a.team_ok else
+                               ((lambda q: input(q).strip().lower() in ("y", "yes")) if tty else None))
             if a.cmd == "sync-pr":
                 _print(PI.sync_pr(gatekeeper.AzureApi(), launcher.PROJECT_ROOT, a.number, item=a.item))
                 return 0

@@ -56,7 +56,7 @@ class NoPythonHooks(unittest.TestCase):
         bash = git_bash()
         if not bash:
             self.skipTest("no Git bash on this PC")
-        root = tempfile.mkdtemp(prefix="factory-hook-")
+        root = self.root = tempfile.mkdtemp(prefix="factory-hook-")
         self.addCleanup(shutil.rmtree, root, True)
         hooks = os.path.join(root, ".factory", "tools", "hooks")
         os.makedirs(hooks)
@@ -77,6 +77,10 @@ class NoPythonHooks(unittest.TestCase):
                 self.assertIn(NO_PYTHON, err)
                 self.assertIn("setup.ps1", err)
                 self.assertNotIn("guard ran", out)
+                # the one command to copy, from this clone's own path, then what to say to Claude
+                self.assertIn('powershell -ExecutionPolicy Bypass -File "%s\\.factory\\tools\\dev-pc\\setup.ps1"'
+                              % self.root, err)
+                self.assertIn("ابدأ التجهيز", err)
 
     def test_the_store_alias_that_answers_nothing_counts_as_missing(self):
         fake = tempfile.mkdtemp(prefix="factory-alias-")
@@ -99,6 +103,33 @@ class NoPythonHooks(unittest.TestCase):
                     self.assertEqual(code, guard_exit)
                     self.assertIn("guard ran:{}", out)           # the hook's input reaches the guard
                     self.assertNotIn(NO_PYTHON, err)
+
+
+class PcSetupSkill(unittest.TestCase):
+    """Claude leads a new PC's setup: a skill that answers «start the setup» in both languages, and the rules file names it."""
+
+    def skill(self):
+        with open(os.path.join(KIT, ".claude", "skills", "pc-setup", "SKILL.md"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_it_answers_the_words_a_developer_uses(self):
+        head = self.skill().split("---", 2)[1]
+        for phrase in ("start the setup", "set up this PC", "ابدأ التجهيز", "جهّز الجهاز", "factory doctor"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, head)
+
+    def test_it_walks_the_checklist_and_never_reads_a_secret(self):
+        body = self.skill().split("---", 2)[2]
+        for needed in ("setup.ps1 -Check", "-ExecutionPolicy Bypass", "Notepad", "claude auth status", "factory doctor",
+                       "new terminal", "never read", "blocked-words.txt", "factory.env"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, body)
+
+    def test_the_rules_route_a_new_pc_to_it(self):
+        with open(os.path.join(KIT, "CLAUDE.md"), encoding="utf-8") as f:
+            rules = f.read()
+        section = rules.split("## Running locally", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("pc-setup", section)
 
 
 class SetupScript(unittest.TestCase):

@@ -576,6 +576,10 @@ team("T8b factory release-prs refused", "python -m factory release-prs --worktre
 team("T8b2 a developer releases their own claim", "python -m factory release 9 --pc dev1", "allowed")
 team("T8c factory sync refused", "python -m factory sync", "refused")
 team("T8d factory approve-plan refused", "python -m factory approve-plan 9999", "refused")
+team("T8d2 factory init refused", "python -m factory init --apply", "refused")
+team("T8d3 factory sprint-start refused", "python -m factory sprint-start 02", "refused")
+team("T8d4 factory sync-pr refused", "python -m factory sync-pr 02", "refused")
+team("T8d5 factory setup refused", "python -m factory setup --apply", "refused")
 team("T8e factory finish is the developer's own", "python -m factory finish 9999 --pc dev1", "allowed")
 team("T8f factory request refused", "python -m factory request notes.txt", "refused")
 # T7b: push.followTags is read as git reads a boolean — yes, on and 1 are true as well

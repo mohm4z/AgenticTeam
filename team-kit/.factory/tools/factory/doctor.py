@@ -167,9 +167,15 @@ def branch_policy_verdict(configs, repo_id, targets):
     if not targets:
         warns.append("factory.json names no release.targets (the main branches)")
     for t in targets:
-        missing = lacks(scoped("refs/heads/" + t, "Exact"))
+        on = scoped("refs/heads/" + t, "Exact")
+        missing = lacks(on)
         if missing:
             warns.append("%s lacks %s" % (t, ", ".join(missing)))
+        merge = [c["settings"] for c in on if c["type"].get("displayName") == "Require a merge strategy"]
+        if merge and not all(m.get("allowNoFastForward") and not any(m.get(k) for k in ("allowSquash", "allowRebase",
+                                                                                          "allowRebaseMerge")) for m in merge):
+            warns.append("%s: the merge strategy is not «Basic merge (no fast-forward)» only: a squash into a main branch "
+                         "leaves the sprint's commits outside it, and the next release conflicts" % t)
     prefixes = sorted({s["refName"] for c in live for s in (c.get("settings") or {}).get("scope") or []
                        if s.get("matchKind") == "Prefix" and mine(s) and s.get("refName")})
     if not prefixes:
