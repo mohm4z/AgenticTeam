@@ -110,7 +110,7 @@ class Base(unittest.TestCase):
 
     def lead_row(self, text):
         # the values are .factory/PROJECT-VALUES.md; CLAUDE.md keeps only its pointer and the Answer language row
-        os.makedirs(os.path.join(self.root, "docs"), exist_ok=True)
+        os.makedirs(os.path.join(self.root, ".factory"), exist_ok=True)
         with open(os.path.join(self.root, ".factory", "PROJECT-VALUES.md"), "w", encoding="utf-8") as f:
             f.write("# Project values\nThe rules cite each row by its name: «Project values: <row>».\n\n"
                     "| Value | What the project writes here |\n|---|---|\n| Lead | %s |\n| Answer language | English |\n" % text)
