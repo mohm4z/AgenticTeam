@@ -180,7 +180,7 @@
     "role_variable": "KIT_ROLE",
     "role": "developer",
     "remote": "origin",
-    "task_branch": "^(feature|bugfix)/([1-9][0-9]{0,8})-[a-z0-9]+(-[a-z0-9]+){1,4}$",
+    "task_branch": "^(task|bug|story|enhancement|docs)/([1-9][0-9]{0,8})-[a-z0-9]+(-[a-z0-9]+){1,4}$",
     "push_options": [
       "-u",
       "--set-upstream",

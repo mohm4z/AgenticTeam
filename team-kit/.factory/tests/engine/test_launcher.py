@@ -354,3 +354,19 @@ def _rel(path, root):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TaskBranchShape(unittest.TestCase):
+    """The command guard lets a developer push only a task branch: its shape names the same kinds the launcher gives a branch
+    (BRANCH_KINDS, and docs for a design session), so the two cannot drift apart."""
+
+    def test_the_guards_task_branch_names_the_launchers_kinds(self):
+        import re
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                            "tools", "guards", "command-rules.json")
+        with open(path, encoding="utf-8") as f:
+            shape = json.load(f)["team_push"]["task_branch"]
+        kinds = re.match(r"\^\(([a-z|]+)\)/", shape).group(1).split("|")
+        self.assertEqual(sorted(kinds), sorted(set(launcher.BRANCH_KINDS.values()) | {"docs"}))
+        for kind in kinds:
+            self.assertTrue(re.match(shape, "%s/3303-cancel-order" % kind))

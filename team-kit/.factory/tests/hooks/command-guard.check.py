@@ -513,13 +513,13 @@ shutil.rmtree(OLD, ignore_errors=True)
 
 # T: a work item (R15, A1, A10) — KIT_ROLE=developer: a direct git push is allowed only for their own task branch, in an explicit form;
 # the lead's steps are refused; with the variable unset or `lead` nothing changes. The calls run in a scratch repository whose config names
-# the task of each branch (feature/9999-test-run → 9999; feature/12-x-y → 9999, a branch whose recorded task is not the id in its name); each
+# the task of each branch (task/9999-test-run → 9999; task/12-x-y → 9999, a branch whose recorded task is not the id in its name); each
 # is a real local branch, since a name that is none is refused (T14).
 TEAM = os.path.join(SCRATCH, "team-repo")
 os.makedirs(TEAM)
 for step in (["init", "-q"], ["-c", "user.name=kit", "-c", "user.email=kit@localhost", "commit", "-q", "--allow-empty", "-m", "start"],
-             ["branch", "feature/9999-test-run"], ["branch", "feature/12-x-y"], ["branch", "feature/77-padded-id"],
-             ["config", "branch.feature/9999-test-run.kitTask", "9999"], ["config", "branch.feature/12-x-y.kitTask", "9999"]):
+             ["branch", "task/9999-test-run"], ["branch", "task/12-x-y"], ["branch", "task/77-padded-id"],
+             ["config", "branch.task/9999-test-run.kitTask", "9999"], ["config", "branch.task/12-x-y.kitTask", "9999"]):
     subprocess.run(["git", "-C", TEAM, *step], check=True, capture_output=True)
 
 
@@ -553,23 +553,23 @@ def team(name, command, expected, role="developer", where=None, hook_in=None):
 
 got = team_answers("git push origin sprint/01")
 expect("T1 developer push of sprint refused: the main session's and a worker's", got == {"main": "refused", "worker": "refused"}, got)
-got = team_answers("git push -u origin feature/9999-test-run")
+got = team_answers("git push -u origin task/9999-test-run")
 expect("T2 own task branch allowed: the main session's and a worker's", got == {"main": "allowed", "worker": "allowed"}, got)
 # T3: KIT_ROLE removed from the environment (and `lead`): a worker's push of the CR branch is allowed and the main session's refused, as today
 for role in (None, "lead"):
     got = team_answers("git push -u origin CRs/change-9", role=role)
     expect(f"T3 CR branch unchanged with KIT_ROLE {role or 'unset'}: a worker's push allowed, the main session's refused (every push is Haiku's)",
            got == {"main": "refused", "worker": "allowed"}, got)
-team("T4 unowned task branch refused: feature/12-x-y whose recorded task is 9999", "git push origin feature/12-x-y", "refused")
-team("T5 effective developer push refs: the explicit form refs/heads/b:refs/heads/b is allowed", "git push origin refs/heads/feature/9999-test-run:refs/heads/feature/9999-test-run", "allowed")
-team("T5b the upstream option and porcelain are allowed", "git push --porcelain --set-upstream origin feature/9999-test-run", "allowed")
-for command in ("git push", "git push origin HEAD", "git push origin feature/9999-test-run sprint/01", "git push origin feature/9999-test-run:sprint/01", "git push --follow-tags origin feature/9999-test-run",
-                "git push origin --delete feature/9999-test-run", "git push origin :feature/9999-test-run", "git push --all origin", "git push --mirror origin", "git push --tags origin",
-                "git push --force origin feature/9999-test-run", "git push origin feature/9999-test-run v1", "git push upstream feature/9999-test-run",
-                "git -c push.followTags=true push origin feature/9999-test-run"):
+team("T4 unowned task branch refused: task/12-x-y whose recorded task is 9999", "git push origin task/12-x-y", "refused")
+team("T5 effective developer push refs: the explicit form refs/heads/b:refs/heads/b is allowed", "git push origin refs/heads/task/9999-test-run:refs/heads/task/9999-test-run", "allowed")
+team("T5b the upstream option and porcelain are allowed", "git push --porcelain --set-upstream origin task/9999-test-run", "allowed")
+for command in ("git push", "git push origin HEAD", "git push origin task/9999-test-run sprint/01", "git push origin task/9999-test-run:sprint/01", "git push --follow-tags origin task/9999-test-run",
+                "git push origin --delete task/9999-test-run", "git push origin :task/9999-test-run", "git push --all origin", "git push --mirror origin", "git push --tags origin",
+                "git push --force origin task/9999-test-run", "git push origin task/9999-test-run v1", "git push upstream task/9999-test-run",
+                "git -c push.followTags=true push origin task/9999-test-run"):
     team(f"T6 effective developer push refs: «{command}» refused", command, "refused")
 subprocess.run(["git", "-C", TEAM, "config", "push.followTags", "true"], check=True, capture_output=True)
-team("T7 the allowed form with push.followTags set is refused", "git push -u origin feature/9999-test-run", "refused")
+team("T7 the allowed form with push.followTags set is refused", "git push -u origin task/9999-test-run", "refused")
 subprocess.run(["git", "-C", TEAM, "config", "--unset", "push.followTags"], check=True, capture_output=True)
 team("T8 the lead's step refused on a developer's PC: factory merge", "python -m factory merge 41", "refused")
 team("T8b factory release-prs refused", "python -m factory release-prs --worktree X:/int --repo-name r", "refused")
@@ -585,73 +585,84 @@ team("T8f factory request refused", "python -m factory request notes.txt", "refu
 # T7b: push.followTags is read as git reads a boolean — yes, on and 1 are true as well
 for value in ("yes", "on", "1", "TRUE"):
     subprocess.run(["git", "-C", TEAM, "config", "push.followTags", value], check=True, capture_output=True)
-    team(f"T7b the allowed form with push.followTags={value} is refused", "git push -u origin feature/9999-test-run", "refused")
+    team(f"T7b the allowed form with push.followTags={value} is refused", "git push -u origin task/9999-test-run", "refused")
 subprocess.run(["git", "-C", TEAM, "config", "--unset", "push.followTags"], check=True, capture_output=True)
 # T7c: a valueless «followTags» line under [push] is true as git reads a boolean, though git config --get prints nothing for it
 with open(os.path.join(TEAM, ".git", "config"), "a", encoding="utf-8", newline="\n") as config_file: config_file.write("[push]\n\tfollowTags\n")
-team("T7c the allowed form with a valueless push.followTags entry is refused", "git push -u origin feature/9999-test-run", "refused")
+team("T7c the allowed form with a valueless push.followTags entry is refused", "git push -u origin task/9999-test-run", "refused")
 subprocess.run(["git", "-C", TEAM, "config", "--unset", "push.followTags"], check=True, capture_output=True)
-team("T7d the allowed form once that entry is removed is allowed again", "git push -u origin feature/9999-test-run", "allowed")
-# T9: the checkout a push acts on is the call's own folder, never the hook process's: OTHER records no task for feature/9999-test-run
+team("T7d the allowed form once that entry is removed is allowed again", "git push -u origin task/9999-test-run", "allowed")
+# T9: the checkout a push acts on is the call's own folder, never the hook process's: OTHER records no task for task/9999-test-run
 OTHER = os.path.join(SCRATCH, "other-repo")
 os.makedirs(OTHER)
 subprocess.run(["git", "-C", OTHER, "init", "-q"], check=True, capture_output=True)
 OTHER_POSIX = OTHER.replace("\\", "/")
-team("T9 the call's own checkout records the task: allowed while the hook process runs elsewhere", "git push -u origin feature/9999-test-run", "allowed", hook_in=OTHER)
-team("T9b the call's own checkout records no task: refused while the hook process runs in one that does", "git push -u origin feature/9999-test-run", "refused", where=OTHER, hook_in=TEAM)
-team("T9c a push into another checkout (git -C) is refused", f"git -C {OTHER_POSIX} push origin feature/9999-test-run", "refused")
-team("T9d a push after a folder change is refused", f"cd {OTHER_POSIX} && git push origin feature/9999-test-run", "refused")
-team("T9e a push with --git-dir is refused", f"git --git-dir={OTHER_POSIX}/.git push origin feature/9999-test-run", "refused")
+team("T9 the call's own checkout records the task: allowed while the hook process runs elsewhere", "git push -u origin task/9999-test-run", "allowed", hook_in=OTHER)
+team("T9b the call's own checkout records no task: refused while the hook process runs in one that does", "git push -u origin task/9999-test-run", "refused", where=OTHER, hook_in=TEAM)
+team("T9c a push into another checkout (git -C) is refused", f"git -C {OTHER_POSIX} push origin task/9999-test-run", "refused")
+team("T9d a push after a folder change is refused", f"cd {OTHER_POSIX} && git push origin task/9999-test-run", "refused")
+team("T9e a push with --git-dir is refused", f"git --git-dir={OTHER_POSIX}/.git push origin task/9999-test-run", "refused")
 # T10 (verify r3): a global option before «push», with or without its own value, is no explicit form — the push is still read as one and refused
 for command in ("git -c user.name=kit push origin sprint/01", "git --namespace kit push origin sprint/01", "git --no-pager push origin sprint/01",
-                "git -c user.name=kit push -u origin feature/9999-test-run"):
+                "git -c user.name=kit push -u origin task/9999-test-run"):
     team(f"T10 a global option before push: «{command}» refused", command, "refused")
 # T11 (verify r3): the recorded work item is compared as git prints it — a value padded with spaces is not the id in the branch's name
-subprocess.run(["git", "-C", TEAM, "config", "branch.feature/77-padded-id.kitTask", " 77 "], check=True, capture_output=True)
-team("T11 a padded kitTask is not the branch's id: refused", "git push -u origin feature/77-padded-id", "refused")
+subprocess.run(["git", "-C", TEAM, "config", "branch.task/77-padded-id.kitTask", " 77 "], check=True, capture_output=True)
+team("T11 a padded kitTask is not the branch's id: refused", "git push -u origin task/77-padded-id", "refused")
 # T12 (verify r4): the shorthand is a local branch and nothing else — a tag of the same name, its task recorded, would be what is sent
-subprocess.run(["git", "-C", TEAM, "config", "branch.feature/88-tagged-name.kitTask", "88"], check=True, capture_output=True)
-subprocess.run(["git", "-C", TEAM, "tag", "feature/88-tagged-name"], check=True, capture_output=True)
-team("T12 a tag named as a task branch, no branch of that name: refused", "git push -u origin feature/88-tagged-name", "refused")
-subprocess.run(["git", "-C", TEAM, "branch", "feature/88-tagged-name"], check=True, capture_output=True)
-team("T12b a task branch a tag shares its name with: refused", "git push -u origin feature/88-tagged-name", "refused")
-subprocess.run(["git", "-C", TEAM, "tag", "-d", "feature/88-tagged-name"], check=True, capture_output=True)
-team("T12c the same branch once the tag is gone: allowed", "git push -u origin feature/88-tagged-name", "allowed")
+subprocess.run(["git", "-C", TEAM, "config", "branch.task/88-tagged-name.kitTask", "88"], check=True, capture_output=True)
+subprocess.run(["git", "-C", TEAM, "tag", "task/88-tagged-name"], check=True, capture_output=True)
+team("T12 a tag named as a task branch, no branch of that name: refused", "git push -u origin task/88-tagged-name", "refused")
+subprocess.run(["git", "-C", TEAM, "branch", "task/88-tagged-name"], check=True, capture_output=True)
+team("T12b a task branch a tag shares its name with: refused", "git push -u origin task/88-tagged-name", "refused")
+subprocess.run(["git", "-C", TEAM, "tag", "-d", "task/88-tagged-name"], check=True, capture_output=True)
+team("T12c the same branch once the tag is gone: allowed", "git push -u origin task/88-tagged-name", "allowed")
 # T13 (verify r4): git as Windows spells it is the same git — git.exe, and either by its full path
 for command in ("git.exe push origin sprint/01", "C:/Git/cmd/git.exe push origin sprint/01", "GIT.EXE push origin HEAD"):
     team(f"T13 «{command}» refused", command, "refused")
-team("T13b «git.exe push -u origin feature/9999-test-run» allowed", "git.exe push -u origin feature/9999-test-run", "allowed")
+team("T13b «git.exe push -u origin task/9999-test-run» allowed", "git.exe push -u origin task/9999-test-run", "allowed")
 # T15 (verify r4): a slug of one word is no task branch — the approved rule's two to five words
-subprocess.run(["git", "-C", TEAM, "branch", "feature/55-one"], check=True, capture_output=True)
-subprocess.run(["git", "-C", TEAM, "config", "branch.feature/55-one.kitTask", "55"], check=True, capture_output=True)
-team("T15 a one-word slug: refused", "git push -u origin feature/55-one", "refused")
+subprocess.run(["git", "-C", TEAM, "branch", "task/55-one"], check=True, capture_output=True)
+subprocess.run(["git", "-C", TEAM, "config", "branch.task/55-one.kitTask", "55"], check=True, capture_output=True)
+team("T15 a one-word slug: refused", "git push -u origin task/55-one", "refused")
 # T13c (verify r5): git by a quoted path with spaces, PowerShell's call operator before it, is a push all the same: refused
-for command in ('& "C:/Program Files/Git/cmd/git.exe" push origin sprint/01', '& "C:/Program Files/Git/cmd/git.exe" push -u origin feature/9999-test-run'):
+for command in ('& "C:/Program Files/Git/cmd/git.exe" push origin sprint/01', '& "C:/Program Files/Git/cmd/git.exe" push -u origin task/9999-test-run'):
     team(f"T13c «{command}» refused", command, "refused")
 # T16 (verify r5): git cannot be asked about the branch (the call's folder is gone) — no decision, so the push is refused, never let through
-team("T16 a push whose checkout git cannot read: refused", "git push -u origin feature/9999-test-run", "refused",
+team("T16 a push whose checkout git cannot read: refused", "git push -u origin task/9999-test-run", "refused",
      where=os.path.join(SCRATCH, "no-such-folder"), hook_in=TEAM)
 # T14 (verify r4): a task branch whose task is recorded but which is no local branch is refused
-subprocess.run(["git", "-C", TEAM, "config", "branch.feature/66-gone-branch.kitTask", "66"], check=True, capture_output=True)
-team("T14 a recorded task with no local branch: refused", "git push -u origin feature/66-gone-branch", "refused")
+subprocess.run(["git", "-C", TEAM, "config", "branch.task/66-gone-branch.kitTask", "66"], check=True, capture_output=True)
+team("T14 a recorded task with no local branch: refused", "git push -u origin task/66-gone-branch", "refused")
 # T17 (verify r6): PowerShell's folder verbs in any case are a folder change all the same — the push would run in another checkout
-for command in (f"set-location {OTHER_POSIX}; git push -u origin feature/9999-test-run", f"SET-LOCATION {OTHER_POSIX}; git push -u origin feature/9999-test-run",
-                f"push-location {OTHER_POSIX}; git push -u origin feature/9999-test-run", f"CD {OTHER_POSIX}; git push -u origin feature/9999-test-run"):
+for command in (f"set-location {OTHER_POSIX}; git push -u origin task/9999-test-run", f"SET-LOCATION {OTHER_POSIX}; git push -u origin task/9999-test-run",
+                f"push-location {OTHER_POSIX}; git push -u origin task/9999-test-run", f"CD {OTHER_POSIX}; git push -u origin task/9999-test-run"):
     team(f"T17 «{command.replace(OTHER_POSIX, '<other>')}» refused", command, "refused")
 # T17b (verify r7): a folder change on a line of its own before the push, in a command of several lines, is a folder change all the same
-for command in (f"git status\nset-location {OTHER_POSIX}\ngit push -u origin feature/9999-test-run", f"git status\r\ncd {OTHER_POSIX}\r\ngit push -u origin feature/9999-test-run"):
+for command in (f"git status\nset-location {OTHER_POSIX}\ngit push -u origin task/9999-test-run", f"git status\r\ncd {OTHER_POSIX}\r\ngit push -u origin task/9999-test-run"):
     team(f"T17b «{command.replace(OTHER_POSIX, '<other>')!r}» refused", command, "refused")
 # T18: PowerShell's Pop-Location is a folder change, and git spelled in capitals is the same git push
-for command in ("Pop-Location; git push -u origin feature/9999-test-run", "pop-location\ngit push -u origin feature/9999-test-run",
-                f"cd {OTHER_POSIX}; GIT push -u origin feature/9999-test-run", f"cd {OTHER_POSIX}; Git.exe push -u origin feature/9999-test-run",
-                "cd; git push -u origin feature/9999-test-run", "popd&& git push -u origin feature/9999-test-run"):
+for command in ("Pop-Location; git push -u origin task/9999-test-run", "pop-location\ngit push -u origin task/9999-test-run",
+                f"cd {OTHER_POSIX}; GIT push -u origin task/9999-test-run", f"cd {OTHER_POSIX}; Git.exe push -u origin task/9999-test-run",
+                "cd; git push -u origin task/9999-test-run", "popd&& git push -u origin task/9999-test-run"):
     team(f"T18 «{command.replace(OTHER_POSIX, '<other>')!r}» refused", command, "refused")
 # T18b: a folder verb named with its module, as PowerShell allows, is a folder change all the same
 QUALIFIED = "Microsoft.PowerShell.Management\\"
-for command in (f"{QUALIFIED}Pop-Location; git push -u origin feature/9999-test-run", f"{QUALIFIED}Set-Location {OTHER_POSIX}; git push -u origin feature/9999-test-run",
-                f"{QUALIFIED}Push-Location {OTHER_POSIX}; git push -u origin feature/9999-test-run", f"git status\n{QUALIFIED}set-location {OTHER_POSIX}\ngit push -u origin feature/9999-test-run"):
+for command in (f"{QUALIFIED}Pop-Location; git push -u origin task/9999-test-run", f"{QUALIFIED}Set-Location {OTHER_POSIX}; git push -u origin task/9999-test-run",
+                f"{QUALIFIED}Push-Location {OTHER_POSIX}; git push -u origin task/9999-test-run", f"git status\n{QUALIFIED}set-location {OTHER_POSIX}\ngit push -u origin task/9999-test-run"):
     team(f"T18b «{command.replace(OTHER_POSIX, '<other>')!r}» refused", command, "refused")
-team("T18b the push alone, with no folder verb before it, stays allowed", "git push -u origin feature/9999-test-run", "allowed")
+team("T18b the push alone, with no folder verb before it, stays allowed", "git push -u origin task/9999-test-run", "allowed")
+# T19: every branch kind the launcher names (launcher.BRANCH_KINDS, and docs for a design session) is a task branch; the old
+# feature/ and bugfix/ shapes are not
+for kind, number in (("bug", 101), ("story", 102), ("enhancement", 103), ("docs", 104)):
+    name = "%s/%d-two-words" % (kind, number)
+    subprocess.run(["git", "-C", TEAM, "branch", name], check=True, capture_output=True)
+    subprocess.run(["git", "-C", TEAM, "config", "branch.%s.kitTask" % name, str(number)], check=True, capture_output=True)
+    team(f"T19 the {kind} kind: «git push -u origin {name}» allowed", "git push -u origin " + name, "allowed")
+for name, number in (("feature/105-two-words", 105), ("bugfix/106-two-words", 106)):
+    subprocess.run(["git", "-C", TEAM, "branch", name], check=True, capture_output=True)
+    subprocess.run(["git", "-C", TEAM, "config", "branch.%s.kitTask" % name, str(number)], check=True, capture_output=True)
+    team(f"T19b no kind the launcher names: «git push -u origin {name}» refused", "git push -u origin " + name, "refused")
 
 
 def guard_pattern(name):
