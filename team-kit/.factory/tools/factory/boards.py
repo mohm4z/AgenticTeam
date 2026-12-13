@@ -95,7 +95,7 @@ class AzureBoards:
     def whoami(self):
         """The token's person (connectionData), {"id", "name"}: the one who claims, never asked."""
         from . import team
-        return team.whoami(self.azdo.call)
+        return team.whoami(self.azdo.call, getattr(self.azdo, "PROJECT", None))
 
 
 class FakeBoards:

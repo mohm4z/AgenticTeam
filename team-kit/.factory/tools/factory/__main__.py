@@ -233,7 +233,7 @@ def main(argv=None):
                                me=identity.me(boards), old_pcs=identity.old_pcs(a.pc)))
         elif a.cmd == "whoami":
             me = identity.me(B.open_boards(a.boards)) or {}
-            _print({"you": me.get("name"), "pc": identity.this_pc(), "work": _pcs(a)})
+            _print({"you": me.get("name"), "sign-in": me.get("mail") or None, "pc": identity.this_pc(), "work": _pcs(a)})
         elif a.cmd == "code-gate":
             if a.item is not None and a.pc:
                 b = BND.load(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))

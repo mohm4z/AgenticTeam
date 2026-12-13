@@ -40,15 +40,50 @@ def configured_team(root=None):
         return None
 
 
-def whoami(call):
-    """The token's person: connectionData's authenticated user, {"id", "name", "mail"}. The kit never asks a person's name."""
+def _is_mail(value):
+    return "@" in (value or "")
+
+
+def _a_name(*values):
+    """The first value that is a person's name, never a sign-in e-mail."""
+    return next((v for v in values if v and not _is_mail(v)), None)
+
+
+def _name_elsewhere(call, uid, project):
+    """When connectionData gives the sign-in e-mail as the name (item 28a): the identity service's names, then the team's
+    roster entry for the same id. None when neither knows more."""
+    try:
+        s, b = call("GET", "identities?identityIds=%s" % uid, org_level=True, host="vssps", version="7.1")
+        if s == 200:
+            for v in (b or {}).get("value") or []:
+                found = _a_name(v.get("customDisplayName"), v.get("providerDisplayName"))
+                if found:
+                    return found
+    except Exception:
+        pass
+    if project:
+        try:
+            for m in read_roster(call, project)["members"]:
+                if m.get("id") == uid and _a_name(m.get("name")):
+                    return m["name"]
+        except Exception:
+            pass
+    return None
+
+
+def whoami(call, project=None):
+    """The token's person: connectionData's authenticated user, {"id", "name", "mail"}. The kit never asks a person's name.
+    "name" is what people see: the display name, never the sign-in e-mail when any reader knows the name; "mail" is only a
+    matching key (a work item's uniqueName)."""
     s, me = call("GET", "connectionData", org_level=True, version="7.1-preview")
     user = (me or {}).get("authenticatedUser") or {}
     if s != 200 or not user.get("id"):
         raise Unread("connectionData: HTTP %s" % s)
-    mail = ((user.get("properties") or {}).get("Account") or {}).get("$value") or ""
-    return {"id": user["id"], "name": user.get("providerDisplayName") or user.get("customDisplayName") or user["id"],
-            "mail": mail}
+    given = (user.get("customDisplayName"), user.get("providerDisplayName"))
+    mail = ((user.get("properties") or {}).get("Account") or {}).get("$value") or next((v for v in given if _is_mail(v)), "")
+    name = _a_name(*given) or _name_elsewhere(call, user["id"], project) or next((v for v in given if v), None) or mail \
+        or user["id"]
+    return {"id": user["id"], "name": name, "mail": mail}
 
 
 def _member(m):

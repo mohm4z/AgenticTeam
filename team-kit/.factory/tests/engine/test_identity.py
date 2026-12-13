@@ -189,6 +189,7 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 0, err)
         got = json.loads(out)
         self.assertEqual((got["you"], got["pc"]), ("Dev One", "LAPTOP-2"))
+        self.assertEqual(list(got)[:2], ["you", "sign-in"])     # item 28a: the name first; the e-mail only beside it
         self.assertEqual(got["work"], os.path.join(self.dir, "pcs"))
 
 

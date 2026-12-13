@@ -103,6 +103,32 @@ class Roster(Base):
     def test_the_caller_is_connection_datas_user(self):
         self.assertEqual(T.whoami(Azure()), {"id": ME, "name": "Dev One", "mail": ""})
 
+    def test_the_name_shown_is_the_display_name_never_the_sign_in_mail(self):
+        # item 28a: on the lead's PC connectionData's providerDisplayName was the sign-in e-mail; the e-mail is only a key
+        mail = "dev.one@example.test"
+
+        class Identities(Azure):
+            def __init__(self, identities=200, **kw):
+                super().__init__(me=(ME, mail), **kw)
+                self.identities = identities
+
+            def __call__(self, method, path, body=None, org_level=False, version=None, content_type=None, host=None,
+                         team=None, **kw):
+                if path.startswith("identities?identityIds="):
+                    self.calls.append((path, host))
+                    if self.identities != 200:
+                        return self.identities, {"message": "TF400813: not authorized"}
+                    return 200, {"value": [{"id": ME, "providerDisplayName": mail, "customDisplayName": "Dev One (custom)"}]}
+                return super().__call__(method, path, body, org_level, version, content_type, host, team, **kw)
+
+        got = T.whoami(Identities())
+        self.assertEqual((got["name"], got["mail"]), ("Dev One (custom)", mail))
+        self.assertEqual(T.whoami(Identities(identities=401), "p")["name"], "Dev One")   # the roster names the same id
+        got = T.whoami(Identities(identities=401, members=()), "p")                   # nothing else knows: the e-mail stays
+        self.assertEqual((got["name"], got["mail"]), (mail, mail))
+        self.assertEqual(T.whoami(Azure())["name"], "Dev One")                         # a real name is asked nowhere else
+        self.assertFalse([c for c in Azure().calls if c[0].startswith("identities")])
+
     def test_on_the_roster_by_id_then_by_name(self):
         roster = T.read_roster(Azure(), "p")
         self.assertTrue(T.on_roster({"id": "id-dev2", "name": "x"}, roster))

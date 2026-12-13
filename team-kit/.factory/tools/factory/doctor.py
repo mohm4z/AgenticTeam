@@ -413,7 +413,7 @@ def check_team(others_failed, call=None, boards=None, pc=None, kit=None, project
             from . import azdo
             call, project = azdo.call, azdo.PROJECT
         team = T.configured_team(root)
-        me = T.whoami(call)
+        me = T.whoami(call, project)
         try:
             roster = T.read_roster(call, project, team)
             on, why = T.on_roster(me, roster), None
