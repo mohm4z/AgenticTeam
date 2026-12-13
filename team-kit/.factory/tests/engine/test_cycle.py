@@ -157,42 +157,26 @@ class CycleTests(unittest.TestCase):
         self.assertIn("report.md", str(refused.exception))
         self.assertEqual(ran, [])
 
-    def test_open_runs_the_bound_session_in_the_worktree_with_the_binding(self):
+    def test_resume_takes_the_task_into_this_session_and_starts_nothing(self):
+        # Item 31: no session is started for a task; resume checks the binding and the claim and prints where the work is.
         wt = os.path.join(self.dir, "wt")
         os.makedirs(wt)
         bpath = self.write("binding.json", json.dumps(self.binding(wt)))
-        ran = []
-
-        class Done:
-            returncode = 0
-
-        os.makedirs(os.path.join(self.dir, "state"), exist_ok=True)
-        cycle.launcher.render_settings(os.path.join(self.dir, "state", "settings.json"))
-        code = cycle.open_session(bpath, run=lambda cmd, cwd, env: ran.append((cmd, cwd, env)) or Done(),
-                                  find=lambda: ("C:/bin/claude.exe", (2, 1, 340)), confirm=lambda boards, b: None)
-        cmd, cwd, env = ran[0]
-        self.assertEqual((code, cmd[0], cwd, env["FACTORY_BINDING"]), (0, "C:/bin/claude.exe", wt, bpath))
-        self.assertNotIn("--plugin-dir", cmd)  # the project carries .claude itself
-
-        def refused():
-            raise cycle.launcher.LaunchRefused("no claude command found")
-        with self.assertRaises(cycle.Refused):
-            cycle.open_session(bpath, run=lambda *a, **k: Done(), find=refused)
-        ok = lambda: ("C:/bin/claude.exe", (2, 1, 340))
-        with self.assertRaises(cycle.Refused) as lost:
-            cycle.open_session(bpath, run=lambda *a, **k: Done(), find=ok, confirm=lambda boards, b: "item 1 is now claimed by dev2")
-        self.assertIn("claimed by dev2", str(lost.exception))
-        with open(os.path.join(self.dir, "state", "settings.json"), "w", encoding="utf-8") as f:
-            json.dump({"hooks": {}}, f)
-        with self.assertRaises(cycle.Refused) as bad:
-            cycle.open_session(bpath, run=lambda *a, **k: Done(), find=ok, confirm=lambda boards, b: None)
-        self.assertIn("hook settings are not the guard's", str(bad.exception))
-        cycle.launcher.render_settings(os.path.join(self.dir, "state", "settings.json"))
-        cycle.BND.revoke(cycle.BND.load(bpath), "the lead stopped it")
-        with self.assertRaises(cycle.Refused) as revoked:
-            cycle.open_session(bpath, run=lambda *a, **k: Done(), find=ok, confirm=lambda boards, b: None)
-        self.assertIn("revoked", str(revoked.exception))
-        self.assertEqual(len(ran), 1)
+        env = {k: v for k, v in os.environ.items() if k != cycle.BND.SESSION_ENV}
+        with mock.patch.dict(os.environ, env, clear=True):
+            out = cycle.resume(bpath, confirm=lambda boards, b: None)
+            self.assertEqual((out["worktree"], out["binding"]), (wt, bpath))
+            self.assertIn("no Claude Code session id", out["session"])
+            with self.assertRaises(cycle.Refused) as lost:
+                cycle.resume(bpath, confirm=lambda boards, b: "item 1 is now claimed by dev2")
+            self.assertIn("claimed by dev2", str(lost.exception))
+            cycle.BND.revoke(cycle.BND.load(bpath), "the lead stopped it")
+            with self.assertRaises(cycle.Refused) as revoked:
+                cycle.resume(bpath, confirm=lambda boards, b: None)
+            self.assertIn("revoked", str(revoked.exception))
+            with self.assertRaises(cycle.Refused) as missing:
+                cycle.resume(os.path.join(self.dir, "none.json"), confirm=lambda boards, b: None)
+            self.assertIn("factory start", str(missing.exception))
 
     def test_find_claude_refuses_a_missing_broken_or_old_binary(self):
         L = cycle.launcher

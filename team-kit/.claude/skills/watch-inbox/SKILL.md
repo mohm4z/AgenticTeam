@@ -5,7 +5,7 @@ description: "Watch what waits for this PC's person on Azure Boards and Repos ev
 
 # watch-inbox — say what is new, once
 
-**Who runs it:** the developer or the lead, in a Claude Code session on their own PC (not a task's bound session).
+**Who runs it:** the developer or the lead, in a Claude Code session on their own PC.
 **Why:** a message between Claude sessions reaches only the same PC; Azure is the team's shared channel, so each PC asks it.
 **Input:** for a developer, the clone (the person is the token's, the PC this computer's; neither is asked). **Output:** a short note each time something new waits.
 
@@ -17,11 +17,9 @@ description: "Watch what waits for this PC's person on Azure Boards and Repos ev
    shown once is never listed again; a changed one (a new vote, a new note, a new push) is listed once more.
 2. **Each round:** an empty list says nothing at all. Otherwise one line per entry: its `why` and its `next` command, in the
    answer language. Never repeat an entry from an earlier round, and never list what the seen list filtered.
-3. **A developer's new `start` entry** may be acted on at once: run its `next` (`factory start`), then `factory open` in a
-   terminal window of its own (it runs the task's bound Claude session there, interactive:
-   `Start-Process powershell -ArgumentList '-NoExit','-Command','factory open <id>'`), and tell the
-   developer to say «work on <id> up to the code gate» in it: the `dev-task` skill writes the task's own spec until
-   `spec-check` passes, argues it (`factory argue`) and runs `factory code-gate`. No lead approval is waited for: the lead
+3. **A developer's new `start` entry** may be acted on at once, in this same session and only when it works on no task: run the
+   `dev-task` skill on it up to the code gate (its `factory start`, then the task's own spec until `spec-check` passes, the
+   argue (`factory argue`) and `factory code-gate`). No lead approval is waited for: the lead
    reviews at the pull request. One task at a time, and never a task listed as `waits`.
 4. **The lead's entries are notices only:** `merge`, `sync`, `request` and `stale` are told, never acted on. The loop never runs
    `factory merge`, `factory sync-pr`, a vote or an approval by itself; those stay the lead's word.
@@ -36,4 +34,4 @@ requested of you or changed (Azure DevOps → User settings → Notifications).
 ## Never
 
 - Merge, approve, vote, push or complete anything because an entry appeared.
-- Start a second task while one is open in a bound session, or a task that waits for another to land.
+- Start a second task while this session works on one, or a task that waits for another to land.

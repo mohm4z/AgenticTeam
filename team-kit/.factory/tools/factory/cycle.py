@@ -3,7 +3,8 @@
   request  the lead files a hand-written request as it came (not reviewed), then again with the clarified SPEC.md: the parent
            item the split is published under
   start    a developer claims a task and prepares its worktree and binding; refused while a task it depends on (code, data, order)
-           has not landed. `factory open` then runs the bound Claude session in the developer's own terminal
+           has not landed. The session that ran it works on the task from then on (item 31: no other session, no terminal);
+           `factory resume` takes the task into any later session
   finish   the developer's verify, push and PR, in one go; refused without the report the developer wrote
   merge    on the lead's PC: CHECK again on the PR's head, the lead's vote, the squash, and every work item of the PR marked
            landed
@@ -183,35 +184,31 @@ def start(boards, item_id, pc, pcs_root, repo, boards_spec, profile="coder", bas
     commit = reachable.pin()                          # fetched and pinned before the claim, with or without dependencies
     claim = claims.claim(boards, item_id, pc, record_dir=os.path.join(launcher.pc_dir(pcs_root, pc), "claims"), me=me,
                          old_pcs=old_pcs)
-    prepared = launcher.launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=base, base_commit=commit,
-                               feature=feature, dry_run=True)
-    return {"claim": claim, "worktree": prepared["worktree"], "branch": prepared["branch"], "binding": prepared["binding"],
-            "next": "factory open %d" % int(item_id)}
+    prepared = launcher.launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=base, base_commit=commit, feature=feature)
+    return dict(_take(BND.load(prepared["binding"])), claim=claim)
 
 
-def open_session(bpath, run=subprocess.run, find=None, confirm=None):
-    """Runs the bound session in this terminal: the launcher's own command, in the worktree, with the binding in its environment.
-    The binary is checked first: a missing, broken or too old Claude Code is refused before anything starts."""
+def _take(b):
+    """This session works on the task from now on (its record, from CLAUDE_CODE_SESSION_ID); what the session needs to do it."""
+    taken = BND.activate(b, BND.session_id())
+    return {"item": b["item"], "worktree": b["worktree"], "branch": b.get("branch"), "base": b.get("base_sha"), "binding": b["_path"],
+            "paths": b["paths"], "spec": b.get("spec"),
+            "session": "this session works on the task" if taken else
+                       "no Claude Code session id here: run factory resume %d inside the session that does the work" % b["item"]}
+
+
+def resume(bpath, confirm=None):
+    """Takes the task into this session, whichever it is (item 31): the binding must stand and the claim still hold. No other
+    session keeps the task. Nothing is started."""
+    if not os.path.exists(bpath):
+        raise Refused("this PC holds no binding at %s: the task was not started here (factory start <item>)" % bpath)
     b = BND.load(bpath)
-    try:
-        claude, _ = (find or launcher.find_claude)()
-    except launcher.LaunchRefused as e:
-        raise Refused(str(e))
-    settings_path = os.path.join(b["state_dir"], "settings.json")
-    try:
-        with open(settings_path, encoding="utf-8") as f:
-            problems = launcher.check_settings(json.load(f))
-    except (OSError, ValueError) as e:
-        problems = ["the saved hook settings cannot be read (%s)" % str(e)[:80]]
-    if problems:
-        raise Refused("the task's hook settings are not the guard's: %s. Run factory start again." % "; ".join(problems))
     if BND.revoked(b):
-        raise Refused("this task's binding was revoked: run factory start again")
+        raise Refused("this task's binding was revoked (%s): run factory start again" % BND.revoked(b))
     lost = (confirm or claims.confirm)(B.open_boards(b["boards"]), b)
     if lost:
         raise Refused("the claim no longer holds: %s" % lost)
-    cmd = [claude, "--settings", settings_path, "--disallowedTools", ",".join(launcher.DISALLOWED_TOOLS)]
-    return run(cmd, cwd=b["worktree"], env=dict(os.environ, **{BND.ENV_VAR: bpath})).returncode
+    return _take(b)
 
 
 def target_tip(b, run=subprocess.run):
@@ -452,6 +449,7 @@ def finish(bpath, api, boards, run_verify=verify.run, push=launcher.push, base_n
         raise Refused("verify failed: " + " | ".join(verify.tests_section(ev).splitlines()))
     record = push(bpath)
     opened = gatekeeper.open_pr(api, b, record, boards)
+    BND.deactivate(b, BND.session_id())             # the session is free again; review comments: factory resume
     return {"verify": "passed", "head": record["head"][:12], **opened}
 
 

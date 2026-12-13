@@ -2,7 +2,7 @@
 
 The factory is five things copied once into the root of the product's repository and committed there: `CLAUDE.md`,
 `AGENTS.md`, `docs/PROJECT-VALUES.md`, `.claude/` and `.factory/` (with `.azuredevops/` on Azure DevOps). From then on every
-Claude session opened in a clone of the product (the lead's and each developer's task) loads the rules (`CLAUDE.md`, and the
+Claude session opened in a clone of the product (the lead's and each developer's) loads the rules (`CLAUDE.md`, and the
 code rules `.claude/rules/code-rules.md` once a code file is read), the agents and skills (`.claude/`), the two guards (`.claude/settings.json`) and the `factory` command (`.factory/tools/bin`). There is no
 second repository and nothing to install as a plugin. The PC setup and the daily cycle are `.factory/docs/dev-cycle.md`.
 
@@ -25,7 +25,7 @@ second repository and nothing to install as a plugin. The PC setup and the daily
     ├── docs/
     │   └── team-rules.md      dev-cycle.md
     ├── tools/
-    │   ├── hooks/             prompt_guard.py, command_guard.py, run.py (+ kit-hooks.json for a task's session)
+    │   ├── hooks/             prompt_guard.py, command_guard.py (+ run.py and kit-hooks.json, which doctor checks)
     │   ├── guards/            command-rules.json, blocked-words.txt (the project's, step 4) and its example, catalogue/ (guard-test catalogue)
     │   ├── factory/           the task engine (claim, start, verify, evidence, test-select, spec-check, publish …)
     │   ├── bin/               factory, factory.cmd — the engine's command
@@ -60,6 +60,10 @@ team. It is read through the current sprint's capacities (the Work Items scope a
 `FACTORY_PC` overrides it); neither is ever asked, and `factory whoami` prints both. The clone stays wherever it was cloned:
 lanes and sessions go to `<clone>-work` beside it (`FACTORY_PCS` overrides it). A claim holds «<display name> — <pc>» in
 Custom.FactoryClaimPC; `tools/factory/claims.py` says how it is matched and how a claim from before (a bare PC name) is honoured.
+A task runs in the developer's own session (desktop app or CLI): `factory start` makes its worktree `<clone>-work\<pc>\wt\<id>`
+and its binding, and the session works on it; `factory resume <id>` takes it into any other session. The guard
+(`command_guard.py`) judges a write by the worktree it lands in, against that task's paths and code gate, and refuses any other
+write in the clone while the session works on a task (dev-cycle.md §3).
 
 1. **Branches and policies.** First, because the lead's merge reads them. The repository comes before it: the lead creates
    it in Azure Repos with its main branch. The lead decides the branches: the main

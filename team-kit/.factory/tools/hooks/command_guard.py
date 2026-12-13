@@ -37,6 +37,10 @@ the lead, 2026-11-27 (a `dotnet restore --force` left a NuGet package half writt
 `dotnet nuget locals … --clear`, a restore or build with `--force`, `RestoreForce`/`RestoreNoCache`, deleting a NuGet folder — is
 answered «ask» for everyone, workers included (`everyone_ask_rules`), so it runs only when he approves the prompt. A call some other
 rule refuses is still refused: the ask is given last.
+
+item 31 (the lead, 2026-12-13): a task runs in the developer's own session, with no second session bound to it, so this hook holds the
+task's files: a write inside a task's worktree is judged by that task's binding, and a session that works on a task writes nothing
+else in the clone (check_task_write).
 """
 import json, os, re, shlex, subprocess, sys
 
@@ -436,13 +440,52 @@ def redirect_targets(text, masked, folder, shell):
     return found
 
 
-def shell_targets(line, cwd, shell="bash", depth=0):
+TOUCH_VALUED = {"truncate": {"s", "size", "r", "reference"}, "install": {"m", "mode", "o", "owner", "g", "group", "t", "target-directory"},
+                "sed": {"e", "expression", "f", "file", "l", "line-length"},
+                "remove-item": {"path", "literalpath", "filter", "include", "exclude", "stream"},
+                "rename-item": {"path", "literalpath", "newname"}}
+TOUCH_VALUED["ri"] = TOUCH_VALUED["del"] = TOUCH_VALUED["erase"] = TOUCH_VALUED["rd"] = TOUCH_VALUED["remove-item"]
+TOUCH_VALUED["ren"] = TOUCH_VALUED["rename-item"]
+
+
+def touched_targets(words, folder):
+    """Item 31, for the task guard only: the paths one command deletes, empties, links, renames or edits in place — rm, rmdir, unlink,
+    chmod, truncate, ln, install, dd's of=, sed -i, Remove-Item (ri, del, erase, rd), Rename-Item (ren) — as (path, folder)."""
+    if not words: return []
+    name = os.path.basename(words[0]).lower()
+    if name.endswith(".exe"): name = name[:-4]
+    args = words[1:]
+    if name in ("del", "erase", "rd", "rmdir") and os.name == "nt":
+        args = [word for word in args if not re.match(r"^/\w$", word)]   # cmd's switches, /q /s
+    operands, named = split_options(args, TOUCH_VALUED.get(name, set()))
+    values = lambda *keys: [part for key in keys for value in named.get(key, []) if value for part in value.split(ARRAY) if part]
+    each = lambda found: [part for word in found for part in word.split(ARRAY) if part]
+    if name in ("rm", "rmdir", "unlink", "truncate"):
+        paths = operands
+    elif name == "chmod":
+        paths = operands[1:]
+    elif name in ("ln", "install"):
+        paths = values("t", "target-directory") or operands[-1:]
+    elif name == "dd":
+        paths = [word[3:] for word in args if word.startswith("of=")]
+    elif name == "sed":
+        in_place = any(word.startswith("-i") or word.startswith("--in-place") for word in args)
+        paths = (operands if named.get("e") or named.get("expression") or named.get("f") or named.get("file") else operands[1:]) if in_place else []
+    elif name in ("remove-item", "ri", "del", "erase", "rd", "rename-item", "ren"):
+        paths = values("path", "literalpath") or each(operands[:1] if name in ("rename-item", "ren") else operands)
+    else:
+        return []
+    return [(path, folder) for path in paths]
+
+
+def shell_targets(line, cwd, shell="bash", depth=0, deep=False):
     """Every file a shell line may create, as (path, folder it is relative to), read as `shell` reads it (bash, powershell or cmd). A cd,
     Set-Location or pushd earlier in the line moves the folder for what follows, each against the folder before it (`cd -` goes back, popd
     pops, and leaves the folder `cd -` goes back to, as a cd does); a redirection of the cd itself (`cd docs>notes.md`) is opened before it
     moves; where the line leaves the folder unknown — a bare cd, `cd -` with nothing before it, an empty popd — the call's own cwd stands in.
     A list Bash or PowerShell runs in the background (`cd docs && make &`) runs in a subshell: after its `&` the folders are what they were
-    where that list began; cmd's `&` runs the next command after it, in the same folder (Lane 954, fix 5)."""
+    where that list began; cmd's `&` runs the next command after it, in the same folder (Lane 954, fix 5). `deep` (the task guard, item 31)
+    adds what a command deletes, renames or edits in place (touched_targets)."""
     here, before, stack, found = cwd, None, [], []
     listed, ended = (here, before, []), None   # the folders where the current list began, and the separator that ended the last piece
     for piece, separator in cut_at_separators(drop_heredocs(line, shell), shell):
@@ -474,13 +517,15 @@ def shell_targets(line, cwd, shell="bash", depth=0):
         if not text: continue
         masked = masked_quotes(text, shell)
         found += redirect_targets(text, masked, here, shell)
-        found += command_targets(split_words(without_redirections(text, masked, shell), shell), here)
+        words = split_words(without_redirections(text, masked, shell), shell)
+        found += command_targets(words, here)
+        if deep: found += touched_targets(words, here)
         for wrapper, inner_shell in zip(WRAPPERS, ("bash", "powershell", "cmd", shell)):
             inner = wrapper.match(text)
             if inner and depth < 3:
                 wrapped = inner.group(1).strip()
                 if len(wrapped) > 1 and wrapped[0] == wrapped[-1] and wrapped[0] in "\"'": wrapped = wrapped[1:-1]
-                found += shell_targets(wrapped, here, inner_shell, depth + 1)
+                found += shell_targets(wrapped, here, inner_shell, depth + 1, deep)
                 break
     return [(path, folder) for path, folder in found if path and not UNKNOWN_TARGET.search(path)]
 
@@ -515,6 +560,111 @@ def check_top_level(call, rules):
         entry = where[len(checkout) + 1:].split(os.sep)[0]
         if entry.lower() not in allowed:
             deny(f"refused — «{path[:120]}» would be a new entry at the top of a checkout: {top['reason']}.")
+
+
+TASK_RECORDS = ("bindings", "sessions", "active", "claims", "journal")   # under <work>/<pc>/.factory: written by the factory alone
+
+
+def task_work_root():
+    """The folder a PC's tasks live in, as identity.work_root reads it: FACTORY_PCS, else <clone>-work beside the primary checkout."""
+    given = os.environ.get("FACTORY_PCS", "").strip()
+    return os.path.normcase(os.path.abspath(given)) if given else PRIMARY.rstrip(os.sep) + "-work"
+
+
+def factory_module(name):
+    """A module of the kit's own factory package (<kit>/tools/factory), loaded from source like the rest of the guard."""
+    import importlib
+    tools = os.path.join(KIT_ROOT, "tools")
+    if tools not in sys.path: sys.path.insert(0, tools)
+    return importlib.import_module("factory." + name)
+
+
+def task_write_targets(call):
+    """What this call may write, as (path as given, full path): a Write, Edit or NotebookEdit path, or a shell line's targets (deep)."""
+    tool, given = call.get("tool_name") or "", call.get("tool_input") or {}
+    cwd = os.path.normcase(os.path.abspath(str(call.get("cwd") or os.getcwd())))
+    if tool in WRITERS:
+        path = str(given.get("file_path") or given.get("notebook_path") or "")
+        found = [(path, cwd)] if path else []
+    elif tool in SHELLS:
+        shell = "powershell" if tool == "PowerShell" else "bash"
+        found = shell_targets(str(given.get("command") or ""), cwd, shell, deep=True)
+    else:
+        return []
+    return [(path, place(path, folder)) for path, folder in found]
+
+
+def session_record_exists(work, session):
+    """Whether any PC folder of the work folder holds this session's task record (factory.binding.active reads it)."""
+    if not re.match(r"^[A-Za-z0-9_-]{1,128}$", session) or not os.path.isdir(work): return False
+    return any(os.path.isfile(os.path.join(work, pc, ".factory", "active", session + ".json")) for pc in os.listdir(work))
+
+
+def judge_task_write(call, path, where, pcd, item, active, binding_module):
+    """A write inside <work>/<pc>/wt/<item>: judged by that task's binding alone, the factory's own write policy deciding it."""
+    wt = os.path.join(pcd, "wt", item)
+    if active is not None and str(active["item"]) != item:
+        deny(f"refused — «{path[:120]}» is in task {item}'s worktree, and this session works on task {active['item']} "
+             f"({active['worktree']}): one task per session. Finish it, or take task {item} with factory resume {item}.")
+    try:
+        b = binding_module.load(os.path.join(pcd, ".factory", "bindings", item + ".json"))
+    except FileNotFoundError:
+        deny(f"refused — «{path[:120]}»: {wt} is a task worktree with no binding, so nothing is written in it. Run factory start {item}.")
+    if os.path.normcase(os.path.abspath(b["worktree"])) != wt:
+        deny(f"refused — «{path[:120]}»: task {item}'s binding names another worktree ({b['worktree']}).")
+    lost = binding_module.revoked(b)
+    if lost:
+        deny(f"refused — «{path[:120]}»: task {item}'s claim was lost ({lost}), so nothing more is written in its worktree.")
+    policy = factory_module("policy")
+    agent = (call.get("agent_type") or "?") if call.get("agent_id") else None
+    profile, why = policy.profile_for(b, agent)
+    if why:
+        deny(f"refused — «{path[:120]}» in task {item}'s worktree: {why}; there only the task's coder writes, and the main session "
+             f"its spec and report.")
+    # The main session writes the task's spec (the spec-writer's folder) as well as what its host profile writes (item 31).
+    profiles = [profile] + (["spec-writer"] if agent is None and "spec-writer" in policy.PROFILES else [])
+    reasons = [policy._write_refusal(where, wt, policy.PROFILES[name], b) for name in profiles]
+    if all(reasons):
+        deny(f"refused — «{path[:120]}» in task {item}'s worktree: {reasons[0]} (its paths: {', '.join(b['paths']) or 'none'}).")
+
+
+def check_task_write(call, rules):
+    """Item 31 (the lead, 2026-12-13: «the session in front of the developer does the work»): the guard finds a write's task by the
+    write's own path, never by the session's folder or environment.
+    - A write inside <work>/<pc>/wt/<id>/ is judged by task <id>'s binding (<work>/<pc>/.factory/bindings/<id>.json): inside its paths
+      and past its code gate, by the main session or the task's coder; refused when the binding is missing, names another worktree or
+      was revoked, and when this session works on another task.
+    - The task records under <work>/<pc>/.factory (bindings, sessions, active, claims, journal) are the factory's: no call writes them.
+    - A session works on a task when its record <work>/<pc>/.factory/active/<session_id>.json names a task whose binding stands
+      (`factory start` and `factory resume` write it; `factory finish` removes it). While it does, nothing in the clone is written.
+    - A session with no such record keeps today's rules. A failure while judging a write that touches the work folder, or in a session
+      with a record, refuses the call; any other failure is warned and let through (guarded)."""
+    work = task_work_root()
+    session = str(call.get("session_id") or "")
+    held = session_record_exists(work, session)
+    try:
+        targets = task_write_targets(call)
+    except Exception:
+        if held: deny("refused — this session works on a task, and the files this call writes could not be read, so it is refused.")
+        raise
+    if not targets or (not held and not any(inside_of(where, work) for _, where in targets)): return
+    try:
+        binding_module = factory_module("binding")
+        active = binding_module.active(work, session) if held else None
+        for path, where in targets:
+            if inside_of(where, work) and where != work:
+                parts = where[len(work) + 1:].split(os.sep)
+                if len(parts) >= 3 and parts[1] == "wt" and parts[2].isdigit():
+                    judge_task_write(call, path, where, os.path.join(work, parts[0]), parts[2], active, binding_module)
+                elif len(parts) >= 3 and parts[1] == ".factory" and parts[2] in TASK_RECORDS:
+                    deny(f"refused — «{path[:120]}» is a task record of the factory's ({parts[2]}): only factory commands write it.")
+            elif active is not None and inside_of(where, PRIMARY):
+                deny(f"refused — «{path[:120]}»: this session works on task {active['item']}, whose files are written in its worktree "
+                     f"{active['worktree']} by absolute path; the clone is not written while the task is open here (factory finish ends it).")
+    except SystemExit:
+        raise
+    except Exception as error:
+        deny(f"refused — the task guard could not judge this write ({type(error).__name__}: {str(error)[:120]}), so it is refused.")
 
 
 def guarded(check, call, rules):
@@ -649,6 +799,7 @@ if call.get("tool_name") in READERS:   # Read and Grep come here for the secret 
     if warning: print(json.dumps(spoken()))
     sys.exit(0)
 guarded(check_top_level, call, rules)
+guarded(check_task_write, call, rules)
 guarded(check_team_push, call, rules)
 check_token(call, rules["token_refused"])
 if call.get("agent_id") and call.get("tool_name") in WRITERS:

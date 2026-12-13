@@ -214,7 +214,7 @@ def _review(call, p, me):
     s, w = call("GET", "git/repositories/%s/pullRequests/%d/workitems" % (rid, n))
     tasks = [int(x["id"]) for x in (w or {}).get("value") or []] if s == 200 else []
     if open_threads or any(v < 0 for _, v in votes):
-        nxt = ("factory open %d" % tasks[0]) if tasks else "factory inbox"
+        nxt = ("factory resume %d" % tasks[0]) if tasks else "factory inbox"
     else:
         parts.append("approved: the lead merges it")
         nxt = "factory inbox"
@@ -244,7 +244,7 @@ def developer(boards, call, root, me, repo):
                 text = " ".join(cycle._plain(note.get("text")).split())
                 found["returned"].append(entry("returned", item["id"], title, "Active with a new note from %s: %s"
                                                % (_person(note.get("createdBy")), text[:120]),
-                                               "factory open %d" % item["id"], note.get("id")))
+                                               "factory resume %d" % item["id"], note.get("id")))
     for p in _active_prs(call, creator=me["id"]):
         if into(p.get("targetRefName", "")):
             e = _review(call, p, me)

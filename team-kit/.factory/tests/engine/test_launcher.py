@@ -1,5 +1,5 @@
-"""The launcher: it binds a session only to a claim this PC holds, refuses hook settings that miss a hook or fail open, keeps the
-binding outside the worktree, stops a session whose claim moved, and freezes the publication record at the person's push."""
+"""The launcher: it binds a task only to a claim this PC holds and starts no process (item 31), keeps the
+binding outside the worktree, revokes a binding whose claim moved, and freezes the publication record at the person's push."""
 import hashlib
 import json
 import os
@@ -60,17 +60,7 @@ class LauncherTests(unittest.TestCase):
         return claims.claim(self.boards, self.item, pc, record_dir=os.path.join(launcher.pc_dir(self.pcs, pc), "claims"))
 
     def launch(self, pc="dev1", **kw):
-        return launcher.launch(self.item, pc, "coder", self.pcs, self.repo, self.spec, dry_run=True, **kw)
-
-    def test_a_named_old_binary_is_probed_before_anything_is_prepared(self):
-        self.claim()
-        old = os.path.join(self.dir, "old-claude.cmd")
-        with open(old, "w") as f:
-            f.write("@echo 2.1.300 (Claude Code)" + os.linesep)
-        with self.assertRaises(launcher.LaunchRefused) as cm:
-            launcher.launch(self.item, "dev1", "coder", self.pcs, self.repo, self.spec, dry_run=False, claude=old)
-        self.assertIn("older than", str(cm.exception))
-        self.assertFalse(os.path.exists(os.path.join(launcher.pc_dir(self.pcs, "dev1"), "bindings")))
+        return launcher.launch(self.item, pc, "coder", self.pcs, self.repo, self.spec, **kw)
 
     def test_no_claim_record_refused(self):
         with self.assertRaises(launcher.LaunchRefused) as cm:
@@ -92,22 +82,6 @@ class LauncherTests(unittest.TestCase):
             self.launch()
         self.assertIn("lists no paths", str(cm.exception))
 
-    def test_settings_missing_a_hook_or_failing_open_refused(self):
-        self.claim()
-        with open(os.path.join(_util.ROOT, "tools", "hooks", "kit-hooks.json")) as f:
-            hooks = json.load(f)
-        bad1 = json.loads(json.dumps(hooks)); del bad1["hooks"]["Stop"]
-        bad2 = json.loads(json.dumps(hooks)); bad2["hooks"]["PreToolUse"][0]["hooks"][0].pop("onFailure")
-        bad3 = json.loads(json.dumps(hooks)); bad3["hooks"]["PreToolUse"][0]["matcher"] = "Edit|Bash"
-        for bad, words in ((bad1, "Stop hook is missing"), (bad2, "does not fail closed"), (bad3, "every tool")):
-            p = os.path.join(self.dir, "hooks-bad.json")
-            with open(p, "w") as f:
-                json.dump(bad, f)
-            with self.subTest(words=words):
-                with self.assertRaises(launcher.LaunchRefused) as cm:
-                    self.launch(hooks_file=p)
-                self.assertIn(words, str(cm.exception))
-
     def test_a_base_that_is_not_a_remote_branch_refused(self):
         self.claim()
         with self.assertRaises(launcher.LaunchRefused) as cm:
@@ -117,7 +91,7 @@ class LauncherTests(unittest.TestCase):
     def test_a_design_launch_works_on_the_items_docs_branch(self):
         # Step 5: the SA's docs session is bound to its item and works on docs/<item>-<slug>, where the contract may be written.
         self.claim()
-        out = launcher.launch(self.item, "dev1", "solution-architect", self.pcs, self.repo, self.spec, dry_run=True)
+        out = launcher.launch(self.item, "dev1", "solution-architect", self.pcs, self.repo, self.spec)
         self.assertTrue(out["branch"].startswith("docs/%d-cancel-endpoint" % self.item))
         self.assertEqual(BND.load(out["binding"])["branch"], out["branch"])
 
@@ -129,23 +103,17 @@ class LauncherTests(unittest.TestCase):
         self.assertIsNone(_rel(out["binding"], b["worktree"]))
         self.assertIsNone(_rel(b["state_dir"], b["worktree"]))
         self.assertEqual(b["paths"], ["src/Orders.Api/Cancel/**", "tests/Orders.Api.Tests/Cancel/**"])
-        self.assertIn("--settings", out["command"])
-        self.assertIn("PowerShell", out["command"][out["command"].index("--disallowedTools") + 1].split(","))
-        with open(os.path.join(b["state_dir"], "settings.json")) as f:
-            self.assertNotIn("${CLAUDE_PLUGIN_ROOT}", f.read())
+        self.assertEqual(sorted(out), ["base", "binding", "branch", "worktree"])      # item 31: nothing to run, no process
+        self.assertEqual(out["base"], b["base_sha"])
 
-    def test_watch_stops_the_session_when_the_claim_moves(self):
+    def test_watch_revokes_the_binding_when_the_claim_moves(self):
         self.claim()
         out = self.launch()
         b = BND.load(out["binding"])
-        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
-        with open(os.path.join(b["state_dir"], "pid"), "w") as f:
-            f.write(str(proc.pid))
         self.assertIsNone(launcher.watch_once(out["binding"]))
         self.claim()                                                  # a repeat claim moves the generation
         self.assertIn("generation", launcher.watch_once(out["binding"]))
-        self.assertIsNotNone(proc.wait(timeout=20))
-        self.assertTrue(BND.revoked(b))
+        self.assertTrue(BND.revoked(b))                               # the guard now refuses every write in its worktree
 
     def test_push_refuses_a_change_outside_the_items_paths(self):
         self.claim()

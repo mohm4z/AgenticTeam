@@ -1,14 +1,14 @@
 # The development cycle — install and how-to
 
 From a request someone wrote by hand to merged pull requests: the team lead turns it into a spec and tasks on Azure Boards, each
-developer codes one task in a Claude session bound to it, the lead's AI merges each task through the factory's gates, and the
+developer codes one task in their own Claude session, the lead's AI merges each task through the factory's gates, and the
 lead opens and approves the release's pull requests. The analysts' steps and deployments are not part of this cycle yet.
 
 | Who | Does | Skill | Commands |
 |---|---|---|---|
 | Team lead | files the request, clarifies it, writes the spec | `lead-intake` | `factory request`, `factory spec-check` |
 | Team lead | splits it into tasks with paths and dependencies | `lead-split` | `factory publish` |
-| Developer | takes one task to an open pull request | `dev-task` | `factory start`, `factory open`, `factory spec-check --kind lane`, `factory code-gate`, `factory verify`, `factory finish` |
+| Developer | takes one task to an open pull request | `dev-task` | `factory start`, `factory resume`, `factory spec-check --kind lane`, `factory code-gate`, `factory verify`, `factory finish` |
 | Team lead's AI | reviews each task pull request on the lead's PC: merges it, returns it, or escalates it to the lead | `lead-merge` | `factory review-pr`, `factory merge`, `factory activate`, `factory note`, `factory add` |
 | Team lead | releases at the sprint's end | `lead-merge` | `factory verify --full`, `factory release-prs` |
 | Anyone | reads, adds and moves register rows | `register-commands` | `factory show`, `factory add`, `factory note`, `factory activate`, `factory close`; the lead's `factory init` once (it runs `factory setup`), `factory sprint-start` each sprint |
@@ -69,7 +69,7 @@ work folder beside the clone, `<clone>-work` (the same in `factory` and in `setu
 ```
 E:\Shop\                         your clone of the product repository
 E:\Shop-work\<this PC>\wt\<id>\    one worktree per task, made by factory start
-E:\Shop-work\<this PC>\.factory\   claims, bindings, session settings and the inbox's seen list, written by the factory only
+E:\Shop-work\<this PC>\.factory\   claims, bindings, each session's task, journals and the inbox's seen list, written by the factory only
 ```
 
 `<this PC>` is the computer's own name (`COMPUTERNAME`; `FACTORY_PC` overrides it; `factory whoami` prints it with your Azure
@@ -153,7 +153,7 @@ refuse the pull that brings the project's list: `setup.ps1 -Check` and `factory 
 holds each of its words, and otherwise name its lines for you to send to the lead (never in a chat with Claude), then you
 delete it and pull.
 
-**Skills and agents.** Nothing to install: every Claude session opened in the clone (the lead's and a task's) loads the rules,
+**Skills and agents.** Nothing to install: every Claude session opened in the clone (the lead's and a developer's) loads the rules,
 agents, skills and the two guards from the clone's own `CLAUDE.md` and `.claude/`. A `git pull` updates them.
 
 ## 2. The lead: from a request to tasks
@@ -182,38 +182,39 @@ a task must change, change the guard first in a task of your own.
 
 ## 3. The developer: one task
 
+Everything happens in the one Claude session you are talking to (the desktop app or `claude` in your clone): you never open a
+terminal or another Claude window, and you type no command. Say **«ابدأ التاسك 3280»** («start task 3280»); the `dev-task`
+skill runs, in this session:
+
 ```powershell
 git -C E:\Shop fetch origin
 factory start 3280 --repo E:\Shop
 ```
 
-`start` claims the task and prepares its worktree (`dev1\wt\3280`, branch `task/3280-…` from the sprint's branch, `origin/sprint/NN` (factory.json
-`branches.integration`), pushed empty at
-once so its name is reserved, and recorded as the task's branch). It is refused while a task this one waits for has not landed, for
-a task outside the current sprint, for a second branch of the same task, for a branch name already taken on the server, or for a main branch as its base (`--base`).
-Its pull request goes to that sprint branch.
+`start` claims the task and prepares its worktree (`E:\Shop-work\<this PC>\wt\3280`, branch `task/3280-…` from the sprint's branch,
+`origin/sprint/NN` (factory.json `branches.integration`), pushed empty at once so its name is reserved, and recorded as the task's
+branch), and makes it this session's task. It is refused while a task this one waits for has not landed, for a task outside the
+current sprint, for a second branch of the same task, for a branch name already taken on the server, or for a main branch as its
+base (`--base`). Its pull request goes to that sprint branch.
 
-```powershell
-factory open 3280
-```
+The session then reads the task, writes its lane spec (`specs/<feature>/tasks/3280/SPEC.md` in the worktree) until
+`factory spec-check --kind lane` passes, and has it argued (`factory argue`; a task tagged `small` skips it); then `factory code-gate`
+opens the coder's gate — before it, the guard refuses every source write. Nothing goes back to the lead before the code is
+finished: he reviews the pull request. Something you add beyond the task is allowed: list it under SCOPE in the report, so his
+review sees it. The `coder` sub-agent writes the failing tests first and codes inside the task's paths, by the worktree's absolute
+paths; the session runs `factory verify --base <sha>`, writes `.verify/report.md` (keep it near 2,500 characters: it becomes the
+PR's description, and Azure takes 4,000), commits by name (`git -C <worktree> add <file> …`), and runs `factory finish 3280`:
+it verifies again, pushes exactly the verified commit and opens the PR linked to the task. Send the lead the PR number it prints.
 
-`open` runs Claude in the worktree, bound to the task. Say **"work on 3280"**: the `dev-task` skill reads the task, writes its lane
-spec (`specs/<feature>/tasks/3280/SPEC.md`) until `factory spec-check --kind lane` passes, and has it argued (`factory argue`;
-a task tagged `small` skips it); then `factory code-gate` opens the coder's gate — before it, the guard refuses every source
-write. Nothing goes back to the lead before the code is finished: he reviews the pull request. Something you add beyond the
-task is allowed: list it under SCOPE in the report, so his review sees it. The skill then writes the failing tests first, codes inside the task's paths, runs `factory verify --base <sha>`, writes `.verify/report.md`
-(keep it near 2,500 characters: it becomes the PR's description, and Azure takes 4,000) and commits by name. The guard refuses a
-write outside the task's paths and any person's command.
+**How the guard holds the task.** A write inside `…\wt\3280\` is judged by task 3280's binding, whichever session makes it:
+inside the task's paths and past the code gate, by the session or its `coder`; anything else there is refused. While this session
+works on 3280, nothing else in your clone is written. Two tasks never mix: a write in one task's worktree is judged by that
+task's paths alone, and a session works on one task at a time.
 
-Leave the session, then, in your terminal:
-
-```powershell
-factory finish 3280
-```
-
-`finish` verifies again, pushes exactly the verified commit, opens the PR linked to the task. Send
-the lead the PR number it prints. For review comments: `factory open` again, fix, commit, leave, `factory finish` again (the same PR
-is refreshed).
+**Later, or in another session.** Say **«كمل التاسك 3280»** («resume task 3280») in any session: the `resume` skill runs
+`factory resume 3280`, which finds the worktree and its binding, makes the task that session's, and prints the journal's next stage.
+Review comments: the same, then fix, commit and `factory finish 3280` again (the same PR is refreshed). In the desktop app the
+skill may offer to open the task as its own session in the sidebar; the default is the session you are in.
 
 ## 4. The lead: review and merge
 
@@ -250,7 +251,7 @@ items not landed, which stay; `--apply` removes the listed ones.
 **What waits for you: `factory inbox` and the watch.** Messages between Claude sessions reach only the same PC, so Azure is the
 team's channel and each PC asks it. `factory inbox` (read only) lists what waits for whoever the token is, each line
 ending with its next command. A developer: tasks of the current sprint to start (`factory start …`), tasks that wait for
-another to land (never startable), tasks the lead sent back Active with a note (`factory open …`), and their pull requests
+another to land (never startable), tasks the lead sent back Active with a note (`factory resume …`), and their pull requests
 with review comments or a vote. The lead (the one CLAUDE.md names, or the required reviewer `init` set): pull requests waiting
 for `factory merge <pr>`, the sync pull request for `factory sync-pr <NN>`, requests with no spec yet, and Active tasks
 unchanged for `--days` (3). `--json` gives `{kind, id, title, why, next}` per entry; `--new` lists only what this PC has not
@@ -274,7 +275,7 @@ When the PC is off, Azure's own e-mail notifications (a work item assigned to me
 | `the branch name … is taken` · `item X already has the branch …` | one branch per task: ask the lead which branch is the task's |
 | `no env file: set FACTORY_ENV` · `no token in the env file` | §1 «Your token» and «Environment», in a new terminal |
 | `the claude command is not on PATH` | install Claude Code (§1) and sign in |
-| `verify failed` with a test's name | open the session again, fix, commit, finish again; the log is `.verify/verify.log` in the worktree |
+| `verify failed` with a test's name | in the task's session (`factory resume` takes it into any), fix, commit, finish again; the log is `.verify/verify.log` in the worktree |
 | `the description is N characters, over Azure's 4000` | shorten `.verify/report.md`, then finish again |
 | `NETSDK1004 … project.assets.json not found` (in a new worktree) | run `dotnet restore` once in the worktree before `dotnet ef` |
 | the migration guard: «differs from the file the generator wrote» | the manifest's hashes: the file's UTF-8 text without its BOM, LF line ends; compare with an existing entry |
@@ -290,5 +291,5 @@ target (the output names it and why).
 
 - The analysts' and architects' steps, and deployments to Test and later environments.
 - A task is not closed when it lands: it stays Active with its landed mark until it is verified on an environment.
-- The bound session's guard was proven by the kit's tests and by the trial's played sessions, not yet in a live Claude CLI session
-  on a developer PC.
+- The task guard (a write judged by the task worktree it lands in) was proven by the kit's tests, not yet in a live session on a
+  developer PC.

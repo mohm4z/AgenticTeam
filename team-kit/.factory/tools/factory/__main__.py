@@ -20,7 +20,7 @@ from .lane_spec import check_file as lane_check
 from .project_init import Refused as _InitRefused
 
 PC_HELP = "an override: by default FACTORY_PC, else this computer's name; never asked"
-# With neither an item nor --pc, these act on the bound session's own task.
+# With neither an item nor --pc, these act on the task this session works on (factory start or factory resume took it).
 BOUND_COMMANDS = ("code-gate", "journal", "argue", "hunt", "cost", "result")
 
 
@@ -45,11 +45,11 @@ def _print(obj):
 
 
 def _binding_of(a):
-    """The task's binding: by item (on this PC, or --pc) from a terminal, or the bound session's own when neither is given."""
+    """The task's binding: by item (on this PC, or --pc), or, when neither is given, the task this session works on."""
     if a.item is not None and a.pc:
         return BND.load(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))
     if a.item is None and not a.pc:
-        return BND.load()
+        return BND.load() or BND.active(_pcs(a), BND.session_id())
     return None
 
 
@@ -95,7 +95,7 @@ def main(argv=None):
     s = sub.add_parser("sync-pr", help="the lead: complete the pull request from main into the sprint's branch with a basic "
                                       "merge, after the lead's approval")
     s.add_argument("number"); s.add_argument("--item", type=int, help="the work item to link when no pull request is open yet")
-    s = sub.add_parser("start", help="a developer claims a task and prepares its worktree; factory open runs its session")
+    s = sub.add_parser("start", help="a developer claims a task and prepares its worktree; this session then works on it")
     s.add_argument("item", type=int); s.add_argument("--pc", help=PC_HELP); s.add_argument("--repo", required=True)
     s.add_argument("--profile", default="coder"); s.add_argument("--feature", default="F")
     s.add_argument("--base", help="origin/<branch>; by default the integration branch factory.json names (branches.integration)")
@@ -144,7 +144,7 @@ def main(argv=None):
     s.add_argument("--days", type=int, default=3, help="the lead: an Active task unchanged this many days is stale")
     s = sub.add_parser("team", help="who is on the team, their ready PCs and last-ready date, then who has none (read only)")
     s.add_argument("--json", action="store_true")
-    s = sub.add_parser("open", help="run the task's bound Claude session in this terminal")
+    s = sub.add_parser("resume", help="take a started task into this session: its worktree, branch, base and journal")
     s.add_argument("item", type=int); s.add_argument("--pc", help=PC_HELP)
     s = sub.add_parser("finish", help="verify, push and open the PR, refused without the report")
     s.add_argument("item", type=int); s.add_argument("--pc", help=PC_HELP)
@@ -157,7 +157,7 @@ def main(argv=None):
     s.add_argument("--summary", action="store_true"); s.add_argument("--since", help="YYYY-MM-DD; today by default")
     s = sub.add_parser("launch"); s.add_argument("item", type=int); s.add_argument("--pc", help=PC_HELP)
     s.add_argument("--profile", default="coder"); s.add_argument("--repo", required=True); s.add_argument("--base")
-    s.add_argument("--feature", default="F"); s.add_argument("--dry-run", action="store_true"); s.add_argument("--auto-allow", action="store_true")
+    s.add_argument("--feature", default="F")
     s = sub.add_parser("stop"); s.add_argument("item", type=int); s.add_argument("--pc", help=PC_HELP)
     s = sub.add_parser("watch"); s.add_argument("item", type=int); s.add_argument("--pc", help=PC_HELP)
     s = sub.add_parser("push"); s.add_argument("item", type=int); s.add_argument("--pc", help=PC_HELP)
@@ -240,12 +240,12 @@ def main(argv=None):
             if a.item is not None and a.pc:
                 b = BND.load(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))
             elif a.item is None and not a.pc:
-                b = BND.load()                       # inside the bound session
+                b = _binding_of(a)                   # the task this session works on
             else:
-                print("give the item (--pc is optional), or neither inside a bound session", file=sys.stderr)
+                print("give the item (--pc is optional), or neither in the session that works on the task", file=sys.stderr)
                 return 2
             if not b:
-                print("no binding: run it inside the task's session or give the item", file=sys.stderr)
+                print("no binding: give the item, or run it in the session that works on the task", file=sys.stderr)
                 return 2
             _print(codegate.open_gate(b, lane_check, _task_paths(b)[0]))
         elif a.cmd in ("update", "resolved", "sync", "gate", "gate-merge"):
@@ -277,7 +277,7 @@ def main(argv=None):
         elif a.cmd in ("journal", "argue", "hunt", "cost", "result"):
             b = _binding_of(a)
             if not b:
-                print("give the item (--pc is optional), or neither inside the task's bound session", file=sys.stderr)
+                print("give the item (--pc is optional), or neither in the session that works on the task", file=sys.stderr)
                 return 2
             jpath, folder = _task_paths(b)
             if a.cmd == "journal":
@@ -358,8 +358,11 @@ def main(argv=None):
             except team.Unread as e:
                 print("refused: the team was not read: %s" % e, file=sys.stderr)
                 return 2
-        elif a.cmd == "open":
-            return cycle.open_session(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))
+        elif a.cmd == "resume":
+            out = cycle.resume(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))
+            b = BND.load(out["binding"])
+            out["journal"] = journal.state(_task_paths(b)[0], small=bool(b.get("small")))
+            _print(out)
         elif a.cmd == "finish":
             bpath = os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item)
             _print(cycle.finish(bpath, gatekeeper.AzureApi(), B.open_boards(BND.load(bpath)["boards"])))
@@ -370,8 +373,7 @@ def main(argv=None):
             from . import prreview
             return prreview.cli(a, _pcs(a))
         elif a.cmd == "launch":
-            _print(launcher.launch(a.item, a.pc, a.profile, _pcs(a), a.repo, a.boards, base=a.base, feature=a.feature,
-                                   dry_run=a.dry_run, auto_allow=a.auto_allow))
+            _print(launcher.launch(a.item, a.pc, a.profile, _pcs(a), a.repo, a.boards, base=a.base, feature=a.feature))
         elif a.cmd in ("stop", "watch", "push"):
             bpath = os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item)
             fn = {"stop": launcher.stop, "watch": launcher.watch_once, "push": launcher.push}[a.cmd]
