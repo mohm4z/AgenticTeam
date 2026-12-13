@@ -174,7 +174,7 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 - Details: `.factory/rules-details/environments-and-delivery.md`.
 
 ## Delivery — commit, merge, push, pull requests
-- A task reaches the integration branch only by its own pull request: one work item, one task branch, opened after CHECK passes with the integration branch merged in (Project values: Check commands). Its title follows Project values: Pull request title pattern and the work item is linked; the developer's own agent and the second-family reviewer review first, then the lead merges (Project values: Integration branch). The release is the lead's: CHECK whole, then pull requests to the main branches. Never resolve the project's generated files by hand; resolve a conflict hunk by hunk from both sides, never `-X ours` or `-X theirs`.
+- A task reaches the integration branch only by its own pull request: one work item, one task branch, opened after CHECK passes with the integration branch merged in (Project values: Check commands). Its title follows Project values: Pull request title pattern and the work item is linked; the developer's own agent and the second-family reviewer review first, then the lead's AI reviews it and merges it into the integration branch under the lead's standing word, and leaves to the lead what only the lead decides (Project values: Integration branch). The release stays the lead's own hand: CHECK whole, then pull requests to the main branches, each approved by the lead. Never resolve the project's generated files by hand; resolve a conflict hunk by hunk from both sides, never `-X ours` or `-X theirs`.
 - Never a force-push; after a push the remote tip equals the local commit.
 - Details: `.factory/rules-details/environments-and-delivery.md`.
 
@@ -194,7 +194,7 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 
 ## No enhancement without the lead's approval
 - An enhancement (anything not a defect) is suggested, never done on one's own initiative; it waits for the lead's approval after a plain explanation per row. A spec decision beyond the row is one too.
-- No plan waits for the lead: his split is precise enough to code from, the developer's agent writes and argues the task's spec, and the lead approves at the pull request. A developer's addition beyond the task is allowed only listed under SCOPE in the pull request's report, so the lead's review sees it; otherwise change exactly what was asked.
+- No plan waits for the lead: his split is precise enough to code from, the developer's agent writes and argues the task's spec, and the lead's AI reviews it at the pull request. A developer's addition beyond the task is allowed only listed under SCOPE in the pull request's report, so the review sees it; one touching schema, contract, permissions or exposure goes to the lead; otherwise change exactly what was asked.
 - Details: `.factory/rules-details/how-work-is-done.md`.
 
 ## Every task is registered first
@@ -220,7 +220,7 @@ Every class, record, struct, interface, enum and delegate lives in its own file 
 
 ## Workers — who does what
 - The main agent writes every spec, rules on findings, makes every decision, review and gate, owns the tracker commands, the commit message, the pull request text and merge conflicts; it never pushes. No sub-agent except the lane's coder writes source: any other never creates, edits or deletes a source file; its brief says so and the main agent checks `git status` after it. A session works only with a token the tracker accepts. The brief stands alone (path, branch, exact command, what not to touch, what to report in numbers); the main agent verifies every report.
-- A failure or worker silence moves up one step (Project values: Round and time limits); credentials never go on a command line, screen or log. Commit, push, merge or deploy only on the word of the lead, or the developer for their own task branch; the integration and main branches are the lead's alone.
+- A failure or worker silence moves up one step (Project values: Round and time limits); credentials never go on a command line, screen or log. Commit, push, merge or deploy only on the word of the lead, or the developer for their own task branch; the lead's standing word covers the lead's AI merging task pull requests into the integration branch. The integration and main branches are otherwise the lead's alone, and the release to the main branches is the lead's own hand.
 - Details: `.factory/rules-details/pipeline-and-workers.md`.
 
 ## Keep the cost down

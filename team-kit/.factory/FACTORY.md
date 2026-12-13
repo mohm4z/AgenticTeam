@@ -146,6 +146,17 @@ hold the integration branch's tip, then votes and squash-merges exactly that hea
 lead's: the lead's PC is trusted, and a merge takes as long as a full CHECK. Recorded as Project values: Accepted risks; review
 it when the project can run an agent of its own.
 
+## Accepted: the lead's AI merges task pull requests
+
+The lead's ruling (2026-12-13): no human bottleneck on task pull requests. On the lead's PC, the lead's AI reviews, approves
+and merges each task's pull request into the integration branch with `factory review-pr --apply` (the `lead-merge` skill),
+under the lead's standing word and with no click from the lead. The approval is recorded under the lead's identity, because
+the token is the lead's; each auto-merge's comment says it was the lead's AI («approved by the lead's AI: review + Codex +
+CHECK on tree <id>»), and `review-log.jsonl` on the lead's PC keeps one line per outcome (`factory review-pr --summary`).
+What only the lead decides is escalated and left open, never merged. The release pull request into a main branch stays a
+manual approval by the lead. `factory.json` `review` may set `argue_rounds` and replace the escalation globs per kind
+(`escalate`: `schema`, `contract`, `permissions`, `exposure`).
+
 ## State
 
 | Part | State |
