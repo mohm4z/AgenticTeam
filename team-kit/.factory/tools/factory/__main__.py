@@ -132,6 +132,8 @@ def main(argv=None):
     s.add_argument("--pc", help=PC_HELP); s.add_argument("--days", type=int, default=30); s.add_argument("--apply", action="store_true")
     s = sub.add_parser("doctor", help="is this PC ready? one line per check, with the fix; never prints a token")
     s.add_argument("--offline", action="store_true", help="skip what needs the network (Azure, the Claude sign-in)")
+    s.add_argument("--blocked-words", action="store_true",
+                   help="only the blocked-words line, as JSON, for setup.ps1 (an old local copy the project's list covers is removed)")
     s = sub.add_parser("inbox", help="read only: what waits for you (a developer's tasks and reviews, the lead's merges, "
                        "sync, requests and stale tasks), each with its next command")
     s.add_argument("--pc", help="where --new keeps its seen list; " + PC_HELP)
@@ -338,7 +340,7 @@ def main(argv=None):
             return 0 if out["matches"] == 0 else 1
         elif a.cmd == "doctor":
             from . import doctor
-            return doctor.main(offline=a.offline)
+            return doctor.main(offline=a.offline, blocked_words=a.blocked_words)
         elif a.cmd == "inbox":
             from . import inbox
             try:

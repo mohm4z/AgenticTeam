@@ -20,6 +20,14 @@ chat.
    - **Project values.** Each empty row of `docs/PROJECT-VALUES.md` is one question with options (recommended first); you
      write the answer into the row and say what you wrote. The Answer language row is written the same in `CLAUDE.md`
      «Project values» too.
+   - **The blocked words.** The prompt guard's list is the project's, and filling it is the lead's step here, once: every PC
+     gets it with the clone and the next pull, and a later edit of the lead's reaches everyone on the next pull. You copy
+     `.factory/tools/guards/blocked-words.example.txt` to `blocked-words.txt` beside it (Copy-Item: you never read either
+     file) and open it in Notepad for the lead (`Start-Process notepad <the file> -Wait`); the lead replaces the example's
+     placeholders with the project's words, one per line, saves and closes. You run `factory init` again until the line reads
+     `✓ blocked words: N listed` (`✗` names what is left: no word yet, the example's placeholders, a broken entry, or not
+     committed); on the lead's word you commit the file by name (`git add .factory/tools/guards/blocked-words.txt`), never
+     showing a word.
    - **Command guard and path rules.** Fill `command-rules.json`'s values from the repository (you read its top level and its
      secret files' names, never their content). A path rule marked «!» matches no file yet: explain it is fine until the first
      such file lands, and change its glob when the lead names the folder.

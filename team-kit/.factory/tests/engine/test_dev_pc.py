@@ -90,9 +90,13 @@ class NoPythonHooks(unittest.TestCase):
         answer = json.loads(out)
         self.assertIn("لم يُجهَّز", answer["systemMessage"])
         self.assertIn("not checked for blocked words", answer["systemMessage"])
+        for said in ("until the setup installs Python", "قائد الفريق", "تجهيز المشروع", "the lead", "project setup"):
+            self.assertIn(said, answer["systemMessage"])         # item 29: the words are the project's, never this PC's
+        self.assertNotIn("until the setup ends", answer["systemMessage"])
         context = answer["hookSpecificOutput"]["additionalContext"]
         self.assertIn("pc-setup", context)
         self.assertIn(self.setup_command(), context)               # the exact call the tool hook lets through
+        self.assertIn("never create, open or fill it on this PC", context)
 
     def tool_call(self, command, tool="Bash"):
         return json.dumps({"tool_name": tool, "tool_input": {"command": command}}).encode("utf-8")
@@ -176,11 +180,26 @@ class PcSetupSkill(unittest.TestCase):
     def test_claude_runs_the_setup_and_the_person_does_only_what_a_person_can(self):
         # the lead's ruling: never a script for the developer to press and answer y/N
         body = self.skill().split("---", 2)[2]
-        for needed in ("-Install", "asked:", "setup mode", "UAC", "messages are now checked", "الجهاز جاهز",
-                       "600000", "You run"):
+        for needed in ("-Install", "asked:", "setup mode", "UAC", "الجهاز جاهز", "600000", "You run"):
             with self.subTest(needed=needed):
                 self.assertIn(needed, body)
         self.assertNotIn("copy it into PowerShell", body)
+
+    def test_the_blocked_words_are_the_projects_never_a_developer_step(self):
+        # item 29: the lead fills the list in the project setup; this PC gets it with the clone and every pull
+        text = self.skill()
+        for needed in ("from the project", "waiting for the lead's project setup", "never a developer's step",
+                       "send the lead", "never printed"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, text)
+        for gone in ("type the blocked words", "asks the lead for the project's", "The script opens `blocked-words.txt`",
+                     "messages are now checked"):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, text)
+        for line in text.splitlines():
+            if "blocked" in line.lower():
+                with self.subTest(line=line[:60]):
+                    self.assertNotRegex(line, r"(?i)notepad|\bcopy\b|\btype\b|\bfill")
 
     def test_nothing_is_asked_about_the_pc_or_a_folder(self):
         # the lead's ruling: the person is the token's Azure identity, the PC the computer's own name, the clone stays put
@@ -214,6 +233,28 @@ class ProjectSetupSkill(unittest.TestCase):
             with self.subTest(needed=needed):
                 self.assertIn(needed, body)
 
+    def test_the_lead_fills_the_projects_blocked_words_here_and_commits_them(self):
+        # item 29: the list is the project's, a project-setup step with its check, committed so every PC gets it
+        body = self.skill().split("---", 2)[2]
+        for needed in ("blocked-words.example.txt", "Notepad", "✓ blocked words: N listed", "commit", "next pull",
+                       "never read"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, body)
+
+
+class TheProjectsBlockedWords(unittest.TestCase):
+    """Item 29: the list is committed with the project, so every PC gets it with the clone and each pull."""
+
+    def test_git_never_ignores_the_list_and_the_example_stays_for_a_new_project(self):
+        import fnmatch
+        for folder, _, files in os.walk(KIT):
+            if ".gitignore" in files:
+                with open(os.path.join(folder, ".gitignore"), encoding="utf-8") as f:
+                    patterns = [l.strip().lstrip("/") for l in f if l.strip() and not l.lstrip().startswith(("#", "!"))]
+                with self.subTest(gitignore=os.path.relpath(os.path.join(folder, ".gitignore"), KIT)):
+                    self.assertFalse([p for p in patterns if fnmatch.fnmatch("blocked-words.txt", p.split("/")[-1])])
+        self.assertTrue(os.path.exists(os.path.join(_util.ROOT, "tools", "guards", "blocked-words.example.txt")))
+
 
 class SetupScript(unittest.TestCase):
     """setup.ps1 needs no Python: it reads the manifest itself, installs what is missing with winget, and sets the PC's
@@ -228,7 +269,7 @@ class SetupScript(unittest.TestCase):
 
     def test_it_reads_the_manifest_and_sets_the_pc_up(self):
         text = self.script().decode("utf-8-sig")
-        for needed in ("dev-pc.manifest.json", "winget install", "https://claude.ai/install.ps1", "blocked-words.example.txt",
+        for needed in ("dev-pc.manifest.json", "winget install", "https://claude.ai/install.ps1",
                        "FACTORY_PCS", "FACTORY_ENV", "SetEnvironmentVariable", "factory doctor", "notepad", "core.longpaths",
                        "9009", "-Check"):
             with self.subTest(needed=needed):
@@ -317,6 +358,56 @@ class SetupScript(unittest.TestCase):
         r = self.run_functions("Get-PcLine 'DESKTOP-S6UB0I5' ''")
         self.assertIn("this PC: DESKTOP-S6UB0I5; you: ", r.stdout)
         self.assertIn("token file", r.stdout)
+
+    def test_it_never_opens_asks_for_or_creates_the_blocked_words(self):
+        # item 29: the list is the project's (the lead's project setup); the script only shows where it stands
+        text = self.script().decode("utf-8-sig")
+        self.assertNotIn("blocked-words.example.txt", text)
+        self.assertNotIn("ask the lead", text)
+        self.assertNotIn("add the project's words", text)
+        for line in text.splitlines():
+            if "words" in line.lower() and not line.lstrip().startswith("#"):
+                with self.subTest(line=line.strip()[:70]):
+                    self.assertNotRegex(line, r"(?i)notepad|Start-Process|Copy-Item|New-Item|Set-Content|Out-File|"
+                                              r"WriteAll|Add-Content|Read-Host|\bAsk\b")
+
+    def blocked_words_item(self, kit):
+        r = self.run_functions("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; "
+                               "$r = Get-BlockedWords '%s'; Write-Output ('mark=' + $r[0]); Write-Output ('text=' + $r[1])"
+                               % kit.replace("'", "''"))
+        out = dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+        self.assertIn("mark", out, r.stdout + r.stderr)
+        return out["mark"], out["text"]
+
+    def test_the_pc_check_shows_the_projects_list_as_information_only(self):
+        # item 29: «✓ blocked words: from the project (N)», or «— waiting for the lead's project setup»; never ✗
+        kit, _ = _util.words_clone(self, kit_code=True, words="# made-up words\nzebrafish\nquokka\n!quokka tail\n")
+        mark, text = self.blocked_words_item(kit)
+        self.assertEqual((mark, text), ("✓", "from the project (2)"))
+        kit, _ = _util.words_clone(self, kit_code=True)
+        mark, text = self.blocked_words_item(kit)
+        self.assertEqual(mark, "-")
+        self.assertIn("waiting for the lead's project setup", text)
+        for word in ("zebrafish", "quokka"):
+            self.assertNotIn(word, text)
+
+    def test_an_old_local_copy_the_project_covers_is_removed_and_one_with_more_words_is_named(self):
+        # item 29: the pull that brings the project's list is refused while an untracked copy is there
+        kit, listed = _util.words_clone(self, kit_code=True, words="ZEBRAFISH\n# a note\nquokka\n!quokka tail\nقُنفذ\n", commit=False,
+                                    project_words="zebrafish\nquokka\nقنفذ\naxolotl\n")   # the same words as the guard reads them
+        mark, text = self.blocked_words_item(kit)
+        self.assertEqual(mark, "✓")
+        self.assertIn("removed", text)
+        self.assertFalse(os.path.exists(listed))
+        kit, listed = _util.words_clone(self, kit_code=True, words="zebrafish\nnarwhal\n", commit=False, project_words="zebrafish\n")
+        mark, text = self.blocked_words_item(kit)
+        self.assertEqual(mark, "✗")
+        self.assertIn("1 word", text)
+        self.assertIn("send", text)
+        self.assertIn("line 2", text)
+        self.assertNotIn("narwhal", text)
+        self.assertNotIn("zebrafish", text)
+        self.assertTrue(os.path.exists(listed))
 
     def test_no_layout_is_left(self):
         text = self.script().decode("utf-8-sig")

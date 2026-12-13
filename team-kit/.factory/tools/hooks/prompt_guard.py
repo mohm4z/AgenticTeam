@@ -32,7 +32,9 @@ import sys
 import unicodedata
 from pathlib import Path
 
-WORDS_FILE = Path(os.environ.get("KIT_BLOCKED_WORDS") or Path(__file__).resolve().parents[2] / "tools" / "guards" / "blocked-words.txt")   # the project fills it from blocked-words.example.txt
+# The project's list: the lead fills it from blocked-words.example.txt in the project setup and commits it; every PC gets it
+# with the clone and each pull.
+WORDS_FILE = Path(os.environ.get("KIT_BLOCKED_WORDS") or Path(__file__).resolve().parents[2] / "tools" / "guards" / "blocked-words.txt")
 # A line of the list that starts with this mark is an exception: what it matches is never read as a blocked word.
 EXCEPTION_MARK = "!"
 
@@ -123,9 +125,11 @@ _ARABIC_LETTER = re.compile("[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
 class BlockedWord:
     """One entry of the list, ready to be looked for in normalised text."""
 
-    def __init__(self, written):
+    def __init__(self, written, line=None):
         self.written = written
-        key = normalise(written)
+        self.line = line                 # where the list writes it, counted from 1
+        # The entry as the guard compares it: two entries with one key are one word to the guard.
+        self.key = key = normalise(written)
         if not key:
             raise ValueError(f"an entry of {WORDS_FILE.name} is empty once normalised: {written!r}")
         # The words of an entry may stand on one line or across a line break.
@@ -152,20 +156,27 @@ class WordList:
             self.exception_patterns.append(re.compile(re.escape(key)))
 
 
-def load_word_list(path=WORDS_FILE):
-    """Every entry of the list; a list with no blocked word is an error, so an emptied list stops every prompt."""
+def parse_word_list(text):
+    """Every entry of a list's text, a list with no blocked word included: comments (#) and blank lines are skipped, and a
+    line starting with ! is an exception."""
     words, exceptions = [], []
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for number, line in enumerate(text.splitlines(), 1):
         entry = line.strip()
         if not entry or entry.startswith("#"):
             continue
         if entry.startswith(EXCEPTION_MARK):
             exceptions.append(entry[len(EXCEPTION_MARK):].strip())
         else:
-            words.append(BlockedWord(entry))
-    if not words:
-        raise ValueError(f"{path.name} lists no word")
+            words.append(BlockedWord(entry, number))
     return WordList(words, exceptions)
+
+
+def load_word_list(path=WORDS_FILE):
+    """Every entry of the list; a list with no blocked word is an error, so an emptied list stops every prompt."""
+    word_list = parse_word_list(path.read_text(encoding="utf-8-sig"))
+    if not word_list.words:
+        raise ValueError(f"{path.name} lists no word")
+    return word_list
 
 
 def words_in(text, word_list):
@@ -306,7 +317,7 @@ SEND_AGAIN = "أرسلها مرة أخرى؛ إن تكرّر هذا فأخبر �
 
 
 class ListProblem(Exception):
-    """The blocked-words list cannot be used on this PC: the setup's step fixes it, never a rephrased prompt."""
+    """The blocked-words list cannot be used: the lead's project setup or the PC's setup fixes it, never a rephrased prompt."""
 
 
 def setup_command():
@@ -318,22 +329,26 @@ def setup_command():
     return 'powershell -ExecutionPolicy Bypass -File "%s"' % (Path(project) / ".factory" / "tools" / "dev-pc" / "setup.ps1")
 
 
-SETUP_NOTICE = ("⚠ هذا الجهاز لم يُجهَّز بعد: الرسائل لا تُفحص بحثًا عن الكلمات المحظورة حتى ينتهي التجهيز. — "
-                "⚠ This PC isn't set up yet: messages are not checked for blocked words until the setup ends.")
-SETUP_CONTEXT = ("This PC is not set up yet (the prompt guard's blocked-words list is missing or empty, or Python is missing), so "
-                 "this message was not checked for blocked words (an accepted risk, FACTORY.md «Accepted risk: unchecked "
-                 "prompts while a PC is not set up»). Start the pc-setup skill now, before anything else: run the setup "
-                 "script yourself and walk the developer through it one step at a time. Ask nothing about this PC's name, the "
-                 "person or a folder: the PC is this computer's own name, the person is the Azure token's, and the clone "
-                 "stays where it is.")
+SETUP_NOTICE = ("⚠ قائمة الكلمات المحظورة ليست في المشروع بعد: الرسائل لا تُفحص حتى يضيفها قائد الفريق في تجهيز المشروع "
+                "وتصل مع git pull. — ⚠ The project has no blocked-words list yet: messages are not checked until the lead "
+                "adds it in the project setup and it arrives with git pull.")
+SETUP_CONTEXT = ("The project's blocked-words list is not in this clone yet (missing, or listing no word), so this message was "
+                 "not checked for blocked words (an accepted risk, FACTORY.md «Accepted risk: unchecked prompts while a PC is "
+                 "not set up»). The list is the project's: the lead adds its words in the project setup (the project-setup "
+                 "skill, factory init) and commits it, and each PC gets it with git pull. It is never a developer's step: "
+                 "never create, open or fill it on this PC, and never ask anyone for a blocked word in the chat. If this is the "
+                 "lead setting the project up, the project-setup skill's step adds it; otherwise say once that messages are "
+                 "unchecked until the lead's project setup, and go on with the message.")
 
 
 class NotSetUp(Exception):
-    """The list is missing or lists no word: the PC is not set up, and the prompt goes through with a notice."""
+    """The list is missing or lists no word: the project's setup has not added it yet, and the prompt goes through with a
+    notice."""
 
 
 def in_setup_mode(path=WORDS_FILE):
-    """True while the PC is not set up: no list, or a readable list with no word. A broken list is no such state."""
+    """True until the project's list holds a word: no list, or a readable list with no word. A broken list is no such
+    state."""
     if not path.exists():
         return True
     try:
@@ -361,14 +376,14 @@ def read_word_list(path=WORDS_FILE):
     try:
         return load_word_list(path)
     except FileNotFoundError:
-        raise ListProblem(f"• قائمة الكلمات المحظورة غير مجهّزة على هذا الجهاز بعد ({path.name} غير موجود)")
+        raise ListProblem(f"• قائمة الكلمات المحظورة ليست في المشروع بعد ({path.name} غير موجود): يضيفها قائد الفريق في تجهيز المشروع")
     except UnicodeDecodeError:
         raise ListProblem(f"• ملف القائمة {path.name} ليس بترميز UTF-8: احفظه في Notepad بترميز UTF-8")
     except OSError as error:
         raise ListProblem(f"• تعذّرت قراءة قائمة الكلمات المحظورة {path.name} ({error.strerror or type(error).__name__})")
     except ValueError as error:
         if "lists no word" in str(error):
-            raise ListProblem(f"• القائمة {path.name} لا تحوي أي كلمة: املأها من blocked-words.example.txt")
+            raise ListProblem(f"• القائمة {path.name} لا تحوي أي كلمة: يضيفها قائد الفريق في تجهيز المشروع")
         raise ListProblem(f"• في القائمة {path.name} استثناء (سطر يبدأ بـ !) فارغ بعد التطبيع: صحّحه أو احذفه")
 
 

@@ -26,7 +26,7 @@ second repository and nothing to install as a plugin. The PC setup and the daily
     │   └── team-rules.md      dev-cycle.md
     ├── tools/
     │   ├── hooks/             prompt_guard.py, command_guard.py, run.py (+ kit-hooks.json for a task's session)
-    │   ├── guards/            command-rules.json, blocked-words.example.txt, catalogue/ (guard-test catalogue)
+    │   ├── guards/            command-rules.json, blocked-words.txt (the project's, step 4) and its example, catalogue/ (guard-test catalogue)
     │   ├── factory/           the task engine (claim, start, verify, evidence, test-select, spec-check, publish …)
     │   ├── bin/               factory, factory.cmd — the engine's command
     │   ├── dev-pc/            dev-pc.manifest.json — the tools and settings `factory doctor` checks
@@ -42,7 +42,7 @@ second repository and nothing to install as a plugin. The PC setup and the daily
 Claude in the clone: the `project-setup` skill sets the lead's PC up first if it is not (the `pc-setup` skill), then runs
 `factory init` itself and walks the lead through each ✗, one question at a time. By hand, the lead runs `factory init`: a dry run that changes nothing and prints one numbered checklist, ✓ done or ✗ with the step
 left. It checks the steps below in order, with the lead's token: the copy, «Project values» (it names each row still empty),
-the command guard's values, the path rules, `factory.json`, the token's scopes, the repository and its main branches, the
+the command guard's values, the project's blocked words, the path rules, `factory.json`, the token's scopes, the repository and its main branches, the
 branch policies, branch security, the process, the team and its members, the current sprint and its branch, and last
 `factory doctor` on this PC. `factory init --apply` then sets, through Azure's API, what is not already right: the branch
 policies of step 1 (the lead as required reviewer, his own vote counting; linked work items; resolved comments; the kit's
@@ -91,10 +91,16 @@ Custom.FactoryClaimPC; `tools/factory/claims.py` says how it is matched and how 
 3. **Project values.** Fill the table in `docs/PROJECT-VALUES.md` (26 rows: stack, layout, environments, branches, tracker,
    lead, answer language, limits, policies). The rules cite these rows by name. `CLAUDE.md` «Project values» repeats the
    Answer language row, which every reply needs: write it the same in both; `factory init` names a difference.
-4. **The command guard's values.** In `.factory/tools/guards/command-rules.json`:
+4. **The guards' values.** In `.factory/tools/guards/command-rules.json`:
    - `top_level.allowed`: every entry at the top of the product's repository (a write that would add another is refused);
    - `secret_files.names`: the product's secret files (settings with real values, licences, `.env`);
    - `worker_writes.allowed_inside`: where a sub-agent may write (the worktrees folder).
+   And the prompt guard's **blocked words**, the project's list, filled by the lead once: copy
+   `.factory/tools/guards/blocked-words.example.txt` to `blocked-words.txt` beside it, replace its placeholders with the
+   project's words (one per line; `!` starts an exception), save, and commit it. `factory init` shows «✓ blocked words: N
+   listed», or ✗ with what is left (no word yet, the example's placeholders, a broken entry, not committed). Git tracks it:
+   every PC gets it with the clone and each pull, and a later edit of the lead's reaches everyone on the next pull; no PC
+   makes, opens or fills its own. Words are counted, never printed.
 5. **Path rules.** In `.claude/rules/`, replace each file's example paths (`frontend/…`, `src/Orders/…`) with the product's. Keep each file's `Rules:` line: it names rules sections, never a number, and a kit test checks it. `code-rules.md` is the exception: it holds the code sections themselves, and its `paths:` cast a wide net on purpose; add the product's own code folders and file kinds, never remove one.
 6. **The engine.** Write `factory.json` at the root (shape: `.factory/tests/engine/fixtures/factory.json`): its `reviewer` block names the
    second-family reviewer's model and effort for `factory argue` and `factory hunt`; `verify` may add `typecheck`, `lint`
@@ -114,9 +120,9 @@ Custom.FactoryClaimPC; `tools/factory/claims.py` says how it is matched and how 
    User Story and Enhancement, and creates Enhancement on the Requirements backlog when the process lacks it. A second run
    keeps everything; a refusal shows Azure's own message.
 8. **Each PC.** Install Git, clone the product, then run `.factory\tools\dev-pc\setup.ps1` from the clone (`.factory/docs/dev-cycle.md`
-   §1): it needs no Python and does every step a PC needs, or names the step left. Among them, `blocked-words.txt` (git ignores
-   it): until it lists one word, the PC is in setup mode and messages are not checked (below, «Accepted risk: unchecked prompts while
-   a PC is not set up»). Without Python the clone's hooks are in the same setup mode.
+   §1): it needs no Python and does every step a PC needs, or names the step left. The blocked words are not one of them:
+   the PC gets the project's list (step 4) with the clone and each pull, and the script shows it as information only. Without
+   Python the clone's hooks are in setup mode (below, «Accepted risk: unchecked prompts while a PC is not set up»).
 
 Check after the copy, from `.factory`: `python -m unittest discover -s tests/engine`, `python -I tests/hooks/command-guard.check.py
 tools/hooks`, `python -I tests/hooks/token-probe.check.py tools/hooks`, and in a new Claude session in the product's folder `/agents` lists
@@ -142,12 +148,14 @@ the 11 agents.
 
 ## Accepted risk: unchecked prompts while a PC is not set up
 
-The lead's decision (2026-12-13): Claude, not the person, runs a PC's setup and the project's setup. So while a PC is not set
-up (Python missing, or `blocked-words.txt` missing or listing no word) it is in setup mode: the prompt guard checks no
-message, and each prompt shows «⚠ this PC isn't set up yet: messages are not checked for blocked words until the setup
-ends»; Claude is told to start the `pc-setup` skill at once. Without Python, the command hook lets only the setup script
-itself run (`.factory/tools/hooks/no-python.sh`). Compensation: the window is the setup's first minutes, it is said on
-every prompt, and the first word in the list ends it; a list that exists but cannot be read still stops every prompt.
+The lead's decision (2026-12-13): Claude, not the person, runs a PC's setup and the project's setup. So while Python is
+missing, or the project's `blocked-words.txt` is missing or lists no word, a PC is in setup mode: the prompt guard checks no
+message, and each prompt shows a notice that messages are not checked for blocked words. Without Python the notice says the
+setup installs it, Claude is told to start the `pc-setup` skill at once, and the command hook lets only the setup script
+itself run (`.factory/tools/hooks/no-python.sh`). Without the list the notice says the lead adds it in the project setup and
+it arrives with a pull (the lead's ruling: the list is the project's, never a PC's step). Compensation: the window is the setup's
+first minutes, it is said on every prompt, and the first word in the project's list ends it on every PC at its next pull; a
+list that exists but cannot be read still stops every prompt.
 Recorded as Project values: Accepted risks.
 
 ## Accepted risk: no protected run

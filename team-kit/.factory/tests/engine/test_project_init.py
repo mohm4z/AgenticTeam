@@ -102,7 +102,7 @@ class FakeAzure:
 class Clone:
     """A made-up product root with the kit's files, a filled CLAUDE.md, a guard file and factory.json, in git."""
 
-    def __init__(self, test, config=None, values=None, rule_paths=("src/**",)):
+    def __init__(self, test, config=None, values=None, rule_paths=("src/**",), words="# made-up words\nzebrafish\nquokka\n"):
         self.root = tempfile.mkdtemp(prefix="factory-init-")
         test.addCleanup(shutil.rmtree, self.root, True)
         cfg = {"branches": {"integration": "sprint/{sprint}"},
@@ -125,6 +125,8 @@ class Clone:
             "secret_files": {"names": ["appsettings.Production.json"]},
             "worker_writes": {"allowed_inside": ["../lanes"]}}))
         self.write("src/Shop/Program.cs", "x\n")
+        if words is not None:                                       # the project's blocked words: fake ones, committed
+            self.write(".factory/tools/guards/blocked-words.txt", words)
         for args in (["init", "-q"], ["add", "-A"], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "x"],
                      ["remote", "add", "origin", "https://dev.azure.com/o/p/_git/shop"]):
             subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
@@ -168,6 +170,35 @@ class Init(unittest.TestCase):
         found = [l for l in lines if "[%s]" % name in l]
         self.assertTrue(found, "no [%s] in:\n%s" % (name, "\n".join(lines)))
         return found[0]
+
+    def test_the_blocked_words_are_the_leads_step_with_its_check(self):
+        # item 29: the list is the project's; the lead fills it here once and commits it, and every PC gets it with a pull
+        az = FakeAzure()
+        code, lines = self.run_init(az)
+        self.assertIn("✓ [blocked words] 2 listed", self.item(lines, "blocked words"))
+        example = os.path.join(PI.doctor.launcher.PLUGIN_ROOT, "tools", "guards", "blocked-words.example.txt")
+        with open(example, encoding="utf-8") as f:
+            placeholders = f.read()
+        for name, clone, says in (
+                ("no list", Clone(self, words=None), "blocked-words.example.txt"),
+                ("no word", Clone(self, words="# notes only\n!an exception\n"), "blocked-words.example.txt"),
+                ("the example's placeholders", Clone(self, words=placeholders), "placeholder"),
+                ("broken", Clone(self, words="zebrafish\n!   \n"), "stops every message")):
+            with self.subTest(case=name):
+                code, lines = self.run_init(az, clone=clone)
+                line = self.item(lines, "blocked words")
+                self.assertIn("✗", line)
+                self.assertIn(says, line)
+                self.assertNotIn("zebrafish", line)
+        clone = Clone(self, words=None)
+        clone.write(".factory/tools/guards/blocked-words.txt", "zebrafish\nquokka\naxolotl\n")   # filled, not committed
+        line = self.item(self.run_init(az, clone=clone)[1], "blocked words")
+        self.assertIn("✗", line)
+        self.assertIn("3 listed", line)
+        self.assertIn("commit", line)
+        self.assertIn("next pull", line)
+        for word in ("zebrafish", "quokka", "axolotl"):
+            self.assertNotIn(word, line)
 
     def test_a_dry_run_writes_nothing_and_numbers_every_step(self):
         az = FakeAzure()

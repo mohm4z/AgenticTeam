@@ -259,9 +259,10 @@ class TheGuardFailsClosed(unittest.TestCase):
         finally:
             sys.stderr = original
 
-    def test_a_pc_not_set_up_lets_the_prompt_through_with_a_notice_until_the_list_has_a_word(self):
-        # the lead's ruling: Claude runs the setup, so a PC with no list (or a list with no word) is in setup mode; the
-        # risk «unchecked prompts while a PC is not set up» is accepted and said on screen with every prompt
+    def test_a_project_with_no_list_yet_lets_the_prompt_through_with_a_notice_until_the_list_has_a_word(self):
+        # the lead's ruling: no list (or a list with no word) is setup mode; the risk «unchecked prompts while a PC is not
+        # set up» is accepted and said on screen with every prompt. Item 29: the list is the project's, filled by the lead in
+        # the project setup, so the notice says so and never asks for words on this PC
         folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
         listed = folder / "blocked-words.txt"
@@ -279,9 +280,14 @@ class TheGuardFailsClosed(unittest.TestCase):
                                       env=dict(os.environ, CLAUDE_PROJECT_DIR=str(folder)))
                 self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8"))
                 answer = json.loads(done.stdout.decode("utf-8"))
-                self.assertIn("لم يُجهَّز", answer["systemMessage"])
-                self.assertIn("not checked", answer["systemMessage"])
-                self.assertIn("pc-setup", answer["hookSpecificOutput"]["additionalContext"])
+                notice, context = answer["systemMessage"], answer["hookSpecificOutput"]["additionalContext"]
+                for said in ("لا تُفحص", "قائد الفريق", "تجهيز المشروع", "not checked", "the lead", "project setup"):
+                    self.assertIn(said, notice)
+                for never in ("هذا الجهاز", "on this PC", "add them", "أضفها"):
+                    self.assertNotIn(never, notice)
+                self.assertIn("project-setup", context)
+                self.assertIn("never create, open or fill it on this PC", context)
+                self.assertNotIn("Start the pc-setup skill", context)   # nothing on this PC brings the list
         listed.write_text(word + "\n", encoding="utf-8")       # the first word: checking resumes at once
         code, message = run_guard({"prompt": "please " + word, "cwd": str(folder)})
         self.assertEqual(code, 2)

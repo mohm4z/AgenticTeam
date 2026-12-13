@@ -1,4 +1,5 @@
-# One word or phrase per line that must never leave this PC in a prompt. Copy to blocked-words.txt and fill it.
+# One word or phrase per line that must never leave a PC in a prompt. The lead copies this file to blocked-words.txt in the
+# project setup, replaces the placeholders with the project's words and commits it; every PC gets it with each pull.
 # Lines starting with # are comments. Placeholders only below.
 example-secret-codename
 example-internal-system
