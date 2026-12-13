@@ -8,6 +8,7 @@ import subprocess
 import unittest
 
 import _util
+from factory import project_init as PI
 from factory import verify
 
 KIT = _util.PROJECT   # paths in the kit's text are written from the product's root
@@ -17,14 +18,65 @@ STALE = re.compile(r"tools/pipeline/|pipeline-manual|\bipush\b|ipush-to-main-bra
                    r"\b(cut_lane|port_locked|lane_state|main_sync|make_lane_flow|run_wait|make_gate|task_branch|task_pr|gate_check)\.(sh|py)\b")
 
 
+# The rules are two files: CLAUDE.md, loaded by every session, and the code rules, loaded by Claude Code when a code file is
+# read (its `paths:`) and read first by every agent and skill that writes, reviews or designs code.
+RULE_FILES = ("CLAUDE.md", ".claude/rules/code-rules.md")
+VALUES = "docs/PROJECT-VALUES.md"
+# Every section CLAUDE.md had before the code rules moved out (2026-12-13): each stands, by the same name, in one of RULE_FILES.
+OLD_SECTIONS = (
+    "Project values", "Words", "One concept, one source of truth", "One approach, never two",
+    "Reuse is proved, and data access has one home", "Where a file lives", "One type per file",
+    "Nothing left unused after a change", "Code quality standard",
+    "The authority split — the client computes for speed, the server decides for trust",
+    "The screen offers exactly what the server accepts",
+    "Logic lives in the logic layer only — never in a database, never in the client",
+    "Business decisions are data, not code", "Database schema", "Reference data is seeded",
+    "Settings — general and business, one default and a scope's override", "Errors", "API responses",
+    "Support matrix and accessibility", "Performance", "Independent work runs together — from the page to the database",
+    "Caching", "A request happens more than once — concurrency, jobs, offline",
+    "Real-time, background jobs, search and messaging", "Technical logs and business audit are two things",
+    "The service graph", "No simulation in the code", "An integration and its mock move together",
+    "Nothing needs the internet", "Built once, configured per environment", "Repository hygiene",
+    "Delivery — commit, merge, push, pull requests", "Running locally",
+    "When rules conflict, and how a check that did not run is reported",
+    "Ask when anything is unclear, and say what it conflicts with", "No enhancement without the lead's approval",
+    "Every task is registered first", "Before a row is worked, its story says whether it is still true",
+    "The main agent decides and verifies every other model", "Parallel lanes, one gate",
+    "The pipeline — plan, argue, code, verify, hunt, gate", "Workers — who does what", "Keep the cost down", "Answers")
+# The sections every session needs stay in CLAUDE.md; «Nothing needs the internet» binds a lead's research as much as code.
+STAY = {"Project values", "Words", "Nothing needs the internet", "Repository hygiene",
+        "Delivery — commit, merge, push, pull requests", "Running locally",
+        "When rules conflict, and how a check that did not run is reported",
+        "Ask when anything is unclear, and say what it conflicts with", "No enhancement without the lead's approval",
+        "Every task is registered first", "Before a row is worked, its story says whether it is still true",
+        "The main agent decides and verifies every other model", "Parallel lanes, one gate",
+        "The pipeline — plan, argue, code, verify, hunt, gate", "Workers — who does what", "Keep the cost down", "Answers"}
+CODE_GLOBS = ("src/**", "backend/**", "frontend/**", "tests/**", "deploy/**", "contracts/**", "**/*.cs", "**/*.csproj",
+              "**/*.sln", "**/*.ts", "**/*.tsx", "**/*.sql")
+# Who writes, reviews or designs code without the path rule's help: a sub-agent, or a skill a session may run before any code
+# file is read. Each reads the code rules first.
+READS_CODE_RULES = (".claude/agents/coder.md", ".claude/agents/pr-reviewer.md", ".claude/agents/critic.md",
+                    ".claude/agents/qa-verifier.md", ".claude/agents/security-reviewer.md",
+                    ".claude/skills/dev-task/SKILL.md", ".claude/skills/lead-merge/SKILL.md",
+                    ".claude/skills/code-hunt/SKILL.md", ".claude/skills/diff-review/SKILL.md")
+
+
 def text(rel):
     with open(os.path.join(KIT, *rel.split("/")), encoding="utf-8", errors="replace") as f:
         return f.read().replace("\r\n", "\n")
 
 
+def headings(rel):
+    return [h.strip() for h in re.findall(r"^## (.+)$", text(rel), re.M)]
+
+
+def rule_headings():
+    return [h for rel in RULE_FILES for h in headings(rel)]
+
+
 def kit_markdown():
     # the kit's own files only: the product's other markdown is not the kit's text
-    found = [os.path.join(KIT, "CLAUDE.md"), os.path.join(KIT, "AGENTS.md")]
+    found = [os.path.join(KIT, "CLAUDE.md"), os.path.join(KIT, "AGENTS.md"), os.path.join(KIT, *VALUES.split("/"))]
     for top in (".claude", ".factory", ".azuredevops"):
         found += glob.glob(os.path.join(KIT, top, "**", "*.md"), recursive=True)
     for p in found:
@@ -68,12 +120,16 @@ class Skills(unittest.TestCase):
 
 class Rules(unittest.TestCase):
     def test_each_claude_md_section_has_its_details_section(self):
-        for sec in re.split(r"\n(?=## )", text("CLAUDE.md")):
-            head = re.match(r"## (.+)", sec)
-            for f, named in re.findall(r"Details: `(\.factory/rules-details/[\w-]+\.md)`(?: «([^»]+)»)?", sec):
-                with self.subTest(section=head.group(1), file=f):
-                    heads = [h.strip() for h in re.findall(r"^## (.+)$", text(f), re.M)]
-                    self.assertIn(named or head.group(1).strip(), heads)
+        found = 0
+        for rel in RULE_FILES:
+            for sec in re.split(r"\n(?=## )", text(rel)):
+                head = re.match(r"## (.+)", sec)
+                for f, named in re.findall(r"Details: `(\.factory/rules-details/[\w-]+\.md)`(?: «([^»]+)»)?", sec):
+                    found += 1
+                    with self.subTest(rules=rel, section=head.group(1), file=f):
+                        heads = [h.strip() for h in re.findall(r"^## (.+)$", text(f), re.M)]
+                        self.assertIn(named or head.group(1).strip(), heads)
+        self.assertGreater(found, 30)
 
     def test_every_cited_rules_section_exists(self):
         for rel in kit_markdown():
@@ -98,10 +154,12 @@ class Rules(unittest.TestCase):
                 self.assertEqual(rule_id.findall(text(rel)), [])
 
     def test_each_rule_citation_names_claude_md_sections(self):
-        heads = {h.strip() for h in re.findall(r"^## (.+)$", text("CLAUDE.md"), re.M)}
+        heads = set(rule_headings())
         cited = []   # (where, the cell or line as written)
         for p in glob.glob(os.path.join(KIT, ".claude", "rules", "*.md")):
             rel = os.path.relpath(p, KIT).replace("\\", "/")
+            if rel in RULE_FILES:      # the code rules are the sections themselves, not a path rule citing them
+                continue
             lines = re.findall(r"Rules: (.+)$", text(rel), re.M)
             self.assertEqual(len(lines), 1, rel + ": one Rules line")
             cited.append((rel, lines[0].rstrip(".")))
@@ -149,7 +207,7 @@ class Rules(unittest.TestCase):
                 self.assertIsNone(STALE.search(text(rel)))
 
     def test_the_lean_workers_rule_copy_restates_claude_md(self):
-        claude = text("CLAUDE.md")
+        claude = "\n".join(text(rel) for rel in RULE_FILES)
         for p in glob.glob(os.path.join(KIT, ".claude", "agents", "*.md")):
             rel = os.path.relpath(p, KIT).replace("\\", "/")
             fm = frontmatter(text(rel)) or {}
@@ -164,6 +222,92 @@ class Rules(unittest.TestCase):
                     if phrase in body:
                         self.assertTrue(rule.lower() in claude.lower() or rule in text(".factory/rules-details/environments-and-delivery.md")
                                         or rule in text(".factory/rules-details/pipeline-and-workers.md"), "%s: %s is gone" % (phrase, rule))
+
+
+def kit_sources():
+    files = list(kit_markdown())
+    for top in (".claude", ".factory"):
+        for ext in ("json", "py", "ps1", "sh", "yml"):
+            files += [os.path.relpath(p, KIT).replace("\\", "/")
+                      for p in glob.glob(os.path.join(KIT, top, "**", "*." + ext), recursive=True)]
+    # the kit's text, not its tests: a test spells the forms it checks
+    return [f for f in files if f not in HISTORY and not f.startswith(".factory/tests/")]
+
+
+def flat(s):
+    # a citation may wrap across a line, a Python comment's «#» or a template's indent; «…» shortens a long name
+    return re.sub(r"\s+", " ", re.sub(r"\n\s*#", " ", s)).strip().rstrip("…").strip()
+
+
+class RulesSplit(unittest.TestCase):
+    """CLAUDE.md keeps what every session needs; the code rules load when code is touched; the project's values are their
+    own file. No rule loses force: every old section stands by its name in exactly one rules file, and every citation lands."""
+
+    def test_every_old_section_stands_in_exactly_one_rules_file(self):
+        claude, code = headings("CLAUDE.md"), headings(".claude/rules/code-rules.md")
+        for name in OLD_SECTIONS:
+            with self.subTest(section=name):
+                self.assertEqual((name in claude) + (name in code), 1)
+                self.assertEqual(name in claude, name in STAY, "CLAUDE.md keeps only what every session needs")
+        self.assertEqual(sorted(claude + code), sorted(OLD_SECTIONS), "no section added, lost or doubled")
+
+    def test_the_code_rules_load_when_code_is_touched(self):
+        fm = text(".claude/rules/code-rules.md").split("---\n", 2)[1]
+        globs = [g.strip().strip("\"'") for g in re.findall(r"^\s*-\s*(.+)$", fm, re.M)]
+        for g in CODE_GLOBS:
+            with self.subTest(glob=g):
+                self.assertIn(g, globs)
+        claude = text("CLAUDE.md").split("\n## ", 1)[0]
+        self.assertIn("`.claude/rules/code-rules.md`", claude, "CLAUDE.md says where the code rules live and when they load")
+
+    def test_who_works_on_code_without_the_path_rule_reads_the_code_rules_first(self):
+        for rel in READS_CODE_RULES + ("AGENTS.md",):
+            with self.subTest(file=rel):
+                self.assertIn(".claude/rules/code-rules.md", text(rel))
+        self.assertIn(VALUES, text("AGENTS.md"))
+
+    def test_every_section_the_kit_cites_by_name_is_a_heading_of_the_file_it_names(self):
+        heads = {"CLAUDE.md": headings("CLAUDE.md"), "code-rules.md": headings(".claude/rules/code-rules.md")}
+        after = re.compile(r"(CLAUDE\.md|code-rules\.md)`?\)?,?\s+((?:«[^»]+»(?:,?\s*(?:and|or)\s+|,\s*)?)+)")
+        before = re.compile(r"«([^»]+)» in `(?:\.claude/rules/)?(CLAUDE\.md|code-rules\.md)`")
+        checked = 0
+        for rel in kit_sources():
+            body = text(rel)
+            cited = [(f, n) for f, group in after.findall(body) for n in re.findall(r"«([^»]+)»", group)]
+            cited += [(f, n) for n, f in before.findall(body)]
+            if rel == "AGENTS.md":        # its list of the rules checked most: each bullet names code sections
+                cited += [("code-rules.md", n) for line in re.findall(r"^- ((?:«[^»]+»(?: and )?)+)", body, re.M)
+                          for n in re.findall(r"«([^»]+)»", line)]
+            for f, name in cited:
+                name = flat(name)
+                if name.startswith("Project values:") or "<" in name:
+                    continue                    # a value, checked below; or a form quoted with its placeholders
+                checked += 1
+                with self.subTest(file=rel, cites=f + " " + name):
+                    self.assertTrue(any(h.startswith(name) for h in heads[f]), "no such section in " + f)
+        self.assertGreater(checked, 30)
+
+    def test_every_value_the_kit_cites_is_a_row_of_the_values_file(self):
+        rows = list(PI.read_project_values(KIT))
+        self.assertEqual(rows, PI.project_value_rows())
+        checked = 0
+        for rel in kit_sources():
+            for m in re.finditer(r"Project values:\s*(.{0,60})", text(rel), re.S):
+                if m.group(1).startswith(("`", "<row>")):
+                    continue                        # the pointer to the values file, or the form with its placeholder
+                checked += 1
+                with self.subTest(file=rel, cites=m.group(1)[:40]):
+                    self.assertTrue(any(flat(m.group(1)).startswith(r) for r in rows), "no such row")
+        self.assertGreater(checked, 50)
+
+    def test_the_values_are_their_own_file_and_claude_md_keeps_the_answer_language(self):
+        values = text(VALUES)
+        self.assertRegex(values.split("\n|", 1)[0], r"«Project values: ", "one line says the rules cite a row by name")
+        section = text("CLAUDE.md").split("## Project values\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("`%s`" % VALUES, section)
+        self.assertEqual(list(PI.value_rows(section)), ["Answer language"], "every reply needs it, so it stays inline")
+        self.assertEqual(PI.value_rows(section)["Answer language"], PI.value_rows(values)["Answer language"])
+        self.assertLess(len(section), 600)
 
 
 class SetupSteps(unittest.TestCase):

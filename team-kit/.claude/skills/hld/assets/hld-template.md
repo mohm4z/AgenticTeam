@@ -136,8 +136,8 @@ flowchart TB
 |---|---|---|---|
 
 ### 10.1 Continuity
-<!-- For each failure that matters: what keeps working, who restores it (the project, or which team — CLAUDE.md «What the project owns
-in operations»), how anyone knows it recovered, and the recovery objective only where one was approved. -->
+<!-- For each failure that matters: what keeps working, who restores it (the project, or which team — the rules' «What the project owns
+in operations», `.factory/rules-details/`), how anyone knows it recovered, and the recovery objective only where one was approved. -->
 
 | Failure | Degraded behaviour | Restored by | Recovery seen by | Objective (approved / not set) | Source |
 |---|---|---|---|---|---|
@@ -163,7 +163,7 @@ background work, realtime, configuration and settings, Arabic/RTL. Point to the 
 |---|---|---|---|---|
 
 ## 14. Glossary
-<!-- the project's words as CLAUDE.md «the project's words» spells them, and every abbreviation the document uses. -->
+<!-- the project's words as CLAUDE.md «Words» spells them, and every abbreviation the document uses. -->
 
 | Term | Meaning |
 |---|---|

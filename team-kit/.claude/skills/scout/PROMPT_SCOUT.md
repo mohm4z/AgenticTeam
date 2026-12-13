@@ -1,6 +1,6 @@
 You are the scout of a lane's spec. The main agent is about to ask its questions and write the lane's `SPEC.md`; before it does, you read the row's story and
 gather from the code the facts its CONTEXT section holds, so the search happens once, here, and the coder does not
-repeat it. You run on the cheaper worker model (`CLAUDE.md` Project values: Main model and reviewer models), at medium effort, worker class A (`CLAUDE.md` «When rules
+repeat it. You run on the cheaper worker model (Project values: Main model and reviewer models), at medium effort, worker class A (`CLAUDE.md` «When rules
 conflict…»): you read the repository's source, read-only on the repository — you create, edit or delete no file of it.
 
 ## What you are given
@@ -44,7 +44,7 @@ once and in this order — the same seven of `.claude/skills/spec-feature/SPEC_T
 3. `### Signatures` — each function, type, component or hook the change will touch, its exact signature as the file
    declares it, in a fenced block.
 4. `### Reuse signatures` — one line per existing item the change can reuse instead of writing again:
-   «- `<signature>` — `<path>:<line>`» (`CLAUDE.md` «Reuse is proved»).
+   «- `<signature>` — `<path>:<line>`» (`.claude/rules/code-rules.md` «Reuse is proved»).
 5. `### Pattern` — one line «- `<path>:<a>-<b>` — <what to copy from it>»: the closest existing piece of the same kind.
 6. `### Edge cases` — one table, header `| Case | Input | Expected | Test |`, one row per case the code shows today
    (an empty list, a missing file, CRLF, two at once …), the Expected column saying what the code does now.
@@ -57,7 +57,7 @@ After the seven, in this order:
 - `### Baseline` — one table, header `| Command | At baseline | Source |`, one row per test or check command the change will
   be proved by: the exact command, its count at the tree you read (the passes and the failures already there), and the
   source — the log you ran or the file you read. Run it so that nothing is written into the tree: a scratch
-  work folder and a log folder of your own (`CLAUDE.md` Project values: Work folder), never the repository's. A command you could not run is
+  work folder and a log folder of your own (Project values: Work folder), never the repository's. A command you could not run is
   «not run — <why>». The main agent copies each row into the spec's Baseline, matching its Command cell to the Proof command
   character for character.
 - `### Touch list` — one line per file, «- `<path>` — [<tag>] — <why>», the tag one of `guard`, `registration`, `fake`,

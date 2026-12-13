@@ -50,20 +50,44 @@ class Refused(Exception):
 
 # ---- the files (no network) ----
 
-def read_project_values(path):
-    """CLAUDE.md's «Project values» table: row name -> what the project wrote."""
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    if "## Project values" not in text:
-        return collections.OrderedDict()
-    table = text.split("## Project values", 1)[1].split("\n## ", 1)[0]
+VALUES_FILE = "docs/PROJECT-VALUES.md"     # the product's «Project values» table, from its root
+INLINE_VALUES = ("Answer language",)       # the rows CLAUDE.md keeps as well: every reply needs them
+
+
+def value_rows(text):
+    """The rows of a «Project values» table in this text: row name -> what the project wrote."""
     rows = collections.OrderedDict()
-    for line in table.splitlines():
+    for line in text.splitlines():
         if not line.startswith("|") or line.startswith("|---"):
             continue
         parts = [p.strip() for p in line.strip().strip("|").split("|", 1)]
         if parts[0] != "Value":
             rows[parts[0]] = parts[1] if len(parts) > 1 else ""
+    return rows
+
+
+def _read(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+def _claude_md_rows(root):
+    text = _read(os.path.join(root, "CLAUDE.md"))
+    if not text or "## Project values" not in text:
+        return collections.OrderedDict()
+    return value_rows(text.split("## Project values", 1)[1].split("\n## ", 1)[0])
+
+
+def read_project_values(root):
+    """The product's «Project values», from its root: docs/PROJECT-VALUES.md's table, and the rows CLAUDE.md keeps inline
+    (Answer language) where the file has none. Every reader reads them here; nothing else parses CLAUDE.md for a value."""
+    text = _read(os.path.join(root, *VALUES_FILE.split("/")))
+    rows = value_rows(text) if text else collections.OrderedDict()
+    for name, value in _claude_md_rows(root).items():
+        rows.setdefault(name, value)
     return rows
 
 
@@ -116,27 +140,34 @@ def _rule_paths(path):
 
 
 def check_copy(root):
-    need = ("CLAUDE.md", "AGENTS.md", os.path.join(".claude", "settings.json"), os.path.join(".factory", "FACTORY.md"))
-    missing = [n for n in need if not os.path.exists(os.path.join(root, n))]
+    need = ("CLAUDE.md", "AGENTS.md", VALUES_FILE, ".claude/rules/code-rules.md", ".claude/settings.json",
+            ".factory/FACTORY.md")
+    missing = [n for n in need if not os.path.exists(os.path.join(root, *n.split("/")))]
     if missing:
         return LEFT_MARK, "missing %s: copy them from the kit (FACTORY.md step 2), merging a file the product already has" % ", ".join(missing)
     return OK_MARK, "the kit's files are in place"
 
 
 def check_project_values(root):
-    path = os.path.join(root, "CLAUDE.md")
-    if not os.path.exists(path):
+    if not os.path.exists(os.path.join(root, "CLAUDE.md")):
         return LEFT_MARK, "no CLAUDE.md"
-    rows, template = read_project_values(path), project_value_template()
-    absent = [n for n in template if n not in rows]
+    fix = " (%s, FACTORY.md step 3)" % VALUES_FILE
+    if not os.path.exists(os.path.join(root, *VALUES_FILE.split("/"))):
+        return LEFT_MARK, "no %s: copy it from the kit (FACTORY.md step 2) and fill it%s" % (VALUES_FILE, fix)
+    rows, template = read_project_values(root), project_value_template()
+    absent = [n for n in template if n not in value_rows(_read(os.path.join(root, *VALUES_FILE.split("/"))) or "")]
     empty = [n for n, v in rows.items() if not v or v.upper() in ("TBD", "TODO", "-") or v == template.get(n)]
-    if absent or empty:
+    inline = _claude_md_rows(root)
+    apart = [n for n in INLINE_VALUES if inline.get(n) != rows.get(n)]
+    if absent or empty or apart:
         text = []
         if empty:
             text.append("still to fill: %s" % ", ".join(empty))
         if absent:
             text.append("rows missing: %s" % ", ".join(absent))
-        return LEFT_MARK, "; ".join(text) + " (CLAUDE.md «Project values», FACTORY.md step 3)"
+        if apart:
+            text.append("CLAUDE.md «Project values» must repeat the file's %s row as it is" % ", ".join(apart))
+        return LEFT_MARK, "; ".join(text) + fix
     return OK_MARK, "%d rows filled" % len(rows)
 
 
@@ -169,7 +200,7 @@ def check_path_rules(root):
     files = _tracked(root)
     dead = []
     for name in sorted(os.listdir(folder)):
-        if not name.endswith(".md"):
+        if not name.endswith(".md") or name == "code-rules.md":     # the code rules cast a wide net on purpose
             continue
         for pattern in _rule_paths(os.path.join(folder, name)):
             rx = _glob_re(pattern)

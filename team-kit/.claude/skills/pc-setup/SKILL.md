@@ -8,7 +8,7 @@ description: Set up this PC for the developer — Claude runs .factory/tools/dev
 You run the setup; the developer never runs a script or answers y/N in a terminal. You run the script, read its checklist,
 explain each line, and ask the developer only for what only a person can do: press Yes on a Windows permission window (UAC),
 type the token in Notepad, type the blocked words in Notepad, sign in (Claude, Azure, codex). Answer in the project's answer
-language (CLAUDE.md «Project values: Answer language»), short and plain, one step at a time. Paths and commands stay as
+language («Project values: Answer language»), short and plain, one step at a time. Paths and commands stay as
 written.
 
 **You never read**, open, print or repeat the token file (`factory.env`, `pilot.env`) or `blocked-words.txt`, and never ask the

@@ -111,20 +111,30 @@ class Clone:
         cfg.update(config or {})
         self.write("factory.json", json.dumps(cfg))
         rows = values if values is not None else {n: "the shop's own %s" % n.lower() for n in PI.project_value_rows()}
-        self.write("CLAUDE.md", "# Rules\n\n## Project values\n| Value | What the project writes here |\n|---|---|\n" +
-                   "".join("| %s | %s |\n" % (k, v) for k, v in rows.items()) + "\n## Words\n")
+        self.write("docs/PROJECT-VALUES.md", "# Project values\nThe rules cite each row by its name: «Project values: <row>».\n\n"
+                   "| Value | What the project writes here |\n|---|---|\n" +
+                   "".join("| %s | %s |\n" % (k, v) for k, v in rows.items()))
+        self.claude_md(rows.get("Answer language"))
         self.write("AGENTS.md", "x\n")
         self.write(".claude/settings.json", "{}\n")
         self.write(".claude/rules/code.md", "---\npaths:\n" + "".join('  - "%s"\n' % p for p in rule_paths) + "---\n")
+        self.write(".claude/rules/code-rules.md", "---\npaths:\n  - \"src/**\"\n  - \"frontend/**\"\n---\n")
         self.write(".factory/FACTORY.md", "x\n")
         self.write(".factory/tools/guards/command-rules.json", json.dumps({
-            "top_level": {"allowed": [".claude", ".factory", ".git", "AGENTS.md", "CLAUDE.md", "factory.json", "src"]},
+            "top_level": {"allowed": [".claude", ".factory", ".git", "AGENTS.md", "CLAUDE.md", "docs", "factory.json", "src"]},
             "secret_files": {"names": ["appsettings.Production.json"]},
             "worker_writes": {"allowed_inside": ["../lanes"]}}))
         self.write("src/Shop/Program.cs", "x\n")
         for args in (["init", "-q"], ["add", "-A"], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "x"],
                      ["remote", "add", "origin", "https://dev.azure.com/o/p/_git/shop"]):
             subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
+
+    def claude_md(self, answer_language):
+        # CLAUDE.md keeps one line pointing at the values file and the one row every reply needs
+        inline = "| Value | What the project writes here |\n|---|---|\n| Answer language | %s |\n" % answer_language \
+            if answer_language is not None else ""
+        self.write("CLAUDE.md", "# Rules\n\n## Project values\nProject values: `docs/PROJECT-VALUES.md`; a rule names the "
+                   "row it needs; read that row then.\n\n" + inline + "\n## Words\n")
 
     def write(self, rel, text):
         path = os.path.join(self.root, rel)
@@ -294,9 +304,9 @@ class Init(unittest.TestCase):
 
     def test_a_top_level_entry_the_guard_does_not_allow_is_named(self):
         clone = Clone(self)
-        clone.write("docs/x.md", "x\n")
+        clone.write("notes/x.md", "x\n")
         code, lines = self.run_init(FakeAzure(), clone=clone)
-        self.assertIn("docs", self.item(lines, "command guard"))
+        self.assertIn("notes", self.item(lines, "command guard"))
 
     def test_a_refused_token_names_the_scope_and_skips_azure(self):
         az = FakeAzure(refuse=("git/repositories",))
@@ -315,8 +325,64 @@ class Init(unittest.TestCase):
         self.assertIn("token file", self.item(lines, "doctor"))
 
     def test_the_project_value_template_is_the_kits_own_table(self):
-        kit = os.path.join(os.path.dirname(_util.ROOT), "CLAUDE.md")
+        kit = os.path.dirname(_util.ROOT)
         self.assertEqual(list(PI.read_project_values(kit)), PI.project_value_rows())
+
+
+class ProjectValues(unittest.TestCase):
+    """docs/PROJECT-VALUES.md holds the table; CLAUDE.md keeps the Answer language row, which every reply needs. One reader,
+    from the product's root, for every caller (init's check, the inbox's Lead lookup)."""
+
+    def test_the_values_come_from_their_own_file(self):
+        clone = Clone(self, values={"Lead": "Nadia", "Answer language": "English"})
+        self.assertEqual(dict(PI.read_project_values(clone.root)), {"Lead": "Nadia", "Answer language": "English"})
+
+    def test_the_inline_row_is_seen_when_the_file_lacks_it(self):
+        clone = Clone(self, values={"Lead": "Nadia"})
+        clone.claude_md("Arabic, Arabic-Indic digits")
+        rows = PI.read_project_values(clone.root)
+        self.assertEqual(rows["Answer language"], "Arabic, Arabic-Indic digits")
+        self.assertEqual(rows["Lead"], "Nadia")
+
+    def test_a_missing_values_file_leaves_the_inline_row_and_init_names_the_file(self):
+        clone = Clone(self)
+        os.remove(os.path.join(clone.root, "docs", "PROJECT-VALUES.md"))
+        rows = PI.read_project_values(clone.root)
+        self.assertEqual(list(rows), ["Answer language"])
+        mark, text = PI.check_project_values(clone.root)
+        self.assertEqual(mark, PI.LEFT_MARK)
+        self.assertIn("docs/PROJECT-VALUES.md", text)
+        mark, text = PI.check_copy(clone.root)
+        self.assertEqual(mark, PI.LEFT_MARK)
+        self.assertIn("docs/PROJECT-VALUES.md", text)
+
+    def test_no_values_anywhere_reads_empty(self):
+        self.assertEqual(dict(PI.read_project_values(_util.tempdir(self, "factory-none-"))), {})
+
+    def test_a_filled_product_passes_and_the_fix_text_names_the_file(self):
+        clone = Clone(self)
+        self.assertEqual(PI.check_project_values(clone.root)[0], PI.OK_MARK)
+        rows = {n: "filled" for n in PI.project_value_rows()}
+        rows["Lead"] = ""
+        mark, text = PI.check_project_values(Clone(self, values=rows).root)
+        self.assertEqual(mark, PI.LEFT_MARK)
+        self.assertIn("docs/PROJECT-VALUES.md", text)
+        self.assertNotIn("CLAUDE.md «Project values»", text)
+
+    def test_an_inline_row_that_differs_from_the_file_is_named(self):
+        clone = Clone(self)
+        clone.claude_md("German")
+        mark, text = PI.check_project_values(clone.root)
+        self.assertEqual(mark, PI.LEFT_MARK)
+        self.assertIn("Answer language", text)
+        self.assertIn("CLAUDE.md", text)
+
+    def test_claude_md_without_its_inline_row_is_named(self):
+        clone = Clone(self)
+        clone.claude_md(None)
+        mark, text = PI.check_project_values(clone.root)
+        self.assertEqual(mark, PI.LEFT_MARK)
+        self.assertIn("Answer language", text)
 
 
 class SprintStart(unittest.TestCase):

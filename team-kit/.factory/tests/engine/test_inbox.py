@@ -109,9 +109,15 @@ class Base(unittest.TestCase):
                                                        "Microsoft.VSTS.Common.AcceptanceCriteria": "AC-1"})["id"]
 
     def lead_row(self, text):
+        # the values are docs/PROJECT-VALUES.md; CLAUDE.md keeps only its pointer and the Answer language row
+        os.makedirs(os.path.join(self.root, "docs"), exist_ok=True)
+        with open(os.path.join(self.root, "docs", "PROJECT-VALUES.md"), "w", encoding="utf-8") as f:
+            f.write("# Project values\nThe rules cite each row by its name: «Project values: <row>».\n\n"
+                    "| Value | What the project writes here |\n|---|---|\n| Lead | %s |\n| Answer language | English |\n" % text)
         with open(os.path.join(self.root, "CLAUDE.md"), "w", encoding="utf-8") as f:
-            f.write("# Rules\n\n## Project values\n| Value | What the project writes here |\n|---|---|\n"
-                    "| Lead | %s |\n\n## Words\n" % text)
+            f.write("# Rules\n\n## Project values\nProject values: `docs/PROJECT-VALUES.md`; a rule names the row it needs; "
+                    "read that row then.\n\n| Value | What the project writes here |\n|---|---|\n| Answer language | English |\n"
+                    "\n## Words\n")
 
     def task(self, title, state="Ready", who=DEV, sprint=SPRINT, key=None, depends=None, **fields):
         f = {"System.Title": title, "System.State": state, "System.AssignedTo": assigned(who), "System.IterationPath": sprint}
@@ -211,9 +217,13 @@ class LeadTests(Base):
     def lead_azure(self, **kw):
         return FakeAzure(self.bpath, me=LEAD, **kw)
 
-    def test_the_lead_is_who_claude_md_names(self):
+    def test_the_lead_is_who_the_values_file_names(self):
         self.assertEqual(self.collect(self.lead_azure())["role"], "lead")
         self.lead_row("Nadia, the team lead")
+        self.assertEqual(self.collect(self.lead_azure())["role"], "developer")
+
+    def test_no_values_file_names_no_lead(self):
+        os.remove(os.path.join(self.root, "docs", "PROJECT-VALUES.md"))
         self.assertEqual(self.collect(self.lead_azure())["role"], "developer")
 
     def test_the_lead_is_the_required_reviewer_init_set(self):

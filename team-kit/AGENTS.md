@@ -1,9 +1,12 @@
 # Rules for any agent that is not Claude (Codex and others)
 
-`CLAUDE.md` is this repository's one rules file, and `.factory/rules-details/` holds its full text under the same headings. This file does
-not repeat them: **read `CLAUDE.md` first, whole, then the `.factory/rules-details/` file of every section your task touches.** Where this
-file and `CLAUDE.md` differ, `CLAUDE.md` wins. The project's own values (stack, layout, branches, limits, policies) are its
-«Project values» table; its terms (lane, gate, CHECK, argue, hunt, refute) are its «Words» section.
+The rules are two files: `CLAUDE.md` (how work is done, for every task) and `.claude/rules/code-rules.md` (the code
+rules: design, data, contract, runtime, authority, outside systems); `.factory/rules-details/` holds their full text under
+the same headings. This file does not repeat them: **read `CLAUDE.md` first, whole, then `.claude/rules/code-rules.md`
+whole before any code or review, then the `.factory/rules-details/` file of every section your task touches.** Where
+this file and those two differ, they win. The project's own values (stack, layout, branches, limits, policies) are
+`docs/PROJECT-VALUES.md`, cited as «Project values: <row>»; its terms (lane, gate, CHECK, argue, hunt, refute) are
+`CLAUDE.md` «Words».
 
 ## Your role
 - You are the second-family reviewer (`CLAUDE.md` «Words»). The main agent briefs you and decides; your output is a finding,
@@ -22,7 +25,7 @@ file and `CLAUDE.md` differ, `CLAUDE.md` wins. The project's own values (stack, 
 - Never call a check passed that you did not run; report it as `UNVERIFIED — <check> — <why> — <what stands in for it>`.
 
 ## The rules you check against most
-Each is a section of `CLAUDE.md`; cite it by its name.
+Each is a section of `.claude/rules/code-rules.md`; cite it by its name.
 - «One concept, one source of truth» and «Reuse is proved, and data access has one home» — a second copy of a query, type,
   helper or component is a defect.
 - «The authority split» and «The screen offers exactly what the server accepts» — the server decides; the client only shows.

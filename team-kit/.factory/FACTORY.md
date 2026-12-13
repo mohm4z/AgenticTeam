@@ -1,25 +1,27 @@
 # The factory — an AI development team inside the product's repository
 
-The factory is four things copied once into the root of the product's repository and committed there: `CLAUDE.md`,
-`AGENTS.md`, `.claude/` and `.factory/` (with `.azuredevops/` on Azure DevOps). From then on every
-Claude session opened in a clone of the product (the lead's and each developer's task) loads the rules (`CLAUDE.md`), the
-agents and skills (`.claude/`), the two guards (`.claude/settings.json`) and the `factory` command (`.factory/tools/bin`). There is no
+The factory is five things copied once into the root of the product's repository and committed there: `CLAUDE.md`,
+`AGENTS.md`, `docs/PROJECT-VALUES.md`, `.claude/` and `.factory/` (with `.azuredevops/` on Azure DevOps). From then on every
+Claude session opened in a clone of the product (the lead's and each developer's task) loads the rules (`CLAUDE.md`, and the
+code rules `.claude/rules/code-rules.md` once a code file is read), the agents and skills (`.claude/`), the two guards (`.claude/settings.json`) and the `factory` command (`.factory/tools/bin`). There is no
 second repository and nothing to install as a plugin. The PC setup and the daily cycle are `.factory/docs/dev-cycle.md`.
 
 ```
 <product>/
-├── CLAUDE.md                  the rules: code rules + how work is done; its «Project values» table is the product's to fill
-├── AGENTS.md                  rules for Codex and other agents: read CLAUDE.md, their role, what they never do
+├── CLAUDE.md                  the rules every session needs: how work is done; the Answer language row
+├── AGENTS.md                  rules for Codex and other agents: read CLAUDE.md and the code rules, their role, what they never do
+├── docs/PROJECT-VALUES.md     the «Project values» table, the product's to fill; the rules cite its rows by name
 ├── .claude/                   what Claude Code loads by itself from the project's root
 │   ├── settings.json          wires the two guards (prompt guard, command guard) as hooks; the project-lsp plugin
 │   ├── agents/                11 agents, one file each
 │   ├── skills/<name>/SKILL.md 48 skills, one folder each
-│   └── rules/                 7 path rules: loaded only when a matching file is touched
+│   └── rules/                 8 path rules: loaded only when a matching file is touched; code-rules.md is the code
+│                              sections of the rules (design, data, contract, runtime, authority, outside systems)
 ├── .azuredevops/              pull_request_template.md: Azure DevOps fills every new pull request's description from it
 └── .factory/                  everything else of the factory, in one folder
     ├── FACTORY.md             this file
     ├── .gitattributes         line endings inside .factory only
-    ├── rules-details/         9 files: each CLAUDE.md section's full text («Details:» points here; not .claude/rules/)
+    ├── rules-details/         9 files: each rules section's full text («Details:» points here; not .claude/rules/)
     ├── docs/
     │   ├── MASTER-RULES.md    the stack-independent engineering rules
     │   └── RULES-RATIONALE.md  team-rules.md  dev-cycle.md
@@ -56,7 +58,7 @@ team. It is read through the current sprint's capacities (the Work Items scope a
 
 1. **Branches and policies.** First, because the lead's merge reads them. The repository comes before it: the lead creates
    it in Azure Repos with its main branch. The lead decides the branches: the main
-   branches (CLAUDE.md «Project values: Main branches», and factory.json `release.targets`, steps 3 and 6), and the
+   branches («Project values: Main branches», and factory.json `release.targets`, steps 3 and 6), and the
    integration branch pattern, for example `sprint/` (Project values: Integration branch). Then, in Azure Repos (Project
    settings → Repos → Repositories → the repository → Policies, or Repos → Branches → the branch's «…» → Branch policies):
    - **Each main branch**: «Automatically included reviewers» with the lead, required; «Check for linked work items»,
@@ -78,16 +80,17 @@ team. It is read through the current sprint's capacities (the Work Items scope a
    `factory doctor` reads these policies (read only) and names what is still missing on each branch; `factory init --apply`
    sets them. The merge types are the kit's: into `sprint/*`, a squash for a task and a basic merge from main; into a main
    branch, a basic merge only.
-2. **Copy.** Copy `CLAUDE.md`, `AGENTS.md`, `.claude/`, `.azuredevops/` and `.factory/` into the product's root. Before
-   copying, look for a file the product already has at the same path (usually `AGENTS.md`, `CLAUDE.md`,
-   `.claude/settings.json`): merge it by hand instead of overwriting it.
-3. **Project values.** Fill the «Project values» table at the top of `CLAUDE.md` (26 rows: stack, layout, environments,
-   branches, tracker, lead, answer language, limits, policies). The rules cite these rows by name.
+2. **Copy.** Copy `CLAUDE.md`, `AGENTS.md`, `docs/PROJECT-VALUES.md`, `.claude/` (with `.claude/rules/code-rules.md`),
+   `.azuredevops/` and `.factory/` into the product's root. Before copying, look for a file the product already has at the
+   same path (usually `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`): merge it by hand instead of overwriting it.
+3. **Project values.** Fill the table in `docs/PROJECT-VALUES.md` (26 rows: stack, layout, environments, branches, tracker,
+   lead, answer language, limits, policies). The rules cite these rows by name. `CLAUDE.md` «Project values» repeats the
+   Answer language row, which every reply needs: write it the same in both; `factory init` names a difference.
 4. **The command guard's values.** In `.factory/tools/guards/command-rules.json`:
    - `top_level.allowed`: every entry at the top of the product's repository (a write that would add another is refused);
    - `secret_files.names`: the product's secret files (settings with real values, licences, `.env`);
    - `worker_writes.allowed_inside`: where a sub-agent may write (the worktrees folder).
-5. **Path rules.** In `.claude/rules/`, replace each file's example paths (`frontend/…`, `src/Orders/…`) with the product's. Keep each file's `Rules:` line: it names CLAUDE.md sections, never a number, and a kit test checks it.
+5. **Path rules.** In `.claude/rules/`, replace each file's example paths (`frontend/…`, `src/Orders/…`) with the product's. Keep each file's `Rules:` line: it names rules sections, never a number, and a kit test checks it. `code-rules.md` is the exception: it holds the code sections themselves, and its `paths:` cast a wide net on purpose; add the product's own code folders and file kinds, never remove one.
 6. **The engine.** Write `factory.json` at the root (shape: `.factory/tests/engine/fixtures/factory.json`): its `reviewer` block names the
    second-family reviewer's model and effort for `factory argue` and `factory hunt`; `verify` may add `typecheck`, `lint`
    (`{"command", "baseline"}` for the ESLint count ratchet), `client_build` and `vuln` (`[{"command", "fail_when",
