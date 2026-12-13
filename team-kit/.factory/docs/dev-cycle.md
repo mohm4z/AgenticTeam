@@ -111,6 +111,13 @@ line per check with its fix: the tools of `.factory/tools/dev-pc/dev-pc.manifest
 of `<home>/.claude/settings.json`, a personal skill that shadows the kit's, a language-server plugin that competes with the
 kit's, and what the skills' descriptions cost at every session start. It installs nothing and never prints a token.
 
+**The team.** Last, doctor's `team` check: are you on the team's roster (the Azure team's members), and is this PC's line in
+the team's PC registry current? The registry is one Task, «Team PCs», tagged `factory-pcs`, with one line per person and PC:
+`<pc> — <name> — ready — <date>, kit <commit>`. When no other check FAILs, doctor writes or updates this PC's line (the PC
+name is the folder between `FACTORY_PCS` and the clone); the next run then shows `ok`. This check only ever warns.
+`factory team` (`--json` for the data) shows each member, their ready PCs and last-ready date, then who has no PC yet; it
+writes nothing.
+
 **Language servers.** `.claude/settings.json` enables the kit's `project-lsp` plugin (`.factory/tools/claude-marketplace/`), so a session
 sees compiler diagnostics after each edit. It needs `csharp-ls` and `typescript-language-server` (the manifest names the install
 commands); set the client's folder in its `plugin.json`.

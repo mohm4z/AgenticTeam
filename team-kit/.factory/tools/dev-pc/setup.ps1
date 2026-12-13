@@ -387,6 +387,7 @@ else {
 # doctor: skills — doctor's alone: a personal copy of a kit skill
 # doctor: plugins — doctor's alone: a language-server plugin that competes with project-lsp
 # doctor: skill cost — doctor's alone: what the skills' descriptions cost
+# doctor: team — doctor's alone: this PC's line in the team's PC registry, written when no check FAILs
 Write-Output ''
 if ($script:open -eq 0) { Write-Output 'Nothing left to do here.' } else { Write-Output ("{0} item(s) left: each line above says how." -f $script:open) }
 Write-Output 'Last: open a new terminal (it sees the new PATH and variables), then run: factory doctor   (no FAIL means the PC is ready)'

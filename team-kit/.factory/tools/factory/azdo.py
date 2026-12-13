@@ -9,6 +9,7 @@ import io
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from . import envfile
@@ -45,17 +46,23 @@ _AUTH = "Basic " + base64.b64encode((":" + _ENV["AZDO_PAT"]).encode()).decode()
 del _ENV
 
 
-def call(method, path, project=None, body=None, org_level=False, version=API, timeout=30, content_type=None, host=None):
+def call(method, path, project=None, body=None, org_level=False, version=API, timeout=30, content_type=None, host=None,
+         team=None):
     """path is relative to the pinned project (or to the organisation when org_level). Any other project is refused.
-    host "vssps": the organisation's identity service (identities), org level only."""
+    host "vssps": the organisation's identity service (identities), org level only. team: a team of the pinned project,
+    by name or id, for the team-scoped APIs (work/teamsettings/...); None is the project's default team."""
     if project is not None and project != PROJECT:
         raise Refused("project %r is not the pinned project" % project)
     if host not in (None, "vssps"):
         raise Refused("host %r is not one the factory calls" % host)
+    if team is not None and (host or org_level):
+        raise Refused("a team is named only within the pinned project")
     if host:
         base = "https://vssps.dev.azure.com/%s" % ORG
     else:
         base = "https://dev.azure.com/%s" % ORG + ("" if org_level else "/" + PROJECT)
+        if team is not None:
+            base += "/" + urllib.parse.quote(str(team), safe="")
     sep = "&" if "?" in path else "?"
     url = "%s/_apis/%s%sapi-version=%s" % (base, path, sep, version)
     data = None if body is None else json.dumps(body).encode()

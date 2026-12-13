@@ -390,6 +390,54 @@ def check_skill_descriptions(manifest=None, kit=None):
     return OK, "skill descriptions ≈ %d tokens at every start" % tokens, None
 
 
+TEAM_FIX = "the lead adds you to the team: Project settings → Teams → %s → Members"
+
+
+def check_team(others_failed, call=None, boards=None, pc=None, kit=None, project=None, root=None, today=None):
+    """Is this user on the roster, and is this PC's line in the team's PC registry current (the same kit commit)? A missing
+    or stale line is written here when no other check FAILs. Never FAIL: the team is what others read, not what this PC
+    needs to work."""
+    import datetime
+    from . import boards as B
+    from . import team as T
+    pc = pc if pc is not None else T.pc_name()
+    if not pc:
+        return WARN, "no PC name: this clone is not at <FACTORY_PCS>\\<pc>\\<repository>, so the team's PC registry is " \
+                     "not written", "clone the product at <work folder>\\<pc>\\<repository> (docs/dev-cycle.md §1)"
+    try:
+        if call is None:
+            from . import azdo
+            call, project = azdo.call, azdo.PROJECT
+        team = T.configured_team(root)
+        me = T.whoami(call)
+        try:
+            roster = T.read_roster(call, project, team)
+            on, why = T.on_roster(me, roster), None
+        except T.Unread as e:
+            on, why = False, "the roster not read (%s)" % e
+        boards = boards or B.open_boards()
+        item = T.registry(boards, create=False)
+        mine = [l for l in (T.parse_lines(item["fields"].get("System.Description")) if item else [])
+                if l["pc"].casefold() == pc.casefold() and l["name"] == me["name"]]
+        kit = kit or T.kit_commit()
+        if not kit:
+            return WARN, "the kit's commit not read (git log on .factory): the registry is not written", \
+                "run factory doctor inside the clone, with Git on PATH"
+        team_name = team or "the team"
+        roster_text = why or ("on %s's roster" % team_name if on else "not on %s's roster" % team_name)
+        roster_fix = None if on else ("the token needs %s" % T.SCOPES if why else TEAM_FIX % team_name)
+        if mine and mine[0]["kit"] == kit:
+            return (OK if on else WARN), "%s; %s's line is current (kit %s)" % (roster_text, pc, kit), roster_fix
+        was = "stale (kit %s, now %s)" % (mine[0]["kit"], kit) if mine else "missing"
+        if others_failed:
+            return WARN, "%s; %s's line in «%s» is %s: not written while a check above FAILs" % (
+                roster_text, pc, T.REGISTRY_TITLE, was), "fix the FAIL lines, then run factory doctor again"
+        T.record(boards, pc, me["name"], today or datetime.date.today().isoformat(), kit)
+        return WARN, "%s; %s's line in «%s» was %s: written now" % (roster_text, pc, T.REGISTRY_TITLE, was), roster_fix
+    except Exception as e:                  # the team is never a FAIL: Azure unread is a warning here
+        return WARN, "the team not read (%s)" % str(e)[:100], "run factory doctor again once Azure answers"
+
+
 def run_all(run=subprocess.run, offline=False):
     checks = [
         ("python", check_python),
@@ -411,6 +459,8 @@ def run_all(run=subprocess.run, offline=False):
     if not offline:
         checks.insert(7, ("azure", check_azure))
         checks.insert(8, ("branch policies", check_branch_policies))
+        # last, so it knows whether any other check FAILed: only a PC with none writes its registry line
+        checks.append(("team", lambda: check_team(any(r["status"] == FAIL for r in rows))))
     rows = []
     for name, fn in checks:
         try:

@@ -113,6 +113,8 @@ def main(argv=None):
     s.add_argument("--pc", required=True); s.add_argument("--days", type=int, default=30); s.add_argument("--apply", action="store_true")
     s = sub.add_parser("doctor", help="is this PC ready? one line per check, with the fix; never prints a token")
     s.add_argument("--offline", action="store_true", help="skip what needs the network (Azure, the Claude sign-in)")
+    s = sub.add_parser("team", help="who is on the team, their ready PCs and last-ready date, then who has none (read only)")
+    s.add_argument("--json", action="store_true")
     s = sub.add_parser("open", help="run the task's bound Claude session in this terminal")
     s.add_argument("item", type=int); s.add_argument("--pc", required=True)
     s = sub.add_parser("finish", help="verify, push and open the PR, refused without the report")
@@ -297,6 +299,13 @@ def main(argv=None):
         elif a.cmd == "doctor":
             from . import doctor
             return doctor.main(offline=a.offline)
+        elif a.cmd == "team":
+            from . import team
+            try:
+                return team.main(as_json=a.json, boards=B.open_boards(a.boards))
+            except team.Unread as e:
+                print("refused: the team was not read: %s" % e, file=sys.stderr)
+                return 2
         elif a.cmd == "open":
             return cycle.open_session(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))
         elif a.cmd == "finish":

@@ -1,0 +1,212 @@
+"""The team: who is on it, and which of their PCs are ready.
+
+The roster is the Azure team's members: the team factory.json names ("team"), else the project's default team. It is read
+through the current sprint's capacities, which the Work Items scope answers, and through the team's members API when the
+token allows it. The caller is connectionData's authenticated user.
+
+The PC registry is one Task, «Team PCs», tagged factory-pcs, found or made on first use: its description holds one line per
+person and PC, «<pc> — <name> — ready — <yyyy-mm-dd>, kit <short commit of .factory>». factory doctor writes this PC's line
+when no check FAILs; the line is replaced in place, by a revision-checked update read again once on a conflict.
+factory team reads both, never writes.
+"""
+import json
+import os
+import re
+import subprocess
+
+from . import boards as B
+from . import launcher, register, selection
+
+REGISTRY_TITLE = "Team PCs"
+REGISTRY_TAG = "factory-pcs"
+REGISTRY_HEAD = ("One line per person and PC that passed factory doctor with no FAIL: <pc> — <name> — ready — <date>, "
+                 "kit <commit>. Written by factory doctor, read by factory team; never edited by hand.")
+LINE = re.compile(r"^(?P<pc>\S[^—]*?) — (?P<name>.+?) — ready — (?P<date>\d{4}-\d{2}-\d{2}), kit (?P<kit>\S+)$")
+SCOPES = "«Work Items: Read» (the sprint's capacities) or «Project and Team: Read» (the team's members)"
+
+
+class Unread(Exception):
+    """The roster or the caller could not be read: the message names what answered what."""
+
+
+def configured_team(root=None):
+    """factory.json's "team", or None for the project's default team (no factory.json: the default team too)."""
+    try:
+        return selection.load_config(root or launcher.PROJECT_ROOT).get("team") or None
+    except (OSError, ValueError):
+        return None
+
+
+def whoami(call):
+    s, me = call("GET", "connectionData", org_level=True, version="7.1-preview")
+    user = (me or {}).get("authenticatedUser") or {}
+    if s != 200 or not user.get("id"):
+        raise Unread("connectionData: HTTP %s" % s)
+    return {"id": user["id"], "name": user.get("providerDisplayName") or user.get("customDisplayName") or user["id"]}
+
+
+def _member(m):
+    return {"id": m.get("id"), "name": m.get("displayName") or m.get("uniqueName") or m.get("id")}
+
+
+def read_roster(call, project, team=None):
+    """{"team", "source", "members": [{"id", "name"}]}. team: a name or id; None is the project's default team."""
+    tried = []
+    s, its = call("GET", "work/teamsettings/iterations?$timeframe=current", team=team)
+    current = (its or {}).get("value") or [] if s == 200 else []
+    found = None
+    if len(current) == 1:
+        s, caps = call("GET", "work/teamsettings/iterations/%s/capacities" % current[0]["id"], team=team)
+        if s == 200:
+            rows = (caps or {}).get("teamMembers")
+            rows = (caps or {}).get("value") or [] if rows is None else rows
+            found = {"team": team, "source": "capacities",
+                     "members": [_member(r.get("teamMember") or {}) for r in rows if r.get("teamMember")]}
+            if found["members"]:
+                return found
+        tried.append("the sprint's capacities: HTTP %s" % s)
+    else:
+        tried.append("no current sprint (HTTP %s)" % s)
+    ref = team
+    if ref is None:
+        s, info = call("GET", "projects/%s" % project, org_level=True)
+        ref = ((info or {}).get("defaultTeam") or {}).get("id") if s == 200 else None
+        project = (info or {}).get("id") or project if s == 200 else project
+        if not ref:
+            tried.append("the project's default team: HTTP %s" % s)
+    if ref:
+        s, body = call("GET", "projects/%s/teams/%s/members" % (project, ref), org_level=True)
+        if s == 200:
+            return {"team": team, "source": "members",
+                    "members": [_member(m.get("identity") or {}) for m in (body or {}).get("value") or []]}
+        tried.append("the team's members: HTTP %s" % s)
+    if found is not None:
+        return found
+    raise Unread("%s; the token needs %s" % ("; ".join(tried), SCOPES))
+
+
+def on_roster(me, roster):
+    names = {(m["name"] or "").casefold() for m in roster["members"]}
+    return any(m["id"] == me["id"] for m in roster["members"]) or (me["name"] or "").casefold() in names
+
+
+def pc_name(root=None, pcs=None):
+    """The PC's name: the folder between the work folder (FACTORY_PCS) and the clone, <pcs>\\<pc>\\<repo>; else None."""
+    root = os.path.normpath(root or launcher.PROJECT_ROOT)
+    pcs = pcs if pcs is not None else os.environ.get("FACTORY_PCS")
+    if not pcs:
+        return None
+    pc_dir = os.path.dirname(root)
+    if os.path.normcase(os.path.dirname(pc_dir)) != os.path.normcase(os.path.normpath(pcs)):
+        return None
+    return os.path.basename(pc_dir) or None
+
+
+def kit_commit(kit=None, run=subprocess.run):
+    """The short commit that last changed the kit (.factory), or None when git cannot say."""
+    kit = kit or launcher.PLUGIN_ROOT
+    try:
+        out = run(["git", "-C", kit, "log", "-1", "--format=%h", "--", "."], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return (out.stdout or "").strip() or None if out.returncode == 0 else None
+
+
+def line_text(pc, name, date, kit):
+    return "%s — %s — ready — %s, kit %s" % (pc, name, date, kit)
+
+
+def _text_lines(description):
+    return [l.strip() for l in register.plain(description or "").split("\n") if l.strip()]
+
+
+def parse_lines(description):
+    out = []
+    for l in _text_lines(description):
+        m = LINE.match(l)
+        if m:
+            out.append(dict(m.groupdict(), line=l))
+    return out
+
+
+def _same(entry, pc, name):
+    return entry["pc"].casefold() == pc.casefold() and entry["name"] == name
+
+
+def registry(boards, create=True):
+    """The registry Task: the first «Team PCs» Task tagged factory-pcs; made when create and there is none."""
+    for iid in boards.find("Task", REGISTRY_TITLE):
+        item = boards.get(iid)
+        tags = [t.strip().lower() for t in str(item["fields"].get("System.Tags") or "").split(";")]
+        if REGISTRY_TAG in tags:
+            return item
+    if not create:
+        return None
+    return boards.create("Task", {"System.Title": REGISTRY_TITLE, "System.Tags": REGISTRY_TAG,
+                                  "System.Description": register.as_html(REGISTRY_HEAD)})
+
+
+def record(boards, pc, name, date, kit):
+    """This (person, pc)'s line, replaced in place or added: "kept", "updated" or "added". A conflict is read again once."""
+    new = line_text(pc, name, date, kit)
+    for attempt in (1, 2):
+        item = registry(boards)
+        lines, done, action = [], False, "added"
+        for l in _text_lines(item["fields"].get("System.Description")):
+            m = LINE.match(l)
+            if m and _same(m.groupdict(), pc, name):
+                if done:
+                    continue                                   # a duplicate left by hand: dropped
+                if (m.group("date"), m.group("kit")) == (date, kit):
+                    return "kept"                              # the folder's case aside, the same line
+                l, done, action = new, True, "updated"
+            lines.append(l)
+        if not done:
+            lines.append(new)
+        try:
+            boards.update(item["id"], {"System.Description": register.as_html("\n".join(lines))}, expected_rev=item["rev"])
+            return action
+        except B.Conflict:
+            if attempt == 2:
+                raise
+
+
+def team_table(roster, lines):
+    """Each member with their PCs (oldest first) and last-ready date; the members with no PC; lines of no member."""
+    members, no_pc, matched = [], [], set()
+    for m in sorted(roster["members"], key=lambda m: (m["name"] or "").casefold()):
+        pcs = [l for l in lines if l["name"].casefold() == (m["name"] or "").casefold()]
+        matched.update(id(l) for l in pcs)
+        if pcs:
+            members.append({"name": m["name"], "pcs": [{"pc": l["pc"], "ready": l["date"], "kit": l["kit"]} for l in pcs],
+                            "last_ready": max(l["date"] for l in pcs)})
+        else:
+            no_pc.append(m["name"])
+    return {"team": roster.get("team"), "source": roster.get("source"), "members": members, "no_pc": no_pc,
+            "not_on_roster": [{"name": l["name"], "pc": l["pc"], "ready": l["date"]} for l in lines if id(l) not in matched]}
+
+
+def main(as_json=False, call=None, boards=None, project=None, root=None):
+    """factory team: read only."""
+    if call is None:
+        from . import azdo
+        call, project = azdo.call, azdo.PROJECT
+    boards = boards or B.open_boards()
+    roster = read_roster(call, project, configured_team(root))
+    item = registry(boards, create=False)
+    t = team_table(roster, parse_lines(item["fields"].get("System.Description")) if item else [])
+    if as_json:
+        print(json.dumps(t, indent=1, ensure_ascii=False))
+        return 0
+    print("%s: %d member(s), read from %s" % (t["team"] or "the project's default team",
+                                             len(t["members"]) + len(t["no_pc"]),
+                                             "the sprint's capacities" if t["source"] == "capacities" else "the team's members"))
+    for m in t["members"]:
+        print("  %s — last ready %s — %s" % (m["name"], m["last_ready"], ", ".join(
+            "%s (%s, kit %s)" % (p["pc"], p["ready"], p["kit"]) for p in m["pcs"])))
+    print("No PC ready yet: %s" % (", ".join(t["no_pc"]) or "none"))
+    if t["not_on_roster"]:
+        print("PCs of people not on the roster: %s" % ", ".join("%s (%s)" % (l["pc"], l["name"]) for l in t["not_on_roster"]))
+    if not item:
+        print("The registry «%s» is not made yet: factory doctor makes it on the first PC with no FAIL." % REGISTRY_TITLE)
+    return 0
