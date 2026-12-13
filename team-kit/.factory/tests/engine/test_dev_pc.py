@@ -100,7 +100,10 @@ class NoPythonHooks(unittest.TestCase):
     def test_without_python_only_the_setup_script_runs(self):
         cmd, empty = self.hook("PreToolUse"), self.no_python()
         for tail, tool, expected in (("", "Bash", 0), (" -Check", "PowerShell", 0), (" && echo x", "Bash", 2),
-                                     ("; rm -rf .", "Bash", 2), (None, "Bash", 2), ("", "Write", 2)):
+                                     ("; rm -rf .", "Bash", 2), (None, "Bash", 2), ("", "Write", 2),
+                                     (" -Check -PcName dev1", "Bash", 0), (" -PcName lead -Install codex,gh", "PowerShell", 0),
+                                     (" -PcName dev1; rm -rf .", "Bash", 2), (" -PcName ../x", "Bash", 2),
+                                     (" -PcName $(whoami)", "Bash", 2), (" -WorkFolder C:\\", "Bash", 2)):
             with self.subTest(tail=tail, tool=tool):
                 call = (lambda setup, tail=tail, tool=tool: self.tool_call(
                     setup + tail if tail is not None else "winget install --exact --id Python.Python.3.13", tool))
@@ -177,6 +180,16 @@ class PcSetupSkill(unittest.TestCase):
             with self.subTest(needed=needed):
                 self.assertIn(needed, body)
         self.assertNotIn("copy it into PowerShell", body)
+
+    def test_the_pc_name_is_the_first_plain_question_and_the_move_is_proposed_in_one_line(self):
+        # dev1: «which folder do you consider the work folder?» confused the lead, and the recommended answer made a PC
+        # named after a projects folder
+        body = self.skill().split("---", 2)[2]
+        for needed in ("ما اسم هذا الجهاز؟", "-PcName", "dev1", "سأنقل المشروع من", "git clone"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, body)
+        self.assertLess(body.index("ما اسم هذا الجهاز؟"), body.index("Do what the script can do"))
+        self.assertNotIn("ask where the developer keeps the work", body)
 
 
 class ProjectSetupSkill(unittest.TestCase):
@@ -286,6 +299,51 @@ class SetupScript(unittest.TestCase):
         self.assertIn("winget install --exact --id Python.Python.3.13 --accept-source-agreements", out)
         text = self.script().decode("utf-8-sig")
         self.assertNotRegex(text, r"=\s*\(?\s*Install-Winget")      # no caller captures it
+
+    def layout(self, root, pcs="", pc=""):
+        r = self.run_functions("$l = Get-PcLayout '%s' '%s' '%s'; Write-Output ('ok=' + $l.Ok); Write-Output ('pc=' + $l.Pc); "
+                               "Write-Output ('work=' + $l.Work); Write-Output ('target=' + $l.Target); Write-Output ('line=' + $l.Line)"
+                               % (root, pcs, pc))
+        got = dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+        self.assertIn("ok", got, r.stderr)
+        return got
+
+    def test_a_folder_that_is_no_pc_name_is_never_made_one(self):
+        # dev1: the clone sat at E:\ZatProjects\TestTeamWork and the setup recommended «PC name ZatProjects, work folder E:\»
+        for root in (r"E:\ZatProjects\TestTeamWork", r"E:\TestTeamWork", r"C:\Users\dev\source\repos\TestTeamWork"):
+            with self.subTest(root=root):
+                got = self.layout(root)
+                self.assertEqual(got["ok"], "False")
+                self.assertEqual(got["pc"], "")
+                self.assertIn("-PcName", got["line"])                     # the name is asked, never guessed
+                self.assertIn("dev1", got["line"])                        # with an example
+
+    def test_the_pc_name_given_derives_the_move_in_one_line(self):
+        got = self.layout(r"E:\ZatProjects\TestTeamWork", pc="dev1")
+        self.assertEqual((got["ok"], got["pc"], got["work"]), ("False", "dev1", r"E:\ZatProjects"))
+        self.assertEqual(got["target"], r"E:\ZatProjects\dev1\TestTeamWork")
+        self.assertIn(r"E:\ZatProjects\TestTeamWork", got["line"])
+        self.assertIn(r"E:\ZatProjects\dev1\TestTeamWork", got["line"])
+        got = self.layout(r"E:\TestTeamWork", pc="dev1")                 # a drive root is a work folder, never a PC
+        self.assertEqual(got["target"], r"E:\dev1\TestTeamWork")
+
+    def test_a_clone_already_in_place_is_ready(self):
+        for pcs, pc in ((r"D:\work", ""), (r"D:\work", "dev1"), ("", "DEV1")):
+            with self.subTest(pcs=pcs, pc=pc):
+                got = self.layout(r"D:\work\dev1\Shop", pcs, pc)
+                self.assertEqual((got["ok"], got["pc"].lower(), got["work"]), ("True", "dev1", r"D:\work"))
+        got = self.layout(r"D:\work\dev1\Shop")                        # nothing set, no answer: the folder is only a guess
+        self.assertEqual(got["ok"], "False")
+        self.assertIn("«dev1»", got["line"])
+        got = self.layout(r"D:\work\dev1\Shop", r"F:\other", "dev1")     # FACTORY_PCS names another folder
+        self.assertEqual(got["ok"], "False")
+        self.assertEqual(got["target"], r"F:\other\dev1\Shop")
+
+    def test_a_pc_name_that_is_no_name_is_refused(self):
+        got = self.layout(r"E:\ZatProjects\TestTeamWork", pc=r"E:\ZatProjects")
+        self.assertEqual(got["ok"], "False")
+        self.assertEqual(got["target"], "")
+        self.assertIn("dev1", got["line"])
 
     def test_it_parses_without_errors(self):
         ps = self.powershell()

@@ -15,8 +15,10 @@ lead opens and approves the release's pull requests. The analysts' steps and dep
 
 ## 1. Set up a PC (once, lead and developers alike)
 
-**The shortest path.** Install Git, clone the product (below, «Folders»), open Claude in the clone and say «ابدأ التجهيز»
-(start the setup). Claude runs the script below itself, reads its checklist and walks you through it one step at a time; you
+**The shortest path.** Install Git, clone the product straight into `<work folder>\<pc>\<repository>` (below, «Folders»),
+for example `git clone <the repository's URL> D:\work\dev1\Shop` on the PC named dev1, open Claude in the clone and say
+«ابدأ التجهيز» (start the setup). If the clone is elsewhere, Claude first asks the PC's name and proposes the move.
+Claude runs the script below itself, reads its checklist and walks you through it one step at a time; you
 do only what only you can: press Yes on a Windows permission window, type the token and the blocked words in Notepad, sign
 in. Until the PC is set up (Python missing, or no blocked word listed) it is in setup mode: every message goes through with
 a notice «⚠ this PC isn't set up yet: messages are not checked for blocked words», and without Python the only command

@@ -26,14 +26,24 @@ Run it with a long timeout (600000 ms): an install can take minutes, and the scr
 1. **See where the PC stands.** You run it with `-Check` (`setup.ps1 -Check`): it changes nothing and prints a numbered
    checklist, `✓` done, `✗` still to do (the line says how), `-` not checked. Tell the developer in two lines how many items
    are left and what you will do first.
+   - **The PC's name, first, when its `pc name` line is `✗`.** Ask one plain question: «ما اسم هذا الجهاز؟» (what is this
+     PC's name?), with an example: dev1 for a developer's PC, lead for the lead's. Never ask about a «work folder»: you derive
+     it. Run `-Check -PcName <name>`: its `pc name` line then says where the clone belongs (`<work folder>\<pc>\<repository>`).
+     A drive root or a projects folder is never a PC's name; never propose one.
+   - **The move, if the clone is not there.** Propose it in one line with the exact paths, for example «سأنقل المشروع من
+     E:\Projects\Shop إلى E:\Projects\dev1\Shop» (I will move the project from … to …), and ask yes/no. On a yes you run
+     `git clone <the clone's origin URL> <the new path>` (the token file lives outside the clone; if the old clone has
+     `.factory\tools\guards\blocked-words.txt`, copy that file across with `Copy-Item`, never opening it). Then tell the
+     developer to open Claude in the new folder and say «ابدأ التجهيز»; the old folder can be deleted afterwards. Without
+     Python only the setup script may run, so the move waits until its first run (with `-PcName`) has installed Python.
 2. **Do what the script can do.** Say in one line what it will install or set, tell the developer a Windows permission window
    (UAC) may open, sometimes behind other windows, and that they press Yes; then you run it without `-Check`. Read its output
    and explain each `✓`/`✗` line in plain words.
    - An `asked:` line is a question only the developer answers (an optional tool, removing a broken npm Claude): ask it as one
      question with the options, the recommended one first; on a yes, you run the script again with `-Install <key>` (the key
      the line names; several: `-Install a,b`).
-   - The work folder: ask where the developer keeps the work (recommend the folder above the PC's folder the script names),
-     then you run it with `-WorkFolder <folder>`.
+   - Every run without `-Check` carries `-PcName <name>` once the name is known. `-WorkFolder <folder>` is only for a
+     developer who asks for another work folder than the one derived.
 3. **What only the developer can do.** For each one still `✗`, say exactly what to click or type, wait for their «done», then
    you run `-Check` again and confirm that line turned `✓` before the next:
    - **The token.** The script opens the token file in Notepad. In Azure DevOps: the user icon (top right) → Personal access
@@ -47,8 +57,7 @@ Run it with a long timeout (600000 ms): an install can take minutes, and the scr
    - **Azure Repos.** You run `git -C <clone> fetch origin`: the browser opens once; the developer signs in with the Azure
      account.
    - **codex** (only if installed): the developer runs `codex login` and signs in.
-   - **The PC's place.** A line saying the clone is not at `<work folder>\<pc>\<repository>`: the clone is moved by cloning
-     it again there; give the exact `git clone` line with their work folder and PC name.
+   - **The PC's place.** A `pc name` line saying the clone belongs elsewhere: propose the move as in step 1 and do it on a yes.
 4. **Finish.** When `-Check` shows no `✗`: a **new terminal** sees the new PATH and variables, so ask the developer to open
    Claude again in the clone if `factory` is not found; then you run `factory doctor`. No FAIL: say «الجهاز جاهز» (the PC is
    ready). A WARN is read out with its fix; a FAIL sends you back to the item it names.

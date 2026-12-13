@@ -2,13 +2,14 @@
 #   powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1          set up what is missing
 #   powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1 -Check   report only: changes nothing, asks nothing
 # Claude runs it for the developer (the pc-setup skill), with no keyboard: each question is then printed as an «asked:» line
-# and answered on the next run, -Install <key>[,<key>…] for a yes (the key the line names), -WorkFolder <folder> for the
-# work folder.
+# and answered on the next run, -Install <key>[,<key>…] for a yes (the key the line names), -PcName <name> for this PC's
+# name (asked first, e.g. dev1 or lead: the clone belongs at <work folder>\<pc>\<repository>), -WorkFolder <folder> to
+# choose the work folder instead of the one derived.
 # Each item is done by the script, or printed as the exact step for the developer and checked again on the next run.
 # The list is dev-pc.manifest.json (tools, dotnetTools, npmGlobals, userSettings), the same file `factory doctor` reads; each of
 # doctor's checks is named below («# doctor: <check>»), done here or doctor's alone. It never reads or prints the token.
 [CmdletBinding()]
-param([switch]$Check, [string[]]$Install = @(), [string]$WorkFolder)
+param([switch]$Check, [string[]]$Install = @(), [string]$WorkFolder, [string]$PcName)
 
 $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
@@ -239,32 +240,57 @@ if (Test-Tool 'git') {
 } else { Show-Item $No 'git config' 'Git is missing (item above)' }
 
 # ---- 5. The work folder and the PC name: the clone lives at <work folder>\<pc>\<repository>.
+# The PC's name is the developer's answer (dev1, lead), never a folder's: a drive root or a projects folder above the clone is
+# no PC name, so the layout is then «not set up yet» and the name is asked first.
+function Test-PcName([string]$Name) {
+    return ($Name -match '^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$') -and
+           ($Name -notmatch '(?i)project|repo|source|src|work|code|git|clone|desktop|document|download|users|home')
+}
+
+function Get-PcLayout([string]$Root, [string]$Pcs, [string]$PcName) {
+    $repo = Split-Path -Leaf $Root
+    $above = Split-Path -Parent $Root
+    $aboveLeaf = Split-Path -Leaf $above
+    $isDrive = $above -match '^[A-Za-z]:\\?$'
+    $aboveParent = $(if ($isDrive) { '' } else { (Split-Path -Parent $above).TrimEnd('\') })
+    $pcsT = $(if ($Pcs) { $Pcs.TrimEnd('\') } else { '' })
+    $out = [pscustomobject]@{ Ok = $false; Pc = ''; Work = ''; Target = ''; Line = '' }
+    $ask = "this PC's name is not known yet: ask it (for example dev1 or lead), then run this script again with -PcName <name>"
+    if ($PcName -and -not (Test-PcName $PcName)) {
+        $out.Line = "«$PcName» is no PC name: a short name such as dev1 or lead, letters, digits, - or _. $ask"
+        return $out
+    }
+    $inPlace = (-not $isDrive) -and (Test-PcName $aboveLeaf) -and ((-not $PcName) -or ($aboveLeaf -ieq $PcName))
+    if ($inPlace -and (($pcsT -ieq $aboveParent) -or ((-not $pcsT) -and $PcName))) {
+        $out.Ok = $true; $out.Pc = $aboveLeaf; $out.Work = $aboveParent; $out.Target = $Root
+        $out.Line = "$aboveLeaf (give it as --pc $aboveLeaf)"
+        return $out
+    }
+    $pc = $PcName
+    if (-not $pc) {
+        $out.Line = $ask + $(if (Test-PcName $aboveLeaf) { " (the folder above this clone is «$aboveLeaf»: if that is this PC's name, give it)" } else { '' })
+        return $out
+    }
+    $work = $(if ($pcsT) { $pcsT } elseif ($isDrive) { $above.TrimEnd('\') } elseif (Test-PcName $aboveLeaf) { $aboveParent } else { $above.TrimEnd('\') })
+    $out.Pc = $pc; $out.Work = $work; $out.Target = Join-Path (Join-Path $work $pc) $repo
+    $out.Line = "this clone is at $Root; for the PC $pc it belongs at $($out.Target): move it there (clone it again there), then run this script from it"
+    return $out
+}
+
 # doctor: work folder
-$pcDir = Split-Path -Parent $Root
-$pcName = Split-Path -Leaf $pcDir
-$workDefault = Split-Path -Parent $pcDir
 $pcs = $env:FACTORY_PCS
 if (-not $pcs) { $pcs = [Environment]::GetEnvironmentVariable('FACTORY_PCS', 'User') }
-if (-not $pcs -and -not $Check) {
-    $answer = $WorkFolder
-    if (-not $answer -and -not [Console]::IsInputRedirected) { $answer = Read-Host "The work folder that holds <pc>\<repository> [$workDefault]" }
-    $pcs = $(if ($answer) { $answer } else { $workDefault })
-    [Environment]::SetEnvironmentVariable('FACTORY_PCS', $pcs, 'User')
+if ($WorkFolder) { $pcs = $WorkFolder }
+$layout = Get-PcLayout $Root $pcs $PcName
+if (-not $Check -and $layout.Work -and $layout.Work -ne [Environment]::GetEnvironmentVariable('FACTORY_PCS', 'User')) {
+    [Environment]::SetEnvironmentVariable('FACTORY_PCS', $layout.Work, 'User')
+    $env:FACTORY_PCS = $layout.Work
 }
-if (-not $pcs) { Show-Item $No 'FACTORY_PCS' "not set: the work folder, here $workDefault" }
-elseif (-not (Test-Path $pcs)) { Show-Item $No 'FACTORY_PCS' "names a missing folder: $pcs" }
-else { Show-Item $Ok 'FACTORY_PCS' $pcs }
-$repoName = Split-Path -Leaf $Root
-if (-not $pcs) {
-    Show-Item $No 'pc name' "not known until FACTORY_PCS is set: the clone belongs at <work folder>\<pc>\$repoName"
-} elseif ((Split-Path -Parent $pcDir).TrimEnd('\') -ne $pcs.TrimEnd('\')) {
-    $askedPc = '<pc>'
-    if (-not $Check -and -not [Console]::IsInputRedirected) {
-        $a = Read-Host "This clone is not at $pcs\<pc>\$repoName. The PC name (the folder between)"
-        if ($a) { $askedPc = $a }
-    }
-    Show-Item $No 'pc name' "the clone is not at <work folder>\<pc>\<repository>: clone it again at $pcs\$askedPc\$repoName and run this script there"
-} else { Show-Item $Ok 'pc name' "$pcName (give it as --pc $pcName)" }
+$shownPcs = $(if ($Check) { $pcs } else { $layout.Work })
+if (-not $shownPcs) { Show-Item $No 'FACTORY_PCS' "not set: it follows from this PC's name (asked first)" }
+elseif (-not (Test-Path $shownPcs)) { Show-Item $No 'FACTORY_PCS' "names a missing folder: $shownPcs" }
+else { Show-Item $Ok 'FACTORY_PCS' $shownPcs }
+if ($layout.Ok) { Show-Item $Ok 'pc name' $layout.Line } else { Show-Item $No 'pc name' $layout.Line }
 
 # ---- 6. The factory command on PATH (the user's own PATH, read and written whole: never cut at 1024 characters).
 $bin = Join-Path $Kit 'tools\bin'
