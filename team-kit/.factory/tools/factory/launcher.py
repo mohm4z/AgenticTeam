@@ -262,7 +262,7 @@ def launch(item_id, pc, profile, pcs_root, repo, boards_spec, base=None, feature
         base_sha = base_commit or gitutil.git(["rev-parse", base], repo).strip()
         if reserve:
             reserve_branch(repo, branch, base_sha)
-        with gitutil.repo_lock(repo, "worktree"):        # parallel `worktree add` runs corrupted a pack (docs/RULES-RATIONALE.md)
+        with gitutil.repo_lock(repo, "worktree"):        # parallel `worktree add` runs corrupted a pack («Repository hygiene»)
             gitutil.git(["worktree", "add", "-B", branch, wt, base_sha], repo)   # start() passes the commit it pinned
         # The developer's push rule reads the branch's work item from this record (tools/hooks/command_guard.py).
         gitutil.git(["config", "branch.%s.kitTask" % branch, str(int(item_id))], repo)

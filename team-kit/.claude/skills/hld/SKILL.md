@@ -45,8 +45,9 @@ a fact the reader needs; a source that gives no date or author is written «not 
    middleware order, the module schemas (`OwnedSchema`) and the boundary tests. Then read `docs/ARCHITECTURE.md` and
    `docs/DOMAIN-BOUNDARIES.md` against that inventory.
 3. **Three columns, never merged.** For every part: what is **built** (the inventory), what is **approved** (the lead's
-   recorded decisions: `CLAUDE.md`, `.factory/docs/RULES-RATIONALE.md`, the register's rows), and the **transitional exceptions**
-   between the two (an edge kept «until its module moves»), each with its owner row and the condition that retires it.
+   recorded decisions: `CLAUDE.md` and `.factory/rules-details/` by section name, the register's rows), and the
+   **transitional exceptions** between the two (an edge kept «until its module moves»), each with its owner row and the
+   condition that retires it.
 4. **A source that disagrees with the code is a finding**, written under «Risks and open items» with both citations — the
    HLD never quietly corrects a stale document, and never drops what the code does because a summary omits it.
 

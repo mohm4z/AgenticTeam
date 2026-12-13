@@ -9,15 +9,25 @@
   - Only the developer's machine may skip HTTPS. The API reference page and diagnostic pages appear only there.
   - Startup code asks for the developer environment by its name, never through a framework helper that also matches other environments.
 - Secrets live in the environment-specific configuration. Never echo, log or paste one.
+- Data, identities, secrets and credentials are separate per environment. Production data or privileges never reach a lower environment without approved masking.
 - If the project keeps settings in a table, everything not needed to start and reach the database is a row there. The lookup order is row, then configuration file, then code default.
   - Such a value is deleted from every configuration file when it moves.
   - What cannot move is a short, named list of bootstrap keys: values needed before the table can be read. Adding one means adding it to that list.
+  - The test is not «needed early» but: would a wrong or missing value stop the service starting, or stop someone signing in? Then it stays in the file, the only way back when the screen is out of reach. A value that moves is read tolerantly: a bad one is named in the log and its default used, never a refused start. The settings screen lists the bootstrap keys read-only, saying whether each is set, never its value.
 - Client configuration comes from the server (the session answer). The API base address is the only build-time value.
 - **Every file the system needs lives in the repository and ships with the build.** A setting that points at a file holds a relative path, never a drive letter or a network path.
+- The gate searches the changed source for environment values (host names, addresses, drive letters, `localhost`, credentials) and classes each hit: a guarded default, a deployment file, the development server's configuration, or a violation.
+
+## Settings — general and business, one default and a scope's override
+- A required setting is flagged by the code that reads it, never by an administrator. A requirement is met by any one of its settings, since some needs have two valid answers, and «set» means usable: a switch stored as off has a value and satisfies nothing. A check that passes while the thing it guards cannot work is worse than none, because it counts as evidence.
+- A missing required setting stops the feature that needs it, by name, not the whole system.
+- Saving a masked secret unchanged keeps its old value; revealing one writes an audit line.
+- A Boolean override works in both directions, and the effective value says its state: inherited, overridden on, overridden off, or configured. Changing a default reaches every scope that inherits it without rewriting their rows.
+- General and business settings are separate models, grouped by responsibility and searchable by name, description and category; an empty or misleading category is removed. Each setting has validation, an owner, an audit trail and a safe failure. The settings screen is a projection of one authoritative model, and reviewing a setting follows its whole path: catalogue, API, client, configuration files, consumers, inheritance and tests.
 
 ## Repository hygiene
 - Only application code is committed: no documents folder, build output, images, exports, analysis or local launch files.
-- Configuration files that carry real values are committed only if Project values: Accepted risks says so, and are never printed anywhere.
+- Configuration files that carry real values are committed only if Project values: Accepted risks says so, and are never printed anywhere. The record states the cost: a committed value stays in the history, and deleting it later does not remove it.
 - **Branches** (Project values: Main branches, Integration branch, Task branch pattern):
   - The integration branch is the lead's alone, made from the main branch when the cycle starts. One task branch per work item, made from it by the developer it is assigned to, named by the task
     branch pattern. The main branches take only the lead's pull requests.
@@ -27,6 +37,7 @@
 
 ## Delivery — commit, merge, push, pull requests
 This is the one full text of delivery. The main branch is closed to any push that is not a pull request.
+- **Before anything changes, the state is read**: status, branch, worktrees, remotes, and any unfinished merge, rebase or cherry-pick, which stops the step.
 - **A task reaches the integration branch only by its own pull request.** One work item, one task branch, one pull request. It is opened after CHECK (Project values: Check commands) passes on the task
   branch with the integration branch merged in. The developer's own agent and the second-family reviewer review it first; then the lead's AI reviews it and merges it (Project values: Integration branch), and the branch is deleted.
 - **The lead's AI merges task pull requests under the lead's standing word.** On the lead's PC, with the lead's token, `factory review-pr` (the `lead-merge` skill) reviews the diff against the task's and the story's acceptance, has the second-family reviewer hunt it, refutes every finding, runs CHECK again on the pull request's head and squash-merges it, with a comment saying it was the lead's AI. A confirmed finding is never merged: it goes back to the developer, or becomes a Bug or a Task assigned to the developer and linked to the pull request. What only the lead decides is left open with a comment and goes to the lead: a change beyond the task touching schema, contract, permissions or exposure; a protected path; a conflict between tasks; a reviewers' disagreement left after the argue rounds (Project values: Round and time limits). The approval is recorded under the lead's identity, because the token is the lead's.

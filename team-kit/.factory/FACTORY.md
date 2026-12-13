@@ -23,8 +23,7 @@ second repository and nothing to install as a plugin. The PC setup and the daily
     ├── .gitattributes         line endings inside .factory only
     ├── rules-details/         9 files: each rules section's full text («Details:» points here; not .claude/rules/)
     ├── docs/
-    │   ├── MASTER-RULES.md    the stack-independent engineering rules
-    │   └── RULES-RATIONALE.md  team-rules.md  dev-cycle.md
+    │   └── team-rules.md      dev-cycle.md
     ├── tools/
     │   ├── hooks/             prompt_guard.py, command_guard.py, run.py (+ kit-hooks.json for a task's session)
     │   ├── guards/            command-rules.json, blocked-words.example.txt, catalogue/ (guard-test catalogue)
