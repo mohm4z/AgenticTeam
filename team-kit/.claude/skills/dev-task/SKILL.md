@@ -1,15 +1,20 @@
 ---
 name: dev-task
-description: "A developer takes one Azure Boards task from claim to an open pull request: start the task's worktree, write the failing test, code inside the task's paths, verify, write the report, commit, finish. Use when a developer says 'start task N', 'work on N' or 'finish N'."
+description: "A developer takes one Azure Boards task from claim to an open pull request: start the task's worktree, write the failing test, code inside the task's paths, verify, write the report, commit, finish. Use when a developer says 'bring me my tasks', 'what is on me', 'هات التاسكات اللي عليّ', 'start task N', 'work on N' or 'finish N'."
 ---
 
 # dev-task — one task, from claim to pull request
 
 **Who runs it:** the developer the task is assigned to, on their own PC, from their clone of the product repository.
-**Input:** the task id. **Output:** a pull request linked to the task, its description the report and the evidence.
+**Input:** the task id, or none («bring me my tasks»). **Output:** a pull request linked to the task, its description the report and the evidence.
 
 ## How
 
+0. **No id given** («bring me my tasks», «هات التاسكات اللي عليّ»): run `factory inbox --pc <my pc name> --repo <my clone>` and
+   show its list as it is: tasks to start, tasks the lead sent back with a note, your pull requests with review comments or a
+   vote, tasks that wait for another task to land. A task that waits is never started: say what it waits for. Then take the
+   first `start` line: its command is step 1, then `factory open`, then steps 2–7 (a `returned` or `review` line is step 9 on that
+   task). Nothing listed: say so and stop.
 1. **Start.** `factory start <id> --pc <my pc name> --repo <my clone>` (fetch first: `git -C <my clone> fetch origin`).
    It claims the task and prepares a worktree on `<kind>/<id>-<slug>` (`task/`, `bug/`, `story/`, `enhancement/`) from the
    sprint's branch `origin/sprint/NN`, its PR's target, with its binding. Refused while a task it

@@ -113,6 +113,14 @@ def main(argv=None):
     s.add_argument("--pc", required=True); s.add_argument("--days", type=int, default=30); s.add_argument("--apply", action="store_true")
     s = sub.add_parser("doctor", help="is this PC ready? one line per check, with the fix; never prints a token")
     s.add_argument("--offline", action="store_true", help="skip what needs the network (Azure, the Claude sign-in)")
+    s = sub.add_parser("inbox", help="read only: what waits for you (a developer's tasks and reviews, the lead's merges, "
+                       "sync, requests and stale tasks), each with its next command")
+    s.add_argument("--pc", help="this PC's name: in the commands it prints, and where --new keeps its seen list")
+    s.add_argument("--json", action="store_true", help="a list of {kind, id, title, why, next}")
+    s.add_argument("--new", action="store_true", help="only what this PC has not shown before; marks it shown (needs --pc)")
+    s.add_argument("--repo", help="your clone, for the start command it prints")
+    s.add_argument("--role", choices=["lead", "developer"], help="by default: the lead CLAUDE.md names, else a developer")
+    s.add_argument("--days", type=int, default=3, help="the lead: an Active task unchanged this many days is stale")
     s = sub.add_parser("open", help="run the task's bound Claude session in this terminal")
     s.add_argument("item", type=int); s.add_argument("--pc", required=True)
     s = sub.add_parser("finish", help="verify, push and open the PR, refused without the report")
@@ -297,6 +305,16 @@ def main(argv=None):
         elif a.cmd == "doctor":
             from . import doctor
             return doctor.main(offline=a.offline)
+        elif a.cmd == "inbox":
+            from . import inbox
+            try:
+                call = inbox.azure_call()          # first: a PC with no token file is told so before Boards loads it
+                out = inbox.collect(B.open_boards(a.boards), call, launcher.PROJECT_ROOT, pc=a.pc, pcs_root=_pcs(a),
+                                    repo=a.repo, new=a.new, role=a.role, days=a.days)
+            except inbox.Refused as e:
+                print("refused: %s" % e, file=sys.stderr)
+                return 3
+            print(inbox.to_json(out) if a.json else inbox.render(out))
         elif a.cmd == "open":
             return cycle.open_session(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))
         elif a.cmd == "finish":

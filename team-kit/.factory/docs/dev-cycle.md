@@ -219,6 +219,18 @@ It never completes a pull request; completing each is your own step.
 **Retention.** `factory prune --pc <pc>` lists the task worktrees whose item landed more than 30 days ago (`--days`), and the
 items not landed, which stay; `--apply` removes the listed ones.
 
+**What waits for you: `factory inbox` and the watch.** Messages between Claude sessions reach only the same PC, so Azure is the
+team's channel and each PC asks it. `factory inbox --pc <pc>` (read only) lists what waits for whoever the token is, each line
+ending with its next command. A developer: tasks of the current sprint to start (`factory start …`), tasks that wait for
+another to land (never startable), tasks the lead sent back Active with a note (`factory open …`), and their pull requests
+with review comments or a vote. The lead (the one CLAUDE.md names, or the required reviewer `init` set): pull requests waiting
+for `factory merge <pr>`, the sync pull request for `factory sync-pr <NN>`, requests with no spec yet, and Active tasks
+unchanged for `--days` (3). `--json` gives `{kind, id, title, why, next}` per entry; `--new` lists only what this PC has not
+shown before (`<pcs>\<pc>\.factory\inbox-seen.json`). Say **"bring me my tasks"** («هات التاسكات اللي عليّ»): `dev-task` shows
+the list and starts the first startable task. Say **"watch my inbox"** («راقب المهام»): `watch-inbox` runs it every 10 minutes
+(`/loop`) and says only what is new; for the lead it only tells, it never merges or approves.
+When the PC is off, Azure's own e-mail notifications (a work item assigned to me, a pull request review requested) are the fallback.
+
 ## 5. When something is refused
 
 | Message | What to do |
