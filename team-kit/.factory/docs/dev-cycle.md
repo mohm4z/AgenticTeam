@@ -88,7 +88,7 @@ and the `factory` command. The first clone opens the browser once to sign you in
 organisation; under Scopes choose Custom defined (Show all scopes) and tick each scope of the one list
 (`.factory/tools/dev-pc/dev-pc.manifest.json` «tokenScopes»; `factory scopes --list` prints it, `setup.ps1` shows it):
 
-Token scopes, developer: **Code: Read & write** · **Work Items: Read & write** · **Project and Team: Read** · **Identity: Read**
+Token scopes, developer: **Code: Read & write** · **Work Items: Read & write** · **Project and Team: Read** · **Identity: Read** (optional: names straight from Azure; without it they come from the team's roster)
 
 Save it in a file outside every repository, for example `%USERPROFILE%\.factory\factory.env`, written in Notepad (never typed on a command line):
 

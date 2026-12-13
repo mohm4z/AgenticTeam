@@ -60,6 +60,11 @@ def names(role="developer"):
     return [e["scope"] for e in listed(role)]
 
 
+def optional(role="developer"):
+    """The scopes the role may leave out (item 30a): the manifest's «optional»; a fallback covers what they add."""
+    return {e["scope"] for e in listed(role) if e.get("optional")}
+
+
 def area(name):
     return name.split(":", 1)[0].strip()
 
@@ -222,16 +227,23 @@ def probe(call, project, role="developer"):
         return {"token": token, "rows": rows, "done": False, "missing": []}
     areas = _Area(call, project, user["id"])
     rows = [_check(areas, n) for n in wanted]
+    spare = optional(role)
+    fors = {e["scope"]: e["for"] for e in listed(role)}
+    for r in rows:
+        if r["scope"] in spare and r["mark"] == NO and "tick «" in r["text"]:   # item 30a: refused is information, never left
+            r["mark"], r["text"] = SKIP, "optional, not granted: %s (tick «%s» to have it)" % (fors[r["scope"]], r["scope"])
     missing = [r["scope"] for r in rows if r["mark"] == NO and "tick «" in r["text"]]
     return {"token": {"mark": OK, "text": "Azure accepts the token"}, "rows": rows,
-            "done": all(r["mark"] == OK for r in rows), "missing": missing}
+            "done": all(r["mark"] == OK or (r["scope"] in spare and r["mark"] == SKIP) for r in rows), "missing": missing}
 
 
 def render(result, role="developer"):
     lines = ["  %s token — %s" % (result["token"]["mark"], result["token"]["text"])]
     lines += ["  %s %s — %s" % (r["mark"], r["scope"], r["text"]) for r in result["rows"]]
     if result["done"]:
-        lines.append("All %d scopes granted: the token is ready." % len(result["rows"]))
+        granted = [r for r in result["rows"] if r["mark"] == OK]
+        lines.append("All %d needed scopes granted: the token is ready." % len(granted) if len(granted) < len(result["rows"])
+                     else "All %d scopes granted: the token is ready." % len(granted))
     elif result["missing"]:
         lines.append("Missing: %s. %s — then run %s%s again." % (
             ", ".join(result["missing"]), "Edit the token in Azure, tick each, Save; the token itself does not change",
@@ -242,7 +254,7 @@ def render(result, role="developer"):
 
 
 def list_lines(role="developer"):
-    return ["  %s — %s" % (e["scope"], e["for"]) for e in listed(role)]
+    return ["  %s%s — %s" % (e["scope"], " (optional)" if e.get("optional") else "", e["for"]) for e in listed(role)]
 
 
 def main(role="developer", as_json=False, call=None, project=None, only_list=False, out=print):

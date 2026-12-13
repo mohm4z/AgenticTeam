@@ -233,7 +233,8 @@ def check_scopes(call=None, project=None):
     if result["token"]["mark"] != scopes.OK:
         return FAIL, "%s %s" % (scopes.NO, result["token"]["text"]), "then run factory scopes"
     if result["done"]:
-        return OK, "%s %s" % (scopes.OK, " · ".join(r["scope"] for r in result["rows"])), None
+        left = ["%s %s (optional, not granted)" % (scopes.SKIP, r["scope"]) for r in result["rows"] if r["mark"] != scopes.OK]
+        return OK, "%s %s" % (scopes.OK, " · ".join([r["scope"] for r in result["rows"] if r["mark"] == scopes.OK] + left)), None
     bad = [r for r in result["rows"] if r["mark"] != scopes.OK]
     found = "; ".join("%s %s" % (scopes.NO, r["scope"]) for r in bad)
     if result["missing"]:

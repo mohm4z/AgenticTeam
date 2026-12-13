@@ -45,7 +45,7 @@ Run it with a long timeout (600000 ms): an install can take minutes, and the scr
    - **The token.** The script opens the token file in Notepad and prints the scopes to tick. In Azure DevOps: the user icon
      (top right) → Personal access tokens → New Token → this organisation → Scopes: Custom defined (Show all scopes) → tick
      each scope of the one list (`factory scopes --list`), one per line as you read them out:
-     Token scopes, developer: **Code: Read & write** · **Work Items: Read & write** · **Project and Team: Read** · **Identity: Read**.
+     Token scopes, developer: **Code: Read & write** · **Work Items: Read & write** · **Project and Team: Read** · **Identity: Read** (optional: names straight from Azure; without it they come from the team's roster).
      The lead ticks the lead's list instead (`.factory/docs/dev-cycle.md` §1). Then Create → copy; in Notepad paste it after
      `AZDO_PAT=`, save, close.
    - **The token's scopes.** Right after, the script probes each scope live: one line per scope, `✓`, or `✗` with its name

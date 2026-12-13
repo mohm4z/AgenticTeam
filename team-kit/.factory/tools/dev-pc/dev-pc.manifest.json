@@ -39,7 +39,7 @@
       {"scope": "Code: Read & write", "for": "the pull requests: open, read and review them"},
       {"scope": "Work Items: Read & write", "for": "the tasks, the sprint and the team's PC registry"},
       {"scope": "Project and Team: Read", "for": "the project and its team's members"},
-      {"scope": "Identity: Read", "for": "people's display names"}
+      {"scope": "Identity: Read", "for": "people's display names straight from Azure; without it they come from the team's roster", "optional": true}
     ],
     "lead": [
       {"scope": "Code: Read, write, & manage", "for": "the branch policies, the sprint's branch, reviewing and merging pull requests"},

@@ -132,6 +132,8 @@ class TheProbe(unittest.TestCase):
     def test_each_missing_scope_is_named_with_its_fix_and_setup_is_not_done(self):
         for role in scopes.ROLES:
             for name in scopes.names(role):
+                if name in scopes.optional(role):
+                    continue                                    # an optional scope: its own test below (item 30a)
                 with self.subTest(role=role, scope=name):
                     result = scopes.probe(Azure(refuse={scopes.area(name)}), "p", role)
                     self.assertFalse(result["done"])
@@ -142,6 +144,27 @@ class TheProbe(unittest.TestCase):
                     self.assertIn("401", row["text"])
                     others = [r for r in result["rows"] if r["scope"] != name]
                     self.assertTrue(all(r["mark"] == scopes.OK for r in others), others)
+
+    def test_an_optional_scope_missing_is_information_and_setup_is_still_done(self):
+        # item 30a: a developer's display name comes from the team's roster without Identity: Read (28a), so for a developer it
+        # is optional: shown as «-» with what it adds, never ✗, never «missing»; for the lead (branch permissions) it stays needed
+        result = scopes.probe(Azure(refuse={"Identity"}), "p")
+        row = rows(result)["Identity: Read"]
+        self.assertEqual(row["mark"], scopes.SKIP)
+        self.assertIn("optional", row["text"])
+        self.assertIn("roster", row["text"])
+        self.assertTrue(result["done"])
+        self.assertEqual(result["missing"], [])
+        self.assertNotIn("✗", " | ".join(scopes.render(result)))
+        self.assertTrue(scopes.probe(Azure(), "p")["done"])
+        lead = scopes.probe(Azure(refuse={"Identity"}), "p", "lead")
+        self.assertEqual(rows(lead)["Identity: Read"]["mark"], scopes.NO)
+        self.assertFalse(lead["done"])
+        self.assertIn("(optional", " | ".join(scopes.list_lines("developer")))
+        self.assertNotIn("(optional", " | ".join(scopes.list_lines("lead")))
+        found = doctor.check_scopes(Azure(refuse={"Identity"}), "p")
+        self.assertEqual(found[0], doctor.OK, found)
+        self.assertIn("optional", found[1])
 
     def test_a_write_scope_is_told_apart_from_read_by_a_write_azure_never_carries_out(self):
         for area in ("Code", "Work Items"):
@@ -210,13 +233,13 @@ class TheCommand(unittest.TestCase):
         self.assertEqual(self.run_main(Azure(token_refused=True))[0], 3)
 
     def test_json_is_ascii_for_setup_ps1(self):
-        code, text = self.run_main(Azure(refuse={"Identity"}), "developer", True)
+        code, text = self.run_main(Azure(refuse={"Project and Team"}), "developer", True)
         self.assertEqual(code, 1)
         text.encode("ascii")                                    # whatever the console's code page
         got = json.loads(text)
         self.assertFalse(got["done"])
         self.assertEqual([r["scope"] for r in got["rows"]], scopes.names("developer"))
-        self.assertEqual(rows(got)["Identity: Read"]["mark"], scopes.NO)
+        self.assertEqual(rows(got)["Project and Team: Read"]["mark"], scopes.NO)
 
     def test_the_token_never_appears_in_output_or_on_a_command_line(self):
         # the real client, on a made-up token file; the network is a stand-in that records what would be sent
@@ -324,12 +347,12 @@ class RefusedCallsNameTheirScope(unittest.TestCase):
 
 class Doctor(unittest.TestCase):
     def test_each_missing_scope_is_a_fail_with_its_name(self):
-        status, found, fix = doctor.check_scopes(call=Azure(refuse={"Work Items", "Identity"}))
+        status, found, fix = doctor.check_scopes(call=Azure(refuse={"Work Items", "Project and Team"}))
         self.assertEqual(status, doctor.FAIL)
         self.assertIn("✗ Work Items: Read & write", found)
-        self.assertIn("✗ Identity: Read", found)
+        self.assertIn("✗ Project and Team: Read", found)
         self.assertNotIn("✗ Code", found)
-        self.assertIn("tick «Work Items: Read & write», «Identity: Read», Save; the token itself does not change", fix)
+        self.assertIn("tick «Work Items: Read & write», «Project and Team: Read», Save; the token itself does not change", fix)
         status, found, fix = doctor.check_scopes(call=Azure())
         self.assertEqual(status, doctor.OK)
         for name in scopes.names("developer"):
