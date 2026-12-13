@@ -34,7 +34,8 @@ powershell -ExecutionPolicy Bypass -File .factory\tools\dev-pc\setup.ps1
 
 It needs no Python. It prints one numbered checklist, ✓ done or ✗ with the step left for you: the tools of
 `dev-pc.manifest.json` (installed with winget; an optional one is asked), Claude Code with its native installer and your
-sign-in, the .NET tools and npm globals, git's long paths and credential manager, the work folder and the `PATH` entry, the
+sign-in, the .NET tools and npm globals, the second-family reviewer (`[reviewer]`: Codex installed at the kit's pin, your
+`codex login`, then a one-word ping at the project's model and effort; the PC is not ready without it), git's long paths and credential manager, the work folder and the `PATH` entry, the
 token file (Notepad opens it; you type the token, the script never reads it), the project's blocked words (information only:
 «from the project (N)», or «waiting for the lead's project setup»), the Azure Repos sign-in, «this PC: <COMPUTERNAME>; you: <your Azure name>», the token-saving Claude settings, and the project's restore
 (`dotnet restore`, `npm ci`). Run it again until no ✗
@@ -52,6 +53,7 @@ The rest of this section is the same, by hand.
 | .NET SDK 10.0.401 (pinned by `orders/global.json`) | the API's build and tests | `dotnet --version` |
 | Node.js 24 (24.22) | the storefront's install, type check and tests | `node --version` |
 | Claude Code CLI | the coding sessions | `claude --version` |
+| Codex CLI (`@openai/codex`, the version `dev-pc.manifest.json` pins) | the second-family reviewer: every task's argue, and the hunt | `codex --version`, then `codex login status` |
 
 Install Claude Code with the native installer (PowerShell):
 
@@ -62,6 +64,10 @@ irm https://claude.ai/install.ps1 | iex
 Then run `claude` once and sign in in the browser. If an npm install of Claude Code says `claude native binary not installed`,
 the optional package was skipped: reinstall with `npm install -g @anthropic-ai/claude-code@latest` (with no `--omit=optional`),
 or use the native installer above.
+
+Install the reviewer at the version `dev-pc.manifest.json` pins (`npm install -g @openai/codex@<that version>`; `setup.ps1`
+does it), then sign in once with your own account: `codex login` (the browser opens). Nothing of the kit reads its credential:
+`codex login status` answers for it. Without it every task's argue stops before the spec is argued and names this step.
 
 **Folders.** Clone the product wherever you like; no layout is required. The factory keeps its lane and session files in a
 work folder beside the clone, `<clone>-work` (the same in `factory` and in `setup.ps1`); `FACTORY_PCS` overrides it:

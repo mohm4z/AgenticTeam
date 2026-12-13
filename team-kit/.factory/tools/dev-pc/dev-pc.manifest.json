@@ -9,7 +9,6 @@
     {"cmd": "python", "winget": "Python.Python.3.14", "required": true, "for": "the factory CLI and the hooks"},
     {"cmd": "dotnet", "winget": "Microsoft.DotNet.SDK.10", "required": true, "for": "the API, the mock server, the server suite"},
     {"cmd": "node", "winget": "OpenJS.NodeJS.LTS", "required": true, "for": "the client; brings npm"},
-    {"cmd": "codex", "winget": "OpenAI.Codex", "required": false, "for": "the second-family reviewer (argue and hunt)"},
     {"cmd": "jq", "winget": "jqlang.jq", "required": false, "for": "JSON on the command line"},
     {"cmd": "gitleaks", "winget": "Gitleaks.Gitleaks", "required": false, "for": "an offline secret scan"},
     {"cmd": "osv-scanner", "winget": "Google.OSVScanner", "required": false, "for": "a second advisory database beside the vulnerable-package step"},
@@ -21,6 +20,8 @@
     {"id": "csharp-ls", "required": false, "for": "the project-lsp plugin's C# server"}
   ],
   "npmGlobals": [
+    {"id": "@openai/codex", "version": "0.177.4", "cmd": "codex", "required": true, "reviewer": true,
+     "for": "the second-family reviewer (argue and hunt). The kit's one pin of it: setup.ps1 installs exactly this version, the person signs in once (codex login), then setup, factory doctor and factory argue check it the model-check skill's way"},
     {"id": "typescript-language-server", "required": false, "for": "the project-lsp plugin's TypeScript server"},
     {"id": "typescript", "required": false, "for": "the tsserver the TypeScript server needs"}
   ],
@@ -55,7 +56,7 @@
   "manualSteps": [
     "Windows: long paths on (git config --global core.longpaths true).",
     "The tracker's personal access token, with the scopes «tokenScopes» lists for the person's role, in the token file FACTORY_ENV points at.",
-    "The sign-ins: Claude Code and the second-family reviewer, each the developer's own.",
+    "The sign-ins: Claude Code and the second-family reviewer (codex login), each the developer's own; the script never reads either's credential.",
     "The database engines and their passwords: ask the lead."
   ]
 }

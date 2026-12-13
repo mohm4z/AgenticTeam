@@ -2,6 +2,7 @@
 Python, sets the PC up from the manifest."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -212,6 +213,60 @@ class PcSetupSkill(unittest.TestCase):
         for needed in ("this PC:", "COMPUTERNAME", "never asked", "token"):
             with self.subTest(needed=needed):
                 self.assertIn(needed, body)
+
+
+class TheReviewerAtSetup(unittest.TestCase):
+    """Item 32: the second-family reviewer is one of the PC's tools in every place that lists them — the pc-setup and
+    project-setup skills, dev-cycle §1, and the argue's own docs — with the person's one step, the sign-in; the pin lives in
+    the manifest alone, so no document repeats the version."""
+
+    def read(self, *parts):
+        with open(os.path.join(KIT, *parts), encoding="utf-8") as f:
+            return f.read()
+
+    def pin(self):
+        with open(MANIFEST, encoding="utf-8") as f:
+            return [e for e in json.load(f)["npmGlobals"] if e.get("reviewer")][0]["version"]
+
+    def test_the_pc_setup_installs_it_and_the_person_signs_in_once(self):
+        body = self.read(".claude", "skills", "pc-setup", "SKILL.md")
+        for needed in ("[reviewer]", "@openai/codex", "codex login", "dev-pc.manifest.json", "not ready"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, body)
+        self.assertNotIn("only if installed", body)
+
+    def test_the_leads_setup_checks_the_same(self):
+        body = self.read(".claude", "skills", "project-setup", "SKILL.md")
+        for needed in ("[reviewer]", "codex login", "«reviewer»", "model-check"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, body)
+
+    def test_dev_cycle_lists_the_reviewer_among_the_pcs_tools(self):
+        section = self.read(".factory", "docs", "dev-cycle.md").split("## 1.", 1)[1].split("\n## ", 1)[0]
+        for needed in ("@openai/codex", "codex login", "codex --version", "dev-pc.manifest.json"):
+            with self.subTest(needed=needed):
+                self.assertIn(needed, section)
+
+    def test_the_argue_says_where_the_reviewer_comes_from(self):
+        for parts in ((".claude", "skills", "argue-plan", "codex.md"), (".claude", "skills", "argue-plan", "SKILL.md"),
+                      (".claude", "skills", "dev-task", "SKILL.md"), (".claude", "skills", "model-check", "SKILL.md")):
+            text = self.read(*parts)
+            with self.subTest(doc="/".join(parts)):
+                self.assertNotIn("LOCALAPPDATA", text)              # the desktop app's copy is no longer where it is
+                self.assertNotIn("$CODEX", text)
+        for parts in ((".claude", "skills", "argue-plan", "SKILL.md"), (".claude", "skills", "dev-task", "SKILL.md")):
+            text = self.read(*parts)
+            with self.subTest(doc="/".join(parts)):
+                self.assertIn("«reviewer»", text)                   # the setup step the stop line names
+                self.assertIn("never", text)
+
+    def test_no_document_repeats_the_pin(self):
+        pin = self.pin()
+        for parts in ((".claude", "skills", "pc-setup", "SKILL.md"), (".claude", "skills", "project-setup", "SKILL.md"),
+                      (".factory", "docs", "dev-cycle.md"), (".claude", "skills", "argue-plan", "codex.md"),
+                      (".claude", "skills", "model-check", "SKILL.md"), (".factory", "FACTORY.md")):
+            with self.subTest(doc="/".join(parts)):
+                self.assertNotIn(pin, self.read(*parts))
 
 
 class ProjectSetupSkill(unittest.TestCase):
@@ -506,6 +561,98 @@ class SetupScript(unittest.TestCase):
         self.assertIn("open=1", r.stdout, r.stderr)
         self.assertIn("factory scopes", r.stdout)
 
+    # ---- item 32: the second-family reviewer, installed, signed in and pinged at setup, never found missing mid-task.
+    # The reviewer is a stand-in command of a made-up name: the real Codex is never called, and nothing reaches the internet.
+
+    STAND_IN = "stand-in-reviewer-32"
+
+    def reviewer_entry(self):
+        with open(MANIFEST, encoding="utf-8") as f:
+            return [e for e in json.load(f)["npmGlobals"] if e.get("reviewer")][0]
+
+    def reviewer(self, body, version=None, signed_in=False, ping="OK", installed=True, model="m1", effort="high"):
+        """Runs <body> after a stand-in reviewer: the manifest's entry with the stand-in's name, factory.json's «reviewer»
+        as $reviewer, and a stand-in that answers --version, login status, login (the person's sign-in) and exec (the ping),
+        recording every call in $global:calls and what the ping was given on stdin in $global:stdin."""
+        entry = dict(self.reviewer_entry(), cmd=self.STAND_IN if installed else "no-such-reviewer-32")
+        stand_in = ("$global:calls = @(); $global:signedIn = $%s; $global:stdin = ''; "
+                    "function %s { $global:calls += ,($args -join ' '); "
+                    "  if ($args[0] -eq '--version') { Write-Output 'codex-cli %s'; $global:LASTEXITCODE = 0; return }; "
+                    "  if ($args[0] -eq 'login' -and $args[1] -eq 'status') { "
+                    "    if ($global:signedIn) { Write-Output 'Logged in using ChatGPT'; $global:LASTEXITCODE = 0 } "
+                    "    else { Write-Output 'Not logged in'; $global:LASTEXITCODE = 1 }; return }; "
+                    "  if ($args[0] -eq 'login') { $global:signedIn = $true; $global:LASTEXITCODE = 0; return }; "
+                    "  if ($args[0] -eq 'exec') { $global:stdin = (@($input) -join ''); "
+                    "    $o = $args[[array]::IndexOf($args, '-o') + 1]; Set-Content -Path $o -Value '%s'; $global:LASTEXITCODE = 0 } }; "
+                    "$entry = '%s' | ConvertFrom-Json; $reviewer = '%s' | ConvertFrom-Json; $script:open = 0; "
+                    % ("true" if signed_in else "false", self.STAND_IN, version or entry["version"], ping,
+                       json.dumps(entry).replace("'", "''"), json.dumps({"model": model, "effort": effort} if model else {})))
+        return self.run_functions(self.UTF8 + stand_in + body +
+                                  "; Write-Output ('open=' + $script:open); Write-Output ('calls=' + ($global:calls -join ' | ')); "
+                                  "Write-Output ('stdin=' + $global:stdin)")
+
+    SHOW = "Show-Reviewer (Get-ReviewerResult $entry $reviewer { param($s) $false })"
+
+    def test_the_manifest_pins_the_reviewer_as_a_required_npm_global(self):
+        e = self.reviewer_entry()
+        self.assertEqual((e["id"], e["cmd"], e["required"]), ("@openai/codex", "codex", True))
+        self.assertRegex(e["version"], r"^\d+\.\d+\.\d+$", "one exact version: no range, no tag")
+        with open(MANIFEST, encoding="utf-8") as f:
+            m = json.load(f)
+        self.assertEqual(len([x for x in m["npmGlobals"] if x.get("reviewer")]), 1)
+        self.assertNotIn("codex", [t["cmd"] for t in m["tools"]], "one way to install it, never two")
+
+    def test_a_missing_reviewer_is_a_cross_with_its_install_and_the_pc_is_not_ready(self):
+        r = self.reviewer(self.SHOW, installed=False)
+        pin = self.reviewer_entry()["version"]
+        self.assertRegex(r.stdout, r"✗ \[reviewer\] not installed: npm install -g @openai/codex@%s" % re.escape(pin), r.stderr)
+        self.assertIn("open=1", r.stdout)
+
+    def test_a_reviewer_not_signed_in_is_a_cross_naming_the_persons_one_step(self):
+        r = self.reviewer(self.SHOW, signed_in=False)
+        self.assertRegex(r.stdout, r"✗ \[reviewer\] installed, not signed in: open a new terminal, run «codex login»", r.stderr)
+        self.assertIn("open=1", r.stdout)
+        self.assertNotIn("exec", r.stdout.split("calls=")[1].split("\n")[0], "no model is asked before the sign-in")
+
+    def test_a_reviewer_that_answers_is_a_tick_pinged_the_model_check_way(self):
+        r = self.reviewer(self.SHOW, signed_in=True, model="gpt-made-up", effort="xhigh")
+        self.assertRegex(r.stdout, r"✓ \[reviewer\] Codex %s, signed in; gpt-made-up at effort xhigh answered OK"
+                         % re.escape(self.reviewer_entry()["version"]), r.stderr)
+        self.assertIn("open=0", r.stdout)
+        ping = [c for c in r.stdout.split("calls=")[1].split("\n")[0].split(" | ") if c.startswith("exec")]
+        self.assertEqual(len(ping), 1, r.stdout)
+        for flag in ("-s read-only", "-m gpt-made-up", "model_reasoning_effort", "xhigh", "--skip-git-repo-check", " -o "):
+            with self.subTest(flag=flag):
+                self.assertIn(flag, ping[0])                      # the effort on the command line, never a default
+        self.assertTrue(ping[0].endswith(" -"), "the prompt goes on stdin")
+        self.assertIn("stdin=Reply with exactly: OK", r.stdout)
+
+    def test_the_sign_in_is_asked_once_then_checked_again(self):
+        r = self.reviewer("Show-Reviewer (Get-ReviewerResult $entry $reviewer { param($s) "
+                          "if ($s.step -eq 'signin') { & '%s' login; return $true }; $false })" % self.STAND_IN)
+        self.assertRegex(r.stdout, r"✓ \[reviewer\] Codex .* answered OK", r.stderr)
+        calls = r.stdout.split("calls=")[1].split("\n")[0].split(" | ")
+        self.assertEqual(calls.count("login"), 1)
+        self.assertEqual([c for c in calls if c == "login status"], ["login status", "login status"])
+
+    def test_another_version_no_model_or_no_answer_is_a_cross_with_the_reason(self):
+        pin = self.reviewer_entry()["version"]
+        r = self.reviewer(self.SHOW, version="0.1.0", signed_in=True)
+        self.assertRegex(r.stdout, r"✗ \[reviewer\] codex-cli 0\.1\.0 here; the kit pins %s: npm install -g @openai/codex@%s"
+                         % (re.escape(pin), re.escape(pin)), r.stderr)
+        r = self.reviewer(self.SHOW, signed_in=True, model=None)
+        self.assertRegex(r.stdout, r"✗ \[reviewer\] .*factory\.json names no reviewer model and effort", r.stderr)
+        r = self.reviewer(self.SHOW, signed_in=True, ping="I cannot help with that")
+        self.assertRegex(r.stdout, r"✗ \[reviewer\] .*did not answer OK", r.stderr)
+        self.assertIn("model-check", r.stdout)
+
+    def test_the_reviewers_credential_is_never_read_or_printed(self):
+        text = self.script().decode("utf-8-sig")
+        for never in ("auth.json", ".codex", "CODEX_HOME", "OPENAI_API_KEY", "api-key"):
+            with self.subTest(never=never):
+                self.assertNotIn(never, text)
+        self.assertIn("# doctor: reviewer", text)
+
     def blocked_words_item(self, kit):
         r = self.run_functions("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; "
                                "$r = Get-BlockedWords '%s'; Write-Output ('mark=' + $r[0]); Write-Output ('text=' + $r[1])"
@@ -564,7 +711,9 @@ class SetupScript(unittest.TestCase):
             tools = [t["cmd"] for t in json.load(f)["tools"]]
         home = tempfile.mkdtemp(prefix="factory-setup-")
         self.addCleanup(shutil.rmtree, home, True)
-        env = dict(os.environ, FACTORY_PCS="", FACTORY_PC="", FACTORY_ENV=os.path.join(home, "no-token.env"))   # no Azure call
+        # no Azure call, and no reviewer call: an empty CODEX_HOME is Codex's own «not signed in», so nothing is pinged
+        env = dict(os.environ, FACTORY_PCS="", FACTORY_PC="", FACTORY_ENV=os.path.join(home, "no-token.env"),
+                   CODEX_HOME=home)
         r = subprocess.run([ps, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", SETUP, "-Check"],
                            capture_output=True, timeout=300, env=env, stdin=subprocess.DEVNULL)
         out = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
@@ -572,6 +721,7 @@ class SetupScript(unittest.TestCase):
         for cmd in tools + ["claude"]:
             with self.subTest(tool=cmd):
                 self.assertIn("[%s]" % cmd, out)
+        self.assertRegex(out, r"[✓✗] \[reviewer\] ")                 # item 32: the reviewer is a line of every check
         self.assertIn("check only", out)
         self.assertRegex(out, r"(?m)^\s*1\. [✓✗]")               # a numbered checklist
         self.assertRegex(out, r"✓ \[pc name\] this PC: %s; you: " % os.environ.get("COMPUTERNAME", ""))   # this clone, anywhere

@@ -48,6 +48,10 @@ chat.
    - **The sprint.** Ask how long a sprint is (two weeks recommended) and its start date (the next working day recommended),
      show the name, dates and branch `factory sprint-start NN --start <date> --length <days>` would make (a dry run), and on
      the lead's yes you run it with `--apply`.
+   - **The reviewer.** The lead's PC needs Codex, the second-family reviewer, like every PC: `[reviewer]` in the PC setup
+     (`pc-setup` installs it and the lead signs in once with `codex login`). The `factory.json` line is `✗` until
+     `reviewer.model` and `reviewer.effort` are set (Project values: Main model and reviewer models): ask, write them, then
+     check the pair answers the `model-check` way (`factory doctor`'s «reviewer» line, which pings it).
    - **doctor.** As in `pc-setup`: no FAIL is needed.
 3. **Finish.** When `factory init` shows no `✗`: say «المشروع جاهز» (the project is ready) and a short table of what was set
    (rows written, policies, process, team, sprint), then what the developers do next: clone, open Claude, say «ابدأ التجهيز».
