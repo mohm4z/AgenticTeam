@@ -121,6 +121,8 @@ def main(argv=None):
     s.add_argument("--repo", help="your clone, for the start command it prints")
     s.add_argument("--role", choices=["lead", "developer"], help="by default: the lead CLAUDE.md names, else a developer")
     s.add_argument("--days", type=int, default=3, help="the lead: an Active task unchanged this many days is stale")
+    s = sub.add_parser("team", help="who is on the team, their ready PCs and last-ready date, then who has none (read only)")
+    s.add_argument("--json", action="store_true")
     s = sub.add_parser("open", help="run the task's bound Claude session in this terminal")
     s.add_argument("item", type=int); s.add_argument("--pc", required=True)
     s = sub.add_parser("finish", help="verify, push and open the PR, refused without the report")
@@ -319,6 +321,13 @@ def main(argv=None):
                 print("refused: %s" % e, file=sys.stderr)
                 return 3
             print(inbox.to_json(out) if a.json else inbox.render(out))
+        elif a.cmd == "team":
+            from . import team
+            try:
+                return team.main(as_json=a.json, boards=B.open_boards(a.boards))
+            except team.Unread as e:
+                print("refused: the team was not read: %s" % e, file=sys.stderr)
+                return 2
         elif a.cmd == "open":
             return cycle.open_session(os.path.join(launcher.pc_dir(_pcs(a), a.pc), "bindings", "%d.json" % a.item))
         elif a.cmd == "finish":

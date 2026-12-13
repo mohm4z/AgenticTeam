@@ -86,6 +86,8 @@ class FakeAzure:
                     "start": body["attributes"]["startDate"][:10], "finish": body["attributes"]["finishDate"][:10]}
             self.iterations.append(node)
             return 201, {"identifier": node["id"], "name": node["name"], "path": "\\p\\Iteration\\" + node["name"]}
+        if path.startswith("work/teamsettings/iterations") and path.endswith("/capacities"):
+            return 200, {"teamMembers": [{"teamMember": {"id": m, "displayName": m}} for m in self.members]}
         if path.startswith("work/teamsettings/iterations"):
             if method == "GET":
                 if "timeframe=current" in path:

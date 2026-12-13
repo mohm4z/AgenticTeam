@@ -49,6 +49,11 @@ merge types) and the process of step 7. Branch security is read and reported, ne
 the repository, fill a row, add a member) stays a ✗ line with the exact step, and the next run checks it again. A second
 run changes nothing that is right. The steps below are the same work by hand.
 
+**The team.** The roster is the Azure team's members: the team `factory.json` names (`"team"`), else the project's default
+team. It is read through the current sprint's capacities (the Work Items scope answers them), else the team's members API;
+`factory init`'s team step and `factory team` read it the same way. The PC registry is one Task, «Team PCs», tagged
+`factory-pcs`: one line per person and PC, written by `factory doctor` on a PC with no FAIL. `factory team` reads both.
+
 1. **Branches and policies.** First, because the lead's merge reads them. The repository comes before it: the lead creates
    it in Azure Repos with its main branch. The lead decides the branches: the main
    branches (CLAUDE.md «Project values: Main branches», and factory.json `release.targets`, steps 3 and 6), and the
@@ -91,7 +96,8 @@ run changes nothing that is right. The steps below are the same work by hand.
    `factory release-prs` opens pull requests to, in order (a task never starts from one); `branches.integration` names
    the branch tasks start from and merge into, `"sprint/{sprint}"` by default in the shape, where `{sprint}` is the
    number ending the current iteration's name («Sprint 07» → `sprint/07`); `branches.kinds` renames a task branch's
-   kind per item type (default `task`, `bug`, `story`, `enhancement`: Project values: Task branch pattern). The reader refuses an unknown top-level key (a key starting with
+   kind per item type (default `task`, `bug`, `story`, `enhancement`: Project values: Task branch pattern); `team` names
+   the Azure team whose members are the roster (default: the project's default team). The reader refuses an unknown top-level key (a key starting with
    `_` is a comment) and `__proto__` anywhere.
 7. **The tracker's fields.** The project must use an inherited process: a system one cannot take a field, so first make an
    inherited child of it and move the project to it (Organization settings → Process). With a token that also has

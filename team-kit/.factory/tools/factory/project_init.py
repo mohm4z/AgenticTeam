@@ -13,6 +13,7 @@ import time
 import urllib.parse
 
 from . import doctor, gatekeeper, register, selection
+from . import team as T
 
 OK_MARK, LEFT_MARK, NOTE_MARK, SKIP_MARK = "✓", "✗", "!", "-"
 STEP_NAMES = ("copy", "project values", "command guard", "path rules", "factory.json", "token", "repository",
@@ -407,17 +408,17 @@ def _confirm_roster(memory, project, team, names):
         json.dump(seen, f, ensure_ascii=False)
 
 
-def step_team(call, info, project, apply, team_ok, memory):
+def step_team(call, info, project, apply, team_ok, memory, team=None):
     """The team's members are who factory team and the PC registry know: the lead adds them and confirms the roster once
-    (again when it changes)."""
-    team = info.get("defaultTeam") or {}
-    name = team.get("name")
-    st, members = call("GET", "projects/%s/teams/%s/members" % (info["id"], team.get("id")), org_level=True)
-    names = sorted(m["identity"]["displayName"] for m in (members or {}).get("value") or []) if st == 200 else []
+    (again when it changes). team: factory.json's "team", else the project's default team; read by team.read_roster."""
+    default = info.get("defaultTeam") or {}
+    name = team or default.get("name")
     add = ("add your developers to %s (Project settings → Teams → %s → Members): they are who factory team and the PC "
            "registry know" % (name, name))
-    if st != 200:
-        return LEFT_MARK, "%s's members not read (HTTP %s; the token needs «Project and Team: Read»): %s" % (name, st, add)
+    try:
+        names = sorted(m["name"] for m in T.read_roster(call, info["id"], team or default.get("id"))["members"])
+    except T.Unread as e:
+        return LEFT_MARK, "%s's members not read (%s): %s" % (name, e, add)
     roster = "%s: %d member(s): %s" % (name, len(names), ", ".join(names) or "none")
     if _confirmed_roster(memory, project, name, names):
         return OK_MARK, roster + " (the roster the lead confirmed)"
@@ -510,7 +511,7 @@ def init(call=None, root=None, apply=False, setup=None, doctor_rows=None, out=pr
         show(SKIP_MARK, "team", "the project was not read")
         show(SKIP_MARK, "sprint", "the project was not read")
     else:
-        show(*_swap(step_team(call, info, project, apply, team_ok, memory), "team"))
+        show(*_swap(step_team(call, info, project, apply, team_ok, memory, team=config.get("team")), "team"))
         show(*_swap(step_sprint(call, rid, pattern), "sprint"))
 
     rows_d = doctor_rows()
